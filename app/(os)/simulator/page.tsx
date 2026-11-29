@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import SimulatorClient from "./SimulatorClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Model your Section 24 property tax savings in real time. Compare personal versus corporate SPV mortgage interest relief with live HMRC CT600 calculation.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/simulator",
+    canonical: `${SITE_URL}/simulator`,
   },
   openGraph: {
     title: "Section 24 Tax Simulator | Mercian Wealth Accounting",
     description:
       "Model your Section 24 property tax savings in real time. Compare personal versus corporate SPV mortgage interest relief with live HMRC CT600 calculation.",
-    url: "https://accounting.mercianwealth.com/simulator",
+    url: `${SITE_URL}/simulator`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Section 24 Tax Simulator",
-      "item": "https://accounting.mercianwealth.com/simulator",
+      "item": `${SITE_URL}/simulator`,
     },
   ],
 };

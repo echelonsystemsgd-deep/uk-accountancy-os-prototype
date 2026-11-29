@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import BankingClient from "./BankingClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Automated UK Open Banking transaction ingestion and machine learning nominal code reconciliation. Match bank statements to general ledger with zero lag.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/banking",
+    canonical: `${SITE_URL}/banking`,
   },
   openGraph: {
     title: "Open Banking Feed & Reconciliation | Mercian Wealth Accounting",
     description:
       "Automated UK Open Banking transaction ingestion and machine learning nominal code reconciliation.",
-    url: "https://accounting.mercianwealth.com/banking",
+    url: `${SITE_URL}/banking`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Open Banking Feeds",
-      "item": "https://accounting.mercianwealth.com/banking",
+      "item": `${SITE_URL}/banking`,
     },
   ],
 };

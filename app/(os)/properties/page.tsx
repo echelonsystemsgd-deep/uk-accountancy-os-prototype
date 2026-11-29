@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import PropertiesClient from "./PropertiesClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Track residential and commercial SPV property portfolios, buy-to-let mortgage balances, AST rental income, and capital additions with statutory precision.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/properties",
+    canonical: `${SITE_URL}/properties`,
   },
   openGraph: {
     title: "Property Portfolio & SPV Asset Register | Mercian Wealth Accounting",
     description:
       "Track residential and commercial SPV property portfolios, buy-to-let mortgage balances, AST rental income, and capital additions with statutory precision.",
-    url: "https://accounting.mercianwealth.com/properties",
+    url: `${SITE_URL}/properties`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Property Portfolio",
-      "item": "https://accounting.mercianwealth.com/properties",
+      "item": `${SITE_URL}/properties`,
     },
   ],
 };

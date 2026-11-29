@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Providers from "@/components/shared/Providers";
+import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -12,17 +13,17 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://accounting.mercianwealth.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Mercian Wealth Accounting | Institutional UK Accounting Operating System · London",
-    template: "%s | Mercian Wealth Accounting",
+    default: "Mercian Wealth Accounting | UK Accountancy Operating System",
+    template: `%s | ${SITE_NAME}`,
   },
   description:
     "Institutional multi-entity UK accounting operating system. Double-entry general ledger, Section 24 corporate property relief, real-time bank reconciliation, HMRC Making Tax Digital (MTD) VAT, and CT600 Corporation Tax engine.",
   applicationName: "Mercian Wealth Accounting OS",
   authors: [
-    { name: "Mercian Wealth", url: "https://mercianwealth.com" },
-    { name: "Sukhpreet Kaur Legacy Wealth Limited", url: "https://accounting.mercianwealth.com" },
+    { name: "Mercian Wealth", url: SITE_URL },
+    { name: "Sukhpreet Kaur Legacy Wealth Limited", url: SITE_URL },
   ],
   keywords: [
     "Mercian Wealth",
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     telephone: false,
   },
   alternates: {
-    canonical: "https://accounting.mercianwealth.com",
+    canonical: SITE_URL,
   },
   icons: {
     icon: [
@@ -69,14 +70,23 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_GB",
-    url: "https://accounting.mercianwealth.com",
-    siteName: "Mercian Wealth Accounting",
-    title: "Mercian Wealth Accounting | Institutional UK Accounting Operating System",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: "Mercian Wealth Accounting | UK Accountancy Operating System",
     description:
       "Statutory UK accountancy operating system engineered to exceed QuickBooks and Xero. Built specifically for high-growth Special Purpose Property Vehicles and trading automation agencies.",
     images: [
       {
+        url: "/og-image.jpg",
+        secureUrl: `${SITE_URL}/og-image.jpg`,
+        width: 1200,
+        height: 630,
+        alt: "Mercian Wealth Accounting Operating System Interface Snapshot",
+        type: "image/jpeg",
+      },
+      {
         url: "/og-image.png",
+        secureUrl: `${SITE_URL}/og-image.png`,
         width: 1200,
         height: 630,
         alt: "Mercian Wealth Accounting Operating System Interface Snapshot",
@@ -86,12 +96,12 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mercian Wealth Accounting | Institutional UK Accounting OS",
+    title: "Mercian Wealth Accounting | UK Accountancy Operating System",
     description:
       "Statutory UK accountancy operating system engineered for Section 24 property SPVs and trading automation agencies. FRS 102/105 balanced double-entry compliance.",
-    images: ["/og-image.png"],
-    creator: "@MercianWealth",
-    site: "@MercianWealth",
+    images: [`${SITE_URL}/og-image.jpg`],
+    creator: TWITTER_HANDLE,
+    site: TWITTER_HANDLE,
   },
   robots: {
     index: true,
@@ -111,9 +121,9 @@ const jsonLdGraph = {
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://accounting.mercianwealth.com/#website",
-      "url": "https://accounting.mercianwealth.com",
-      "name": "Mercian Wealth Accounting",
+      "@id": `${SITE_URL}/#website`,
+      "url": SITE_URL,
+      "name": SITE_NAME,
       "alternateName": [
         "Mercian Wealth OS",
         "Mercian Wealth & Advisory",
@@ -122,14 +132,14 @@ const jsonLdGraph = {
       "description":
         "Institutional UK accounting operating system engineered for Section 24 property SPVs and trading automation agencies.",
       "publisher": {
-        "@id": "https://accounting.mercianwealth.com/#organization",
+        "@id": `${SITE_URL}/#organization`,
       },
       "inLanguage": "en-GB",
       "potentialAction": {
         "@type": "SearchAction",
         "target": {
           "@type": "EntryPoint",
-          "urlTemplate": "https://accounting.mercianwealth.com/ledger?q={search_term_string}",
+          "urlTemplate": `${SITE_URL}/ledger?q={search_term_string}`,
         },
         "query-input": "required name=search_term_string",
       },
@@ -141,21 +151,21 @@ const jsonLdGraph = {
         "LocalBusiness",
         "Organization",
       ],
-      "@id": "https://accounting.mercianwealth.com/#organization",
-      "name": "Mercian Wealth Accounting",
+      "@id": `${SITE_URL}/#organization`,
+      "name": SITE_NAME,
       "legalName": "Sukhpreet Kaur Legacy Wealth Limited",
       "alternateName": "Mercian Wealth Automation",
-      "url": "https://accounting.mercianwealth.com",
+      "url": SITE_URL,
       "logo": {
         "@type": "ImageObject",
-        "@id": "https://accounting.mercianwealth.com/#logo",
-        "url": "https://accounting.mercianwealth.com/icon-512.png",
-        "contentUrl": "https://accounting.mercianwealth.com/icon-512.png",
+        "@id": `${SITE_URL}/#logo`,
+        "url": `${SITE_URL}/icon-512.png`,
+        "contentUrl": `${SITE_URL}/icon-512.png`,
         "caption": "Mercian Wealth Accounting Emblem",
         "width": 512,
         "height": 512,
       },
-      "image": "https://accounting.mercianwealth.com/og-image.png",
+      "image": `${SITE_URL}/og-image.png`,
       "foundingDate": "2024",
       "taxID": "15984210",
       "vatID": "GB469821044",
@@ -193,7 +203,7 @@ const jsonLdGraph = {
       ],
       "sameAs": [
         "https://github.com/echelonsystemsgd-deep/uk-accountancy-os-prototype",
-        "https://mercianwealth.com",
+        SITE_URL,
         "https://linkedin.com/company/mercian-wealth",
         "https://twitter.com/MercianWealth",
       ],
@@ -205,12 +215,12 @@ const jsonLdGraph = {
         "worstRating": "1",
       },
       "hasOfferCatalog": {
-        "@id": "https://accounting.mercianwealth.com/#offercatalog",
+        "@id": `${SITE_URL}/#offercatalog`,
       },
     },
     {
       "@type": "OfferCatalog",
-      "@id": "https://accounting.mercianwealth.com/#offercatalog",
+      "@id": `${SITE_URL}/#offercatalog`,
       "name": "Institutional UK Accounting Services & Software Solutions",
       "itemListElement": [
         {

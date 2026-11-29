@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import SalesClient from "./SalesClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Generate statutory UK sales invoices, manage recurring client retainers, and settle accounts receivable with automatic HMRC 20% standard rate VAT tags.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/sales",
+    canonical: `${SITE_URL}/sales`,
   },
   openGraph: {
     title: "Sales Ledger & Invoicing | Mercian Wealth Accounting",
     description:
       "Generate statutory UK sales invoices, manage recurring client retainers, and settle accounts receivable with automatic HMRC 20% standard rate VAT tags.",
-    url: "https://accounting.mercianwealth.com/sales",
+    url: `${SITE_URL}/sales`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Sales Ledger",
-      "item": "https://accounting.mercianwealth.com/sales",
+      "item": `${SITE_URL}/sales`,
     },
   ],
 };

@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
 import LoginClient from "./LoginClient";
+import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
   title: "Client Portal Login | Mercian Wealth Accounting · Sovereign Gateway",
   description:
     "Secure biometric and passkey gateway for Mercian Wealth clients. Access property SPV ledgers, statutory tax accounts, and private landlord document vaults.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/login",
+    canonical: `${SITE_URL}/login`,
   },
   openGraph: {
     title: "Client Portal Login | Mercian Wealth Accounting",
     description:
       "Secure biometric and passkey gateway for Mercian Wealth clients. Access property SPV ledgers, statutory tax accounts, and private landlord document vaults.",
-    url: "https://accounting.mercianwealth.com/login",
-    siteName: "Mercian Wealth Accounting",
+    url: `${SITE_URL}/login`,
+    siteName: SITE_NAME,
     images: [
       {
-        url: "/og-image.png",
+        url: "/og-image.jpg",
+        secureUrl: `${SITE_URL}/og-image.jpg`,
         width: 1200,
         height: 630,
         alt: "Mercian Wealth Accounting Client Portal Gateway",
-        type: "image/png",
+        type: "image/jpeg",
       },
     ],
     locale: "en_GB",
@@ -31,9 +33,9 @@ export const metadata: Metadata = {
     title: "Client Portal Login | Mercian Wealth Accounting",
     description:
       "Secure client gateway for Mercian Wealth Accounting operating system and private landlord document vault.",
-    images: ["/og-image.png"],
-    creator: "@MercianWealth",
-    site: "@MercianWealth",
+    images: [`${SITE_URL}/og-image.jpg`],
+    creator: TWITTER_HANDLE,
+    site: TWITTER_HANDLE,
   },
   robots: {
     index: true,
@@ -49,13 +51,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Client Portal Login",
-      "item": "https://accounting.mercianwealth.com/login",
+      "item": `${SITE_URL}/login`,
     },
   ],
 };

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import ReportingClient from "./ReportingClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Generate statutory Income Statements, Balance Sheets, and Trial Balances. Instant one-click A4 PDF export formatted for Companies House and HMRC filings.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/reporting",
+    canonical: `${SITE_URL}/reporting`,
   },
   openGraph: {
     title: "Financial Statements & Trial Balance | Mercian Wealth Accounting",
     description:
       "Generate statutory Income Statements, Balance Sheets, and Trial Balances. Instant one-click A4 PDF export formatted for Companies House and HMRC filings.",
-    url: "https://accounting.mercianwealth.com/reporting",
+    url: `${SITE_URL}/reporting`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Financial Statements",
-      "item": "https://accounting.mercianwealth.com/reporting",
+      "item": `${SITE_URL}/reporting`,
     },
   ],
 };

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import LedgerClient from "./LedgerClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Statutory FRS 102 and FRS 105 double-entry general ledger. Post verified debit and credit journals with real-time balance sheet mathematical verification.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/ledger",
+    canonical: `${SITE_URL}/ledger`,
   },
   openGraph: {
     title: "General Ledger & Chart of Accounts | Mercian Wealth Accounting",
     description:
       "Statutory FRS 102 and FRS 105 double-entry general ledger. Post verified debit and credit journals with real-time balance sheet mathematical verification.",
-    url: "https://accounting.mercianwealth.com/ledger",
+    url: `${SITE_URL}/ledger`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "General Ledger",
-      "item": "https://accounting.mercianwealth.com/ledger",
+      "item": `${SITE_URL}/ledger`,
     },
   ],
 };

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import TaxClient from "./TaxClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Automated UK Corporation Tax computation with 19% to 25% marginal relief and real-time Making Tax Digital VAT Box 1 to 9 quarterly filing generation.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/tax",
+    canonical: `${SITE_URL}/tax`,
   },
   openGraph: {
     title: "Corporation Tax CT600 & MTD VAT | Mercian Wealth Accounting",
     description:
       "Automated UK Corporation Tax computation with 19% to 25% marginal relief and real-time Making Tax Digital VAT Box 1 to 9 quarterly filing generation.",
-    url: "https://accounting.mercianwealth.com/tax",
+    url: `${SITE_URL}/tax`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Tax & Compliance",
-      "item": "https://accounting.mercianwealth.com/tax",
+      "item": `${SITE_URL}/tax`,
     },
   ],
 };

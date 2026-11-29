@@ -1,22 +1,32 @@
 import type { Metadata } from "next";
 import LandingClient from "./LandingClient";
+import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Mercian Wealth Accounting | Institutional UK Accounting Operating System · London",
+  title: "Mercian Wealth Accounting | UK Accountancy Operating System",
   description:
     "Institutional UK accounting software engineered for Section 24 property SPVs and trading automation agencies. Real-time double-entry ledger & HMRC MTD VAT.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com",
+    canonical: SITE_URL,
   },
   openGraph: {
-    title: "Mercian Wealth Accounting | Institutional UK Accounting Operating System",
+    title: "Mercian Wealth Accounting | UK Accountancy Operating System",
     description:
       "Statutory UK accountancy operating system engineered to exceed QuickBooks and Xero. Built specifically for high-growth Special Purpose Property Vehicles and trading automation agencies.",
-    url: "https://accounting.mercianwealth.com",
-    siteName: "Mercian Wealth Accounting",
+    url: SITE_URL,
+    siteName: SITE_NAME,
     images: [
       {
+        url: "/og-image.jpg",
+        secureUrl: `${SITE_URL}/og-image.jpg`,
+        width: 1200,
+        height: 630,
+        alt: "Mercian Wealth Accounting Operating System Interface Snapshot",
+        type: "image/jpeg",
+      },
+      {
         url: "/og-image.png",
+        secureUrl: `${SITE_URL}/og-image.png`,
         width: 1200,
         height: 630,
         alt: "Mercian Wealth Accounting Operating System Interface Snapshot",
@@ -28,12 +38,12 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mercian Wealth Accounting | Institutional UK Accounting OS",
+    title: "Mercian Wealth Accounting | UK Accountancy Operating System",
     description:
       "Statutory UK accounting software engineered for property SPVs and trading automation agencies with real-time double-entry compliance.",
-    images: ["/og-image.png"],
-    creator: "@MercianWealth",
-    site: "@MercianWealth",
+    images: [`${SITE_URL}/og-image.jpg`],
+    creator: TWITTER_HANDLE,
+    site: TWITTER_HANDLE,
   },
   robots: {
     index: true,

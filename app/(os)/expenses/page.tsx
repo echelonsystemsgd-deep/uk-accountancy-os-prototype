@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import ExpensesClient from "./ExpensesClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Capture supplier invoices with OCR data extraction, assign statutory property nominal codes, and separate deductible repairs from capital improvements.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/expenses",
+    canonical: `${SITE_URL}/expenses`,
   },
   openGraph: {
     title: "Purchases & Expense Ledger | Mercian Wealth Accounting",
     description:
       "Capture supplier invoices with OCR data extraction, assign statutory property nominal codes, and separate deductible repairs from capital improvements.",
-    url: "https://accounting.mercianwealth.com/expenses",
+    url: `${SITE_URL}/expenses`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Purchases & Expenses",
-      "item": "https://accounting.mercianwealth.com/expenses",
+      "item": `${SITE_URL}/expenses`,
     },
   ],
 };

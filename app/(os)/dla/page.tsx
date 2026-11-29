@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import DlaClient from "./DlaClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Monitor director capital injections and drawings in real time. Safeguard against Section 455 CTA 2010 33.75% tax charges with statutory ledger tracking.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/dla",
+    canonical: `${SITE_URL}/dla`,
   },
   openGraph: {
     title: "Director's Loan Account (DLA) | Mercian Wealth Accounting",
     description:
       "Monitor director capital injections and drawings in real time. Safeguard against Section 455 CTA 2010 33.75% tax charges with statutory ledger tracking.",
-    url: "https://accounting.mercianwealth.com/dla",
+    url: `${SITE_URL}/dla`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Director Loan Account",
-      "item": "https://accounting.mercianwealth.com/dla",
+      "item": `${SITE_URL}/dla`,
     },
   ],
 };

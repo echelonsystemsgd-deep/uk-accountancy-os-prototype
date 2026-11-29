@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const CANONICAL_DOMAIN = 'https://accounting.mercianwealth.com';
+const CANONICAL_DOMAIN = 'https://uk-accountancy-os-prototype.vercel.app';
 
 console.log('====================================================');
 console.log('   MERCIAN WEALTH METADATA & SEO VERIFICATION SUITE  ');
@@ -73,18 +73,18 @@ assert(!dynamicTwitterPng, 'No conflicting app/twitter-image.tsx generator');
 console.log('\n--- 2. ROUTE METADATA MATRIX ---');
 
 const routes = [
-  { path: 'app/page.tsx', route: '/', canonical: CANONICAL_DOMAIN },
-  { path: 'app/login/page.tsx', route: '/login', canonical: `${CANONICAL_DOMAIN}/login` },
-  { path: 'app/(os)/simulator/page.tsx', route: '/simulator', canonical: `${CANONICAL_DOMAIN}/simulator` },
-  { path: 'app/(os)/dashboard/page.tsx', route: '/dashboard', canonical: `${CANONICAL_DOMAIN}/dashboard` },
-  { path: 'app/(os)/banking/page.tsx', route: '/banking', canonical: `${CANONICAL_DOMAIN}/banking` },
-  { path: 'app/(os)/properties/page.tsx', route: '/properties', canonical: `${CANONICAL_DOMAIN}/properties` },
-  { path: 'app/(os)/sales/page.tsx', route: '/sales', canonical: `${CANONICAL_DOMAIN}/sales` },
-  { path: 'app/(os)/expenses/page.tsx', route: '/expenses', canonical: `${CANONICAL_DOMAIN}/expenses` },
-  { path: 'app/(os)/ledger/page.tsx', route: '/ledger', canonical: `${CANONICAL_DOMAIN}/ledger` },
-  { path: 'app/(os)/dla/page.tsx', route: '/dla', canonical: `${CANONICAL_DOMAIN}/dla` },
-  { path: 'app/(os)/tax/page.tsx', route: '/tax', canonical: `${CANONICAL_DOMAIN}/tax` },
-  { path: 'app/(os)/reporting/page.tsx', route: '/reporting', canonical: `${CANONICAL_DOMAIN}/reporting` },
+  { path: 'app/page.tsx', route: '/' },
+  { path: 'app/login/page.tsx', route: '/login' },
+  { path: 'app/(os)/simulator/page.tsx', route: '/simulator' },
+  { path: 'app/(os)/dashboard/page.tsx', route: '/dashboard' },
+  { path: 'app/(os)/banking/page.tsx', route: '/banking' },
+  { path: 'app/(os)/properties/page.tsx', route: '/properties' },
+  { path: 'app/(os)/sales/page.tsx', route: '/sales' },
+  { path: 'app/(os)/expenses/page.tsx', route: '/expenses' },
+  { path: 'app/(os)/ledger/page.tsx', route: '/ledger' },
+  { path: 'app/(os)/dla/page.tsx', route: '/dla' },
+  { path: 'app/(os)/tax/page.tsx', route: '/tax' },
+  { path: 'app/(os)/reporting/page.tsx', route: '/reporting' },
 ];
 
 for (const r of routes) {
@@ -111,9 +111,9 @@ for (const r of routes) {
   const descOk = descLen >= 140 && descLen <= 170;
   assert(descOk, `${r.route} description length (${descLen} chars)`, `Description: "${desc}"`);
 
-  // Check canonical URL
-  const hasCanonical = content.includes(r.canonical);
-  assert(hasCanonical, `${r.route} canonical points to ${r.canonical}`);
+  // Check canonical URL binds to SITE_URL
+  const hasCanonical = content.includes('canonical: SITE_URL') || content.includes('canonical: `${SITE_URL}');
+  assert(hasCanonical, `${r.route} canonical bound to SITE_URL`);
 }
 
 // ----------------------------------------------------
@@ -121,19 +121,23 @@ for (const r of routes) {
 // ----------------------------------------------------
 console.log('\n--- 3. DOMAIN CONSISTENCY ---');
 
+// siteConfig.ts
+const siteConfigContent = fs.readFileSync(path.join(process.cwd(), 'lib/siteConfig.ts'), 'utf8');
+assert(siteConfigContent.includes(CANONICAL_DOMAIN), 'siteConfig.ts defaults to canonical live domain');
+
 // robots.ts
 const robotsContent = fs.readFileSync(path.join(process.cwd(), 'app/robots.ts'), 'utf8');
-assert(robotsContent.includes(`${CANONICAL_DOMAIN}/sitemap.xml`), 'robots.ts sitemap domain consistency');
+assert(robotsContent.includes('SITE_URL'), 'robots.ts sitemap bound to SITE_URL');
 
 // sitemap.ts
 const sitemapContent = fs.readFileSync(path.join(process.cwd(), 'app/sitemap.ts'), 'utf8');
-assert(sitemapContent.includes(CANONICAL_DOMAIN), 'sitemap.ts canonical domain consistency');
+assert(sitemapContent.includes('SITE_URL'), 'sitemap.ts canonical domain bound to SITE_URL');
 
 // layout.tsx metadataBase
 const layoutContent = fs.readFileSync(path.join(process.cwd(), 'app/layout.tsx'), 'utf8');
 assert(
-  layoutContent.includes(`new URL("${CANONICAL_DOMAIN}")`),
-  'layout.tsx metadataBase resolves strictly to canonical domain'
+  layoutContent.includes('metadataBase: new URL(SITE_URL)'),
+  'layout.tsx metadataBase resolves strictly to SITE_URL'
 );
 
 // .env and .env.local

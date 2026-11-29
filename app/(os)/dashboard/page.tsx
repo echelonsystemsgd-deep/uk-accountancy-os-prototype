@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { Metadata } from "next";
 import DashboardClient from "./DashboardClient";
 
@@ -6,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Real-time financial command center for UK property SPVs and agencies. Monitor live P&L, Section 24 tax relief, and HMRC Corporation Tax provisions.",
   alternates: {
-    canonical: "https://accounting.mercianwealth.com/dashboard",
+    canonical: `${SITE_URL}/dashboard`,
   },
   openGraph: {
     title: "Practice Dashboard | Mercian Wealth Accounting",
     description:
       "Real-time statutory accounting dashboard for UK property SPVs and trading automation agencies.",
-    url: "https://accounting.mercianwealth.com/dashboard",
+    url: `${SITE_URL}/dashboard`,
     siteName: "Mercian Wealth Accounting",
     images: [
       {
@@ -49,13 +50,13 @@ const breadcrumbJsonLd = {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://accounting.mercianwealth.com",
+      "item": SITE_URL,
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Practice Dashboard",
-      "item": "https://accounting.mercianwealth.com/dashboard",
+      "item": `${SITE_URL}/dashboard`,
     },
   ],
 };

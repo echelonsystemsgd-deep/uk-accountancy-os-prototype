@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/siteConfig";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://accounting.mercianwealth.com";
   const currentDate = new Date().toISOString();
 
   // Public indexable routes with exact canonical URLs
@@ -24,7 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   return routes.map((r) => ({
-    url: `${baseUrl}${r.path}`,
+    url: `${SITE_URL}${r.path}`,
     lastModified: currentDate,
     changeFrequency: r.changeFrequency,
     priority: r.priority,
