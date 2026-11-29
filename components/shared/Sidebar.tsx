@@ -75,7 +75,7 @@ export default function Sidebar() {
               href={item.href}
               className={`relative flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all group ${
                 isActive
-                  ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 shadow-sm"
+                  ? "bg-white/10 border border-white/20 text-white shadow-sm"
                   : "text-neutral-400 hover:text-white hover:bg-white/[0.04] border border-transparent"
               }`}
             >
@@ -88,7 +88,7 @@ export default function Sidebar() {
               <div className="flex items-center space-x-2.5">
                 <Icon
                   className={`w-4 h-4 transition-colors ${
-                    isActive ? "text-emerald-400" : "text-neutral-400 group-hover:text-white"
+                    isActive ? "text-white" : "text-neutral-400 group-hover:text-white"
                   }`}
                 />
                 <span>{item.title}</span>
@@ -98,7 +98,7 @@ export default function Sidebar() {
                 <span
                   className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                     isActive
-                      ? "bg-emerald-400/20 text-emerald-300"
+                      ? "bg-white/20 text-white border border-white/20"
                       : "bg-white/5 text-neutral-400 border border-white/5"
                   }`}
                 >

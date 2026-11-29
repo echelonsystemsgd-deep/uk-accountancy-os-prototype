@@ -15,9 +15,13 @@ import {
   Scale,
   Sparkles,
   ChevronRight,
+  X,
 } from "lucide-react";
 
 export default function LandingPage() {
+  // Mobile Navigation Drawer state
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   // HUD Real-time Metrics
   const [hudSec, setHudSec] = useState("01");
   const [hudPct, setHudPct] = useState("000");
@@ -28,6 +32,18 @@ export default function LandingPage() {
   // Live Section 24 Interactive Calculator state
   const [mortgageInterest, setMortgageInterest] = useState<number>(14000);
   const [rentalProfit, setRentalProfit] = useState<number>(36000);
+
+  // Prevent background body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
 
   // Section 24 Tax Comparison
   // Personal ownership: Taxed on total rental profit without interest deduction, minus 20% basic rate reducer
@@ -105,7 +121,7 @@ export default function LandingPage() {
       </div>
 
       {/* 3. Global Fixed Navigation Header */}
-      <header className="fixed top-0 left-0 right-0 z-40 h-[84px] px-6 sm:px-12 flex items-center justify-between pointer-events-none backdrop-blur-md bg-black/30 border-b border-white/[0.06]">
+      <header className="fixed top-0 left-0 right-0 z-40 h-[76px] sm:h-[84px] px-5 sm:px-12 flex items-center justify-between pointer-events-none backdrop-blur-md bg-black/40 border-b border-white/[0.06]">
         {/* Logo / Brand Mark */}
         <Link
           href="/"
@@ -120,7 +136,7 @@ export default function LandingPage() {
           </span>
         </Link>
 
-        {/* Center Navigation Links */}
+        {/* Center Navigation Links (Desktop) */}
         <nav className="pointer-events-auto hidden md:flex items-center space-x-8 font-mono text-[11.5px] uppercase tracking-[0.12em] text-neutral-400">
           <a href="#approach" className="hover:text-white transition-colors">
             Architecture
@@ -139,17 +155,89 @@ export default function LandingPage() {
           </a>
         </nav>
 
-        {/* Right CTA */}
-        <div className="pointer-events-auto flex items-center space-x-4">
+        {/* Right CTA (Desktop) & Cerbo Mobile Burger Button */}
+        <div className="pointer-events-auto flex items-center space-x-3">
           <Link
             href="/login"
-            className="cerbo-pill"
+            className="cerbo-pill hidden md:inline-flex"
           >
             <span>Client Login</span>
             <span className="cerbo-pill__dot" />
           </Link>
+
+          {/* Cerbo Burger Toggle */}
+          <button
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className={`cerbo-burger md:hidden flex-shrink-0 ${mobileMenuOpen ? "is-open" : ""}`}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+          >
+            <span />
+            <span />
+          </button>
         </div>
       </header>
+
+      {/* Cerbo Full-Screen Mobile Drawer Menu */}
+      <div
+        className={`cerbo-mobile-menu md:hidden ${
+          mobileMenuOpen ? "is-open" : ""
+        }`}
+      >
+        <div className="space-y-6 pt-4">
+          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <span className="text-[10px] font-mono tracking-widest text-neutral-400 uppercase">
+              Operating System Index
+            </span>
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-1.5 text-neutral-400 hover:text-white rounded-full bg-white/5 border border-white/10 min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
+              aria-label="Close menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <nav className="flex flex-col space-y-3">
+            {[
+              { label: "01 Architecture & Rules", href: "#approach" },
+              { label: "02 SPV Property Architecture", href: "#spv" },
+              { label: "03 Autonomous Workflows", href: "#automation" },
+              { label: "04 General Ledger & COA", href: "#ledger" },
+              { label: "05 Production Systems", href: "#systems" },
+              { label: "06 4-Step Method", href: "#method" },
+              { label: "07 Practice Dashboard", href: "/dashboard" },
+              { label: "08 Tax & S24 Simulator", href: "/simulator" },
+            ].map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-base font-cinzel text-neutral-300 hover:text-white tracking-wider flex items-center justify-between py-2 border-b border-white/[0.04] transition-colors"
+              >
+                <span>{link.label}</span>
+                <ChevronRight className="w-4 h-4 text-neutral-500" />
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        <div className="pt-6 border-t border-white/10 space-y-3">
+          <Link
+            href="/login"
+            onClick={() => setMobileMenuOpen(false)}
+            className="cerbo-pill cerbo-pill--solid !bg-white !text-black w-full justify-center"
+          >
+            <span className="!text-black font-semibold">Access Client Portal</span>
+            <span className="cerbo-pill__dot !bg-black" />
+          </Link>
+
+          <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400 pt-1">
+            <span>MERCIAN WEALTH OS</span>
+            <span>HMRC MTD COMPLIANT</span>
+          </div>
+        </div>
+      </div>
 
       {/* 4. Sequential Scrollable Page Sections */}
       <main className="relative z-10">
@@ -185,10 +273,10 @@ export default function LandingPage() {
               Statutory UK accountancy software engineered to exceed QuickBooks and Xero. Built specifically for high-growth Special Purpose Property Vehicles and trading automation agencies with real-time FRS 102/105 balanced double-entry compliance.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-4 w-full sm:w-auto">
               <Link
                 href="/login"
-                className="cerbo-pill cerbo-pill--solid !text-black !bg-white"
+                className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center"
               >
                 <span className="!text-black font-semibold">Launch Operating System</span>
                 <span className="cerbo-pill__dot !bg-black" />
@@ -196,7 +284,7 @@ export default function LandingPage() {
 
               <Link
                 href="/simulator"
-                className="cerbo-pill"
+                className="cerbo-pill justify-center"
               >
                 <span>Interactive Simulator</span>
                 <span className="cerbo-pill__dot" />
@@ -689,10 +777,10 @@ export default function LandingPage() {
               Login to access the active ledgers for Sukhpreet Kaur Legacy Wealth Limited and Mercian Wealth Automation.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-4 pt-4 w-full sm:w-auto">
               <Link
                 href="/login"
-                className="cerbo-pill cerbo-pill--solid !text-black !bg-white"
+                className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center"
               >
                 <span className="!text-black font-semibold">Access Client Portal</span>
                 <span className="cerbo-pill__dot !bg-black" />
@@ -700,7 +788,7 @@ export default function LandingPage() {
 
               <Link
                 href="/dashboard"
-                className="cerbo-pill"
+                className="cerbo-pill justify-center"
               >
                 <span>Practice Dashboard</span>
                 <span className="cerbo-pill__dot" />
@@ -711,7 +799,7 @@ export default function LandingPage() {
       </main>
 
       {/* 5. Clean Institutional Footer */}
-      <footer className="relative z-20 border-t border-white/10 bg-black/80 backdrop-blur-md px-6 sm:px-16 py-12">
+      <footer className="relative z-20 border-t border-white/10 bg-black/80 backdrop-blur-md px-6 sm:px-16 py-12 pb-28 sm:pb-12">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center space-x-3">
             <div className="w-7 h-7 rounded bg-white/10 border border-white/20 flex items-center justify-center">

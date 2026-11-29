@@ -395,25 +395,26 @@ export default function CerboWorldCanvas() {
     const scene = new THREE.Scene();
     scene.background = RESEND_PALETTE.zenith;
 
+    const isMobile = window.innerWidth < 768;
+    const aspect = window.innerWidth / window.innerHeight;
     const camera = new THREE.PerspectiveCamera(
-      42,
-      window.innerWidth / window.innerHeight,
+      aspect < 1.0 ? 42 / Math.min(1.0, aspect / 0.68) : 42,
+      aspect,
       0.1,
       600
     );
-    camera.position.set(0, 1.9, 12.5);
+    camera.position.set(0, isMobile ? 1.4 : 1.9, isMobile ? 15.0 : 12.5);
 
-    // Camera preset targets
-    const isMobile = window.innerWidth < 768;
+    // Camera preset targets (tailored for portrait mobile framing above text)
     const cameraPresets = {
-      hero: { pos: new THREE.Vector3(0, isMobile ? 1.6 : 1.9, isMobile ? 14.5 : 12.5), tgt: new THREE.Vector3(0, isMobile ? 1.8 : 2.5, -6) },
-      approach: { pos: new THREE.Vector3(isMobile ? 0 : -3.4, 1.05, 9.6), tgt: new THREE.Vector3(isMobile ? 0 : 1.4, 2.8, -6) },
-      spv: { pos: new THREE.Vector3(isMobile ? 0 : 2.8, 2.4, 8.8), tgt: new THREE.Vector3(isMobile ? 0 : 0.8, 2.0, -8) },
-      automation: { pos: new THREE.Vector3(isMobile ? 0 : -2.0, 1.0, 7.2), tgt: new THREE.Vector3(isMobile ? 0 : 0.6, 2.8, -7) },
-      ai: { pos: new THREE.Vector3(isMobile ? 0 : 2.0, 2.0, 10.0), tgt: new THREE.Vector3(isMobile ? 0 : -0.2, 3.8, -6) },
-      gallery: { pos: new THREE.Vector3(0, 1.35, 11.5), tgt: new THREE.Vector3(0, 2.7, -7) },
-      method: { pos: new THREE.Vector3(0, 5.4, 11.8), tgt: new THREE.Vector3(0, 0.9, -6) },
-      cta: { pos: new THREE.Vector3(0, 1.6, 13.6), tgt: new THREE.Vector3(0, 2.8, -6) },
+      hero: { pos: new THREE.Vector3(0, isMobile ? 1.4 : 1.9, isMobile ? 15.5 : 12.5), tgt: new THREE.Vector3(0, isMobile ? 3.0 : 2.5, -6) },
+      approach: { pos: new THREE.Vector3(isMobile ? 0 : -3.4, 1.05, isMobile ? 11.5 : 9.6), tgt: new THREE.Vector3(isMobile ? 0 : 1.4, isMobile ? 3.2 : 2.8, -6) },
+      spv: { pos: new THREE.Vector3(isMobile ? 0 : 2.8, 2.4, isMobile ? 11.0 : 8.8), tgt: new THREE.Vector3(isMobile ? 0 : 0.8, isMobile ? 2.6 : 2.0, -8) },
+      automation: { pos: new THREE.Vector3(isMobile ? 0 : -2.0, 1.0, isMobile ? 9.2 : 7.2), tgt: new THREE.Vector3(isMobile ? 0 : 0.6, isMobile ? 3.2 : 2.8, -7) },
+      ai: { pos: new THREE.Vector3(isMobile ? 0 : 2.0, 2.0, isMobile ? 12.0 : 10.0), tgt: new THREE.Vector3(isMobile ? 0 : -0.2, isMobile ? 4.0 : 3.8, -6) },
+      gallery: { pos: new THREE.Vector3(0, 1.35, isMobile ? 13.5 : 11.5), tgt: new THREE.Vector3(0, isMobile ? 3.2 : 2.7, -7) },
+      method: { pos: new THREE.Vector3(0, isMobile ? 4.8 : 5.4, isMobile ? 13.8 : 11.8), tgt: new THREE.Vector3(0, isMobile ? 1.4 : 0.9, -6) },
+      cta: { pos: new THREE.Vector3(0, 1.6, isMobile ? 15.0 : 13.6), tgt: new THREE.Vector3(0, isMobile ? 3.2 : 2.8, -6) },
     };
 
     const currentCamPos = camera.position.clone();
@@ -807,11 +808,13 @@ export default function CerboWorldCanvas() {
 
     // Resize
     const onResize = () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+      const aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = aspect;
+      camera.fov = aspect < 1.0 ? 42 / Math.min(1.0, aspect / 0.68) : 42;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
       const mobileNow = window.innerWidth < 768;
-      pMat.uniforms.uSize.value = mobileNow ? 14 : 22;
+      pMat.uniforms.uSize.value = mobileNow ? 12 : 22;
       pMat.uniforms.uIntensity.value = mobileNow ? 0.85 : 1.15;
       pMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
       fireflyMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);

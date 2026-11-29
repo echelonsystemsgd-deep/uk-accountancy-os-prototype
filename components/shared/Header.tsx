@@ -69,22 +69,23 @@ export default function Header() {
           <div className="flex items-center space-x-2 sm:space-x-3 lg:space-x-4 min-w-0">
             <button
               onClick={toggleMobileMenu}
-              className="lg:hidden p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors flex-shrink-0"
+              className="lg:hidden p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors flex-shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             <Link href="/dashboard" className="flex items-center space-x-2.5 sm:space-x-3 group min-w-0">
-              <div className="relative w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-cinzel font-bold text-sm tracking-wider group-hover:border-emerald-400/60 transition-all shadow-[0_0_12px_rgba(16,185,129,0.15)] flex-shrink-0">
+              <div className="relative w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center text-white font-cinzel font-bold text-sm tracking-wider group-hover:border-white/40 transition-all shadow-[0_0_12px_rgba(255,255,255,0.1)] flex-shrink-0">
                 <span className="hud-bracket hud-bracket-tl !w-1.5 !h-1.5" />
                 <span className="hud-bracket hud-bracket-br !w-1.5 !h-1.5" />
                 MW
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-xs sm:text-sm font-cinzel font-bold tracking-wider text-white flex items-center space-x-1.5 sm:space-x-2 truncate">
-                  <span>MERCIAN WEALTH</span>
-                  <span className="hidden sm:inline-block text-[9px] uppercase tracking-widest text-emerald-400 font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                <span className="text-xs sm:text-sm font-cinzel font-bold tracking-wider text-white flex items-center space-x-1.5 sm:space-x-2">
+                  <span className="hidden sm:inline">MERCIAN WEALTH</span>
+                  <span className="sm:hidden font-cinzel text-xs font-bold">MERCIAN</span>
+                  <span className="hidden sm:inline-block text-[9px] uppercase tracking-widest text-neutral-300 font-mono font-medium px-1.5 py-0.5 rounded bg-white/10 border border-white/20">
                     OS
                   </span>
                 </span>
@@ -100,9 +101,9 @@ export default function Header() {
             {/* Quick Search / Command Trigger */}
             <button
               onClick={() => setCommandPaletteOpen(true)}
-              className="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-emerald-500/40 text-neutral-400 hover:text-white text-xs transition-all"
+              className="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/30 text-neutral-400 hover:text-white text-xs transition-all"
             >
-              <Search className="w-3.5 h-3.5 text-emerald-400" />
+              <Search className="w-3.5 h-3.5 text-neutral-300" />
               <span className="text-neutral-400 text-xs">Search...</span>
               <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-neutral-300 border border-white/10 ml-2">
                 Ctrl K
@@ -113,9 +114,9 @@ export default function Header() {
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center space-x-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0c0c0c] border border-white/10 hover:border-white/30 text-neutral-200 hover:text-white text-xs transition-all shadow-sm group max-w-[155px] sm:max-w-none"
+                className="flex items-center space-x-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0c0c0c] border border-white/10 hover:border-white/30 text-neutral-200 hover:text-white text-xs transition-all shadow-sm group max-w-[135px] sm:max-w-none"
               >
-                <div className="w-5 h-5 rounded-md bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                <div className="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-white border border-white/20 flex-shrink-0">
                   {activeEntity.entityType === "spv_property" ? (
                     <Building2 className="w-3.5 h-3.5" />
                   ) : (
@@ -126,7 +127,7 @@ export default function Header() {
                   <span className="text-[9px] uppercase font-mono text-neutral-400 hidden sm:block">
                     Active Entity
                   </span>
-                  <span className="font-medium text-xs text-white max-w-[85px] sm:max-w-[160px] md:max-w-[220px] truncate">
+                  <span className="font-medium text-xs text-white max-w-[70px] sm:max-w-[160px] md:max-w-[220px] truncate">
                     {activeEntity.name}
                   </span>
                 </div>

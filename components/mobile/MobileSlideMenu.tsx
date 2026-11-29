@@ -79,14 +79,15 @@ export default function MobileSlideMenu() {
         {/* Drawer Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center space-x-2">
-            <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-white/10 text-white font-bold text-xs flex items-center justify-center border border-white/20">
               MW
             </div>
             <span className="font-semibold text-sm text-white">Mercian Wealth OS</span>
           </div>
           <button
             onClick={closeMobileMenu}
-            className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+            className="p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 min-h-[44px] min-w-[44px] flex items-center justify-center"
+            aria-label="Close menu"
           >
             <X className="w-5 h-5" />
           </button>
@@ -106,17 +107,17 @@ export default function MobileSlideMenu() {
                 <button
                   key={id}
                   onClick={() => switchEntity(id)}
-                  className={`w-full text-left p-3 rounded-xl border flex items-center justify-between transition-colors ${
+                  className={`w-full text-left p-3 rounded-xl border flex items-center justify-between transition-colors min-h-[44px] ${
                     isSelected
-                      ? "bg-emerald-500/15 border-emerald-500/40 text-white"
-                      : "bg-[#0f1713] border-white/10 text-neutral-300"
+                      ? "bg-white/15 border-white/30 text-white shadow-sm"
+                      : "bg-[#0c0c0e] border-white/10 text-neutral-300 hover:bg-white/5"
                   }`}
                 >
                   <div className="flex items-center space-x-2.5">
                     {ent.entityType === "spv_property" ? (
-                      <Building2 className="w-4 h-4 text-emerald-400" />
+                      <Building2 className="w-4 h-4 text-white" />
                     ) : (
-                      <Cpu className="w-4 h-4 text-emerald-400" />
+                      <Cpu className="w-4 h-4 text-white" />
                     )}
                     <div className="flex flex-col">
                       <span className="text-xs font-semibold">{ent.name}</span>
@@ -125,7 +126,7 @@ export default function MobileSlideMenu() {
                       </span>
                     </div>
                   </div>
-                  {isSelected && <Check className="w-4 h-4 text-emerald-400" />}
+                  {isSelected && <Check className="w-4 h-4 text-white" />}
                 </button>
               );
             })}
@@ -146,9 +147,9 @@ export default function MobileSlideMenu() {
                 key={item.href}
                 href={item.href}
                 onClick={closeMobileMenu}
-                className={`flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                className={`flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors min-h-[44px] ${
                   isActive
-                    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                    ? "bg-white/15 text-white border border-white/25 shadow-sm"
                     : "text-neutral-300 hover:bg-white/5 hover:text-white"
                 }`}
               >
@@ -162,7 +163,7 @@ export default function MobileSlideMenu() {
         {/* Compliance Footer */}
         <div className="pt-4 border-t border-white/10 mt-auto">
           <div className="flex items-center space-x-2 text-[11px] text-neutral-400 font-mono">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-white" />
             <span>HMRC MTD & FRS 102/105</span>
           </div>
         </div>
