@@ -1,0 +1,31 @@
+{
+  "TxnDate": "2026-11-29",
+  "DocNumber": "DLA-INIT-001",
+  "PrivateNote": "Sukhpreet Kaur Legacy Wealth Ltd - Initial Director Loan deposit injection for SPV property acquisition",
+  "Line": [
+    {
+      "Description": "Capital introduced to Barclays Current Account",
+      "Amount": 45000.00,
+      "DetailType": "JournalEntryLineDetail",
+      "JournalEntryLineDetail": {
+        "PostingType": "Debit",
+        "AccountRef": {
+          "value": "35",
+          "name": "Barclays Business Current Account"
+        }
+      }
+    },
+    {
+      "Description": "Credit to Director Loan Account (Sukhpreet Kaur)",
+      "Amount": 45000.00,
+      "DetailType": "JournalEntryLineDetail",
+      "JournalEntryLineDetail": {
+        "PostingType": "Credit",
+        "AccountRef": {
+          "value": "92",
+          "name": "Director Loan Account"
+        }
+      }
+    }
+  ]
+}

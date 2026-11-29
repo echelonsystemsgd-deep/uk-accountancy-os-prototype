@@ -1,0 +1,4 @@
+interface:
+  display_name: "QuickBooks Online UK API"
+  short_description: "Integrate with QuickBooks Online v3 API, UK HMRC VAT rates, double-entry journals, and OAuth 2.0"
+  default_model: "inherit"

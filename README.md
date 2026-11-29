@@ -1,53 +1,131 @@
-# KP Tax Consultants & Advisory | UK Property Accountancy OS
+# Mercian Wealth Accounting (MWA) | Next-Gen UK Accountancy OS
 
-High-density, conversion-engineered accountancy operating system for UK chartered accountancy practices, SPV limited property companies, and landlord portfolios. 
+[![Next.js 14](https://img.shields.io/badge/Next.js-14.2_App_Router-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0_Strict-000000?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Monochrome-000000?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Three.js](https://img.shields.io/badge/Three.js-WebGL_Particles-000000?style=for-the-badge&logo=three.js&logoColor=white)](https://threejs.org/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth_&_DB-000000?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 
-- **Visual Architecture:** Inspired by **XLANE (`xlane.xyz`)** — British Forest Green (`#0c1813`), unbleached tactile parchment cards (`#fbfbf8`), Mint (`#a4f4cf`) accents, and **Bricolage Grotesque** typography.
-- **Content Foundation:** Derived from **KP Tax Consultants (`kptc.co.uk`)** — Led by **Kalpesh Patel FCA** and **Pritpal Chaggar CTA**.
-
----
-
-## 1. System Overview
-
-### Core Modules
-- **Interactive Multi-Channel Demonstrator:** Toggle between `Paragon Bank Feed` and `Contractor OCR Invoice` with live nominal code auto-classification and Section 24 corporate tax relief indexing.
-- **Pinned 6-Step Lifecycle Header:** `01 Ingested` $\rightarrow$ `02 Matched` $\rightarrow$ `03 S24 Checked` $\rightarrow$ `04 DLA Reconciled` $\rightarrow$ `05 CT600 Ready` $\rightarrow$ `06 HMRC Filed`.
-- **Landlord Bill Tracker & A4 PDF Engine:** Client-side vector A4 statement export (`jspdf` + `jspdf-autotable`) replacing physical paper logs and Notion trackers with statutory audit trails.
-- **Dedicated Sub-Pages:** Dedicated routes for `/services`, `/calculator`, `/mtd`, `/about`, and `/faq`.
-- **Authentication Gateway (`/login`):** Role-based access for SPV clients and practice administrators.
+A high-performance UK statutory accounting operating system, purpose-built for multi-entity operations, property investment SPVs, trading automation agencies, and chartered accountants. Engineered to exceed the capabilities of QuickBooks and Xero with native Section 24 compliance, FRS 102/105 balanced double-entry general ledger, and real-time HMRC MTD readiness.
 
 ---
 
-## 2. Authentication & Test Accounts
+## 1. Visual & Design Architecture
 
-| Role | Email | Password | Direct Route |
-| :--- | :--- | :--- | :--- |
-| **Practice Admin** | `mercianwealthgs@gmail.com` | `Gurtej@2008#` | `/admin` |
-| **SPV Client** | `deepgurtej28@gmail.com` | `Gurtej@2008#` | `/portal` |
-
----
-
-## 3. Technology Stack
-
-- **Framework:** Next.js 14.2 (App Router), TypeScript, Tailwind CSS.
-- **Typography:** `Bricolage Grotesque` (display), `Inter` (body), `JetBrains Mono` (tabular numbers).
-- **PDF Engine:** `jspdf` & `jspdf-autotable`.
-- **Database & Storage:** Supabase PostgreSQL with private document vaults.
+- **Resend Monochrome Palette:** Void black (`#000000`), micro-fine borders (`border-white/[0.08]`), inner card hairline reflections (`inset 0 1px 0 0 rgba(255, 255, 255, 0.07)`), and crisp high-contrast typography.
+- **Three.js WebGL Particle Engine:** Dynamic 750-particle field with cursor parallax tracking, depth mapping, boundary bounce physics, and automatic memory cleanup.
+- **Zero Layout Shifts & Modal Scroll Lock:** Every modal (`CommandPalette`, `Record Transaction`, `New Invoice`, `New Bill`, `Post Journal`, `Register Asset`) enforces strict `document.body.style.overflow = "hidden"` to prevent background scroll interference on mobile and desktop.
+- **100% Mobile Ergonomic:** Fully responsive on iPhone 15/16 Pro screens (`390px` width) with touch-friendly navigation, quick-switcher, and command palette (`Ctrl/Cmd + K`).
 
 ---
 
-## 4. Run Locally
+## 2. Dual Multi-Entity Engine
 
+The software natively segregates ledgers, bank feeds, tax regimes, and statutory filings across two core operational profiles:
+
+### Entity A: Sukhpreet Kaur Legacy Wealth Limited
+- **Company Number:** `15984210` (England & Wales)
+- **Type:** Property Investment Special Purpose Vehicle (SPV)
+- **Accounting Standard:** FRS 105 (Micro-entities) / FRS 102 Section 1A
+- **Specializations:**
+  - **Section 24 Income Tax (ITTOIA 2005) Shield:** Deducts 100% of corporate buy-to-let mortgage interest against profits (circumventing personal 20% basic rate tax reducer limitations).
+  - **Capital Additions Register:** Tracks structural improvements, HVAC/boiler installations, and HMO conversions separately from deductible repairs.
+  - **AST Tenancy & Rent Ledger:** Multi-unit tracking with rent status indicators and Tenancy Deposit Scheme references.
+
+### Entity B: Mercian Wealth Automation
+- **Company Number:** `16091244` (England & Wales)
+- **Type:** Trading AI & Digital Automation Agency
+- **VAT Status:** Standard Rate (20%) — MTD for VAT Compliant
+- **Specializations:**
+  - **Quarterly VAT Box 1–9 Engine:** Real-time computation of Output VAT, Input VAT, and net HMRC liability.
+  - **Client Retainers & SaaS Invoicing:** Automated recurring invoice generation with payment status reconciliation.
+  - **Cross-Border reverse charge mechanics** and automated expense allocation.
+
+---
+
+## 3. Core Software Modules
+
+| Route | Module | Key Features |
+| :--- | :--- | :--- |
+| `/` | **Landing Page** | Three.js WebGL hero, live Section 24 tax calculator, 3-tab interactive console, and enterprise trust metrics. |
+| `/login` | **Authentication Gateway** | Supabase authentication with client profile selector, passkey credentials, and instant test bypass. |
+| `/dashboard` | **Statutory Overview** | Real-time P&L, Section 24 savings metric, CT600 tax estimate, quick bank balance, and one-click data reset / sample data restore. |
+| `/banking` | **Bank Feed & Feeds** | Simulated live Open Banking feed, AI nominal code auto-matching (confidence scoring), and custom transaction recording modal. |
+| `/properties` | **Property Portfolio** | Full property asset tracker with purchase price, current valuation, mortgage balance, monthly rent, and new asset registration. |
+| `/sales` | **Sales Ledger (AR)** | Invoice generator with line item builders, tax scheme tags (`OUTPUT2`, `EXEMPTOUTPUT`), and payment settlement workflows. |
+| `/expenses` | **Bills & Purchases (AP)** | Supplier bill recording, OCR invoice metadata ingestion, property attribution, and payment status updates. |
+| `/ledger` | **General Ledger & COA** | 30+ statutory nominal codes across 6 balance sheet classifications, balanced DR=CR checks, and manual journal posting voucher modal. |
+| `/dla` | **Director's Loan Account** | Tax-free capital injection and withdrawal ledger with Section 455 CTA 2010 33.75% tax penalty exposure protection. |
+| `/tax` | **CT600 & VAT MTD** | Corporation Tax computation with UK marginal relief (19% to 25%), full VAT return simulator, and Companies House readiness checklist. |
+| `/reporting` | **Financial Statements** | Live Income Statement (P&L), Balance Sheet, and Trial Balance with one-click A4 PDF export. |
+| `/simulator` | **Interactive Sandbox** | Step-by-step transaction ingestion, auto-classification, and statutory posting demonstrator. |
+
+---
+
+## 4. Double-Entry Balanced Architecture
+
+Every financial event complies with the statutory double-entry identity:
+
+$$\text{Assets} = \text{Liabilities} + \text{Equity}$$
+
+```
+Sales Invoice:        DR Trade Debtors (2000)          CR Turnover (5000)
+Supplier Bill:        DR Property Repairs (7020)       CR Accounts Payable (3000)
+Bank Transaction:     DR Bank Current (2010)           CR Rent Income (5000)
+DLA Injection:        DR Bank Current (2010)           CR Director Loan (3010)
+Manual Journal:       DR Accruals (3050)               CR Management Fees (7030)
+```
+
+---
+
+## 5. Technology Stack
+
+- **Framework:** Next.js 14.2 (App Router)
+- **Frontend:** React 18, TypeScript, Tailwind CSS, Lucide Icons
+- **3D / Graphics:** Three.js (WebGL Particle Canvas)
+- **Authentication & DB:** Supabase (`@supabase/supabase-js`)
+- **PDF Generation:** `jspdf` & `jspdf-autotable`
+- **Quality Standards:** Impeccable UI Craft, zero unhandled errors, strict TypeScript safety.
+
+---
+
+## 6. Getting Started
+
+### Prerequisites
+- Node.js 18.17+ or 20+
+- npm or yarn
+
+### Installation
 ```bash
+# Clone the repository
+git clone https://github.com/your-username/uk-accountancy-os-prototype.git
+cd uk-accountancy-os-prototype
+
 # Install dependencies
 npm install
 
-# Run local development server
-npm run dev
+# Configure environment variables
+# Copy .env.local with Supabase credentials:
+NEXT_PUBLIC_SUPABASE_URL=https://adpxmjiypuectuefyhyk.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
-# Run production build and verify type validity
+# Run development server
+npm run dev
+```
+
+Visit `http://localhost:3000` to access the landing page, or `http://localhost:3000/login` to access the accounting system.
+
+### Production Build & Verification
+```bash
+# Compile and verify all 21 routes with strict TypeScript checks
 npm run build
 
 # Start production server
 npm start
 ```
+
+---
+
+## 7. License
+
+Proprietary — Built exclusively for **Mercian Wealth** (`mercianwealth.com`) and associated client holdings (`Sukhpreet Kaur Legacy Wealth Limited` & `Mercian Wealth Automation`).

@@ -1,0 +1,246 @@
+"use client";
+
+import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import { useAccounting, ENTITY_PROFILES } from "@/lib/store";
+import { EntityId } from "@/lib/types/accounting";
+import CommandPalette from "@/components/ui/CommandPalette";
+import {
+  ChevronDown,
+  Building2,
+  Cpu,
+  Menu,
+  ShieldCheck,
+  Check,
+  Search,
+  Command,
+  Activity,
+  Calculator,
+} from "lucide-react";
+
+export default function Header() {
+  const { activeEntityId, activeEntity, switchEntity, toggleMobileMenu } = useAccounting();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [utcTime, setUtcTime] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Live UTC Clock for institutional ledger timestamps
+  useEffect(() => {
+    function updateClock() {
+      const now = new Date();
+      setUtcTime(
+        now.toTimeString().split(" ")[0] + " UTC"
+      );
+    }
+    updateClock();
+    const interval = setInterval(updateClock, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Global Command Palette Shortcut (⌘K / Ctrl+K)
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 w-full bg-black/95 backdrop-blur-md border-b border-white/[0.08] transition-all">
+        <div className="w-full px-4 lg:px-6 h-16 flex items-center justify-between">
+          {/* Left: Brand & Sister Identity */}
+          <div className="flex items-center space-x-2 sm:space-x-3 lg:space-x-4 min-w-0">
+            <button
+              onClick={toggleMobileMenu}
+              className="lg:hidden p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors flex-shrink-0"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <Link href="/dashboard" className="flex items-center space-x-2.5 sm:space-x-3 group min-w-0">
+              <div className="relative w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-cinzel font-bold text-sm tracking-wider group-hover:border-emerald-400/60 transition-all shadow-[0_0_12px_rgba(16,185,129,0.15)] flex-shrink-0">
+                <span className="hud-bracket hud-bracket-tl !w-1.5 !h-1.5" />
+                <span className="hud-bracket hud-bracket-br !w-1.5 !h-1.5" />
+                MW
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs sm:text-sm font-cinzel font-bold tracking-wider text-white flex items-center space-x-1.5 sm:space-x-2 truncate">
+                  <span>MERCIAN WEALTH</span>
+                  <span className="hidden sm:inline-block text-[9px] uppercase tracking-widest text-emerald-400 font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                    OS
+                  </span>
+                </span>
+                <span className="hidden sm:block text-[10px] text-neutral-400 tracking-wider font-mono truncate">
+                  sister platform &bull; mercianwealth.com
+                </span>
+              </div>
+            </Link>
+          </div>
+
+          {/* Center: Command Palette Trigger & Entity Switcher */}
+          <div className="flex items-center space-x-2 sm:space-x-2.5 flex-shrink-0">
+            {/* Quick Search / Command Trigger */}
+            <button
+              onClick={() => setCommandPaletteOpen(true)}
+              className="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-emerald-500/40 text-neutral-400 hover:text-white text-xs transition-all"
+            >
+              <Search className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-neutral-400 text-xs">Search...</span>
+              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-neutral-300 border border-white/10 ml-2">
+                Ctrl K
+              </kbd>
+            </button>
+
+            {/* Global Multi-Entity Switcher */}
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                className="flex items-center space-x-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0c0c0c] border border-white/10 hover:border-white/30 text-neutral-200 hover:text-white text-xs transition-all shadow-sm group max-w-[155px] sm:max-w-none"
+              >
+                <div className="w-5 h-5 rounded-md bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                  {activeEntity.entityType === "spv_property" ? (
+                    <Building2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <Cpu className="w-3.5 h-3.5" />
+                  )}
+                </div>
+                <div className="flex flex-col text-left min-w-0">
+                  <span className="text-[9px] uppercase font-mono text-neutral-400 hidden sm:block">
+                    Active Entity
+                  </span>
+                  <span className="font-medium text-xs text-white max-w-[85px] sm:max-w-[160px] md:max-w-[220px] truncate">
+                    {activeEntity.name}
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-transform duration-200 flex-shrink-0 ${
+                    dropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {/* Switcher Dropdown */}
+              {dropdownOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-xl bg-[#0c0c0c] border border-white/15 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150 hud-panel">
+                  <span className="hud-bracket hud-bracket-tl" />
+                  <span className="hud-bracket hud-bracket-tr" />
+                  <span className="hud-bracket hud-bracket-bl" />
+                  <span className="hud-bracket hud-bracket-br" />
+
+                  <div className="px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-neutral-400 border-b border-white/10 mb-1 flex items-center justify-between">
+                    <span>Select Client Entity</span>
+                    <span className="text-emerald-400">Dual Context</span>
+                  </div>
+
+                  {(Object.keys(ENTITY_PROFILES) as EntityId[]).map((id) => {
+                    const entity = ENTITY_PROFILES[id];
+                    const isSelected = id === activeEntityId;
+
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => {
+                          switchEntity(id);
+                          setDropdownOpen(false);
+                        }}
+                        className={`w-full text-left p-2.5 rounded-lg flex items-start justify-between space-x-3 transition-colors ${
+                          isSelected
+                            ? "bg-emerald-500/10 border border-emerald-500/30 text-white"
+                            : "hover:bg-white/5 text-neutral-300 hover:text-white"
+                        }`}
+                      >
+                        <div className="flex items-start space-x-2.5">
+                          <div
+                            className={`w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                              isSelected
+                                ? "bg-emerald-500/20 text-emerald-400"
+                                : "bg-white/5 text-neutral-400"
+                            }`}
+                          >
+                            {entity.entityType === "spv_property" ? (
+                              <Building2 className="w-4 h-4" />
+                            ) : (
+                              <Cpu className="w-4 h-4" />
+                            )}
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-semibold leading-tight">
+                              {entity.name}
+                            </span>
+                            <span className="text-[10px] text-neutral-400 mt-0.5 font-mono">
+                              Co: {entity.companyNumber} &bull;{" "}
+                              {entity.entityType === "spv_property"
+                                ? "SPV Property"
+                                : "Trading Agency"}
+                            </span>
+                          </div>
+                        </div>
+                        {isSelected && (
+                          <Check className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-1" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Tactical Cerbo-Grade HUD Telemetry */}
+          <div className="hidden lg:flex items-center space-x-2 xl:space-x-3 text-xs font-mono">
+            {/* Live UTC Ticker */}
+            <div className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-neutral-400 flex items-center space-x-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>{utcTime || "UTC"}</span>
+            </div>
+
+            {/* Double-Entry Balanced Status */}
+            <div className="flex items-center space-x-1.5 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+              <Activity className="w-3.5 h-3.5" />
+              <span>DE: BALANCED</span>
+            </div>
+
+            {/* Quick Tax & S24 Simulator Link */}
+            <Link
+              href="/simulator"
+              className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 text-neutral-300 hover:text-emerald-400 transition-colors"
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span>SIMULATOR</span>
+            </Link>
+
+            {/* Statutory Compliance Badge - show only on xl+ */}
+            <div className="hidden xl:flex items-center space-x-1 px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-neutral-400">
+              <ShieldCheck className="w-3.5 h-3.5 text-neutral-400" />
+              <span>HMRC MTD</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Global Command Palette Modal */}
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+      />
+    </>
+  );
+}

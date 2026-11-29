@@ -1,0 +1,23 @@
+{
+  "eventNotifications": [
+    {
+      "realmId": "1234567890123456789",
+      "dataChangeEvent": {
+        "entities": [
+          {
+            "name": "Invoice",
+            "id": "142",
+            "operation": "Update",
+            "lastUpdated": "2026-11-29T13:30:00Z"
+          },
+          {
+            "name": "Payment",
+            "id": "89",
+            "operation": "Create",
+            "lastUpdated": "2026-11-29T13:31:15Z"
+          }
+        ]
+      }
+    }
+  ]
+}

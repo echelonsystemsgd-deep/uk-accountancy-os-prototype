@@ -1,0 +1,4 @@
+interface:
+  display_name: "Xero Accounting UK API"
+  short_description: "Integrate with Xero Accounting REST API v2.0, UK HMRC VAT rates (OUTPUT2/INPUT2), manual journals, and OAuth 2.0"
+  default_model: "inherit"

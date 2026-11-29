@@ -1,0 +1,26 @@
+{
+  "VendorRef": {
+    "value": "24",
+    "name": "Octopus Energy Business"
+  },
+  "DocNumber": "OCT-77821-2026",
+  "TxnDate": "2026-11-20",
+  "DueDate": "2026-12-04",
+  "GlobalTaxCalculation": "TaxExcluded",
+  "Line": [
+    {
+      "Description": "Commercial Energy Supply - SPV Property Portfolio",
+      "Amount": 280.00,
+      "DetailType": "AccountBasedExpenseLineDetail",
+      "AccountBasedExpenseLineDetail": {
+        "AccountRef": {
+          "value": "65",
+          "name": "Property Utilities & Operating Expenses"
+        },
+        "TaxCodeRef": {
+          "value": "4"
+        }
+      }
+    }
+  ]
+}

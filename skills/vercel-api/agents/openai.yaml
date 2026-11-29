@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vercel REST API"
+  short_description: "Manage Vercel deployments, projects, domains, and environment variables with zero errors"
+  default_model: "inherit"

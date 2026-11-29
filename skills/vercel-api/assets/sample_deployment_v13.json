@@ -1,0 +1,19 @@
+{
+  "name": "mercian-wealth-accounting",
+  "project": "mercian-wealth-accounting",
+  "target": "production",
+  "files": [
+    {
+      "file": "index.html",
+      "data": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>Mercian Wealth Accounting</title></head><body><h1>Mercian Wealth Accounting OS</h1></body></html>"
+    },
+    {
+      "file": "package.json",
+      "data": "{\n  \"name\": \"mercian-wealth-accounting\",\n  \"version\": \"1.0.0\",\n  \"scripts\": {\n    \"build\": \"echo Build Complete\"\n  }\n}"
+    }
+  ],
+  "projectSettings": {
+    "framework": null,
+    "outputDirectory": "."
+  }
+}

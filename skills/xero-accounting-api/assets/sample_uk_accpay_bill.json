@@ -1,0 +1,22 @@
+{
+  "Type": "ACCPAY",
+  "Contact": {
+    "Name": "Amazon Web Services EMEA SARL",
+    "EmailAddress": "aws-receivables@amazon.com"
+  },
+  "InvoiceNumber": "AWS-GB-884920",
+  "Date": "2026-11-20",
+  "DueDate": "2026-12-04",
+  "LineAmountTypes": "Exclusive",
+  "Status": "AUTHORISED",
+  "CurrencyCode": "GBP",
+  "LineItems": [
+    {
+      "Description": "AWS Cloud Infrastructure - Dedicated VPC & Database Hosting",
+      "Quantity": 1.0,
+      "UnitAmount": 380.00,
+      "AccountCode": "415",
+      "TaxType": "INPUT2"
+    }
+  ]
+}

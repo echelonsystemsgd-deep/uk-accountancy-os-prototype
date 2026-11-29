@@ -1,0 +1,24 @@
+{
+  "Type": "ACCREC",
+  "Contact": {
+    "Name": "Apex Automation Client Ltd",
+    "EmailAddress": "accounts@apexautomation.co.uk",
+    "TaxNumber": "GB987654321"
+  },
+  "InvoiceNumber": "MWA-2026-201",
+  "Reference": "Workflow Infrastructure Sprint Retainer",
+  "Date": "2026-11-29",
+  "DueDate": "2026-12-13",
+  "LineAmountTypes": "Exclusive",
+  "Status": "AUTHORISED",
+  "CurrencyCode": "GBP",
+  "LineItems": [
+    {
+      "Description": "Mercian Wealth Automation - Autonomous Lead Dispatch & CRM Architecture",
+      "Quantity": 1.0,
+      "UnitAmount": 5000.00,
+      "AccountCode": "200",
+      "TaxType": "OUTPUT2"
+    }
+  ]
+}

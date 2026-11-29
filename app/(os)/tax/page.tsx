@@ -1,0 +1,317 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { useAccounting } from "@/lib/store";
+import {
+  formatGBP,
+  computeProfitAndLoss,
+  computeCT600Tax,
+  computeVatReturn,
+} from "@/lib/accounting/doubleEntryEngine";
+import {
+  Calculator,
+  ShieldCheck,
+  Calendar,
+  AlertCircle,
+  FileCheck2,
+  Clock,
+  ArrowUpRight,
+  TrendingUp,
+} from "lucide-react";
+
+export default function TaxPage() {
+  const { activeEntity, accounts, invoices, bills } = useAccounting();
+  const isSpv = activeEntity.entityType === "spv_property";
+
+  const pnl = computeProfitAndLoss(accounts);
+  const ct600 = computeCT600Tax(
+    activeEntity.id,
+    pnl.turnover,
+    pnl.costOfSales,
+    pnl.operatingExpenses,
+    isSpv ? 23400 : 0
+  );
+  const vatReturn = computeVatReturn(invoices, bills, activeEntity.id);
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-200">
+      {/* Top Banner */}
+      <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
+        <span className="hud-bracket hud-bracket-tl" />
+        <span className="hud-bracket hud-bracket-tr" />
+        <span className="hud-bracket hud-bracket-bl" />
+        <span className="hud-bracket hud-bracket-br" />
+        <div>
+          <div className="flex items-center space-x-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+              HMRC Compliance & Statutory Tax Engines
+            </span>
+            <span className="text-xs text-neutral-400 font-mono">
+              Making Tax Digital (MTD) Protocol
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
+            UK Corporate Tax & VAT Center
+          </h1>
+          <p className="text-xs text-neutral-400 mt-0.5 font-sans">
+            CT600 Corporation Tax calculations & MTD quarterly VAT return schedules for {activeEntity.legalName}
+          </p>
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Link
+            href="/simulator"
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-mono transition-colors shadow-sm"
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+            <span>Interactive Simulator</span>
+          </Link>
+          <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono self-start sm:self-auto">
+            <ShieldCheck className="w-4 h-4" />
+            <span>HMRC MTD PROTOCOL</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 1. CORPORATION TAX (CT600) ENGINE */}
+      <div className="p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 space-y-6">
+        <div className="border-b border-white/10 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-white flex items-center space-x-2">
+              <Calculator className="w-4 h-4 text-emerald-400" />
+              <span>Corporation Tax (CT600) Liability Forecaster</span>
+            </h2>
+            <p className="text-xs text-neutral-400">
+              Tax Year 2026/27 • Rates: 19.0% Small Profits &le; £50k | Marginal Relief &le; £250k | Main Rate 25.0%
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] font-mono uppercase text-neutral-400 block">
+              Accrued Corporate Tax
+            </span>
+            <span className="text-xl font-bold font-mono text-emerald-400">
+              {formatGBP(ct600.corporationTaxDue)}
+            </span>
+          </div>
+        </div>
+
+        {/* Computation Breakdown Matrix */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs font-mono">
+          <div className="p-3.5 rounded-xl bg-[#16231d] border border-white/10">
+            <span className="text-neutral-400 text-[10px] uppercase block">Gross Turnover</span>
+            <span className="text-sm font-bold text-white mt-0.5 block">
+              {formatGBP(ct600.turnover)}
+            </span>
+            <span className="text-[10px] text-neutral-500">Box 145 / Sales</span>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#16231d] border border-white/10">
+            <span className="text-neutral-400 text-[10px] uppercase block">Allowable Expenses</span>
+            <span className="text-sm font-bold text-rose-400 mt-0.5 block">
+              -{formatGBP(ct600.costOfSales + ct600.operatingExpenses)}
+            </span>
+            <span className="text-[10px] text-neutral-500">
+              {isSpv ? "Includes 100% S24 Mortgage Interest" : "Direct & Operating Costs"}
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#16231d] border border-white/10">
+            <span className="text-neutral-400 text-[10px] uppercase block">Taxable Profit</span>
+            <span className="text-sm font-bold text-white mt-0.5 block">
+              {formatGBP(ct600.taxableProfit)}
+            </span>
+            <span className="text-[10px] text-neutral-500">Subject to CT600</span>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+            <span className="text-emerald-400 text-[10px] uppercase block">
+              Effective Tax Rate
+            </span>
+            <span className="text-sm font-bold text-emerald-300 mt-0.5 block">
+              {ct600.effectiveTaxRate}%
+            </span>
+            <span className="text-[10px] text-emerald-500 font-mono">
+              {ct600.taxableProfit <= 50000
+                ? "Small Profits Rate (19%)"
+                : ct600.taxableProfit <= 250000
+                ? "Marginal Relief Rate (19%-25%)"
+                : "Main Rate (25%)"}
+            </span>
+          </div>
+        </div>
+
+        {/* S24 Highlight for SPV */}
+        {isSpv && (
+          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-neutral-300">
+            <div className="font-semibold text-emerald-400 mb-1 flex items-center space-x-1.5">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Section 24 Corporate Tax Relief Protection Active</span>
+            </div>
+            <p className="text-[11px] text-neutral-400 leading-relaxed">
+              As an incorporated SPV Limited Company ({activeEntity.companyNumber}), 100% of mortgage loan interest ({formatGBP(ct600.allowableMortgageInterest)}) is fully deductible against gross rental income as a corporate finance expense, saving approximately <strong>{formatGBP(ct600.allowableMortgageInterest * 0.19)}</strong> in annual tax compared to individual personal property ownership.
+            </p>
+          </div>
+        )}
+
+        {/* Payment Deadline Details */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-neutral-400 border-t border-white/10 pt-4">
+          <div className="flex items-center space-x-2">
+            <Clock className="w-4 h-4 text-emerald-400" />
+            <span>Statutory Payment Deadline: <strong>{ct600.paymentDeadline}</strong></span>
+          </div>
+          <span>CT600 Return Filing Deadline: <strong>{ct600.dueDate}</strong></span>
+        </div>
+      </div>
+
+      {/* 2. MAKING TAX DIGITAL (MTD) VAT RETURN */}
+      {activeEntity.vatRegistered ? (
+        <div className="p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 space-y-6">
+          <div className="border-b border-white/10 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center space-x-2">
+                <FileCheck2 className="w-4 h-4 text-emerald-400" />
+                <span>Making Tax Digital (MTD) Quarterly VAT Return</span>
+              </h2>
+              <p className="text-xs text-neutral-400">
+                VAT Registration No: {activeEntity.vatNumber} • {vatReturn.period}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-[10px] font-mono uppercase text-neutral-400 block">
+                Net VAT Payable (Box 5)
+              </span>
+              <span className="text-xl font-bold font-mono text-emerald-400">
+                {formatGBP(vatReturn.box5NetVatPayable)}
+              </span>
+            </div>
+          </div>
+
+          {/* 9-Box Standard HMRC Grid */}
+          <div className="space-y-2 font-mono text-xs">
+            <div className="p-3 rounded-xl bg-[#16231d] border border-white/10 flex justify-between items-center">
+              <div>
+                <span className="font-bold text-white mr-2">BOX 1:</span>
+                <span className="text-neutral-300">VAT due on sales and other outputs</span>
+              </div>
+              <span className="font-bold text-white">
+                {formatGBP(vatReturn.box1VatDueOnSales)}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#16231d] border border-white/10 flex justify-between items-center">
+              <div>
+                <span className="font-bold text-white mr-2">BOX 2:</span>
+                <span className="text-neutral-300">VAT due on acquisitions from EU member states</span>
+              </div>
+              <span className="text-neutral-400">
+                {formatGBP(vatReturn.box2VatDueOnAcquisitions)}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#16231d] border border-white/10 flex justify-between items-center">
+              <div>
+                <span className="font-bold text-emerald-400 mr-2">BOX 3:</span>
+                <span className="text-neutral-200">TOTAL VAT DUE (Sum of Boxes 1 and 2)</span>
+              </div>
+              <span className="font-bold text-emerald-400">
+                {formatGBP(vatReturn.box3TotalVatDue)}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#16231d] border border-white/10 flex justify-between items-center">
+              <div>
+                <span className="font-bold text-white mr-2">BOX 4:</span>
+                <span className="text-neutral-300">VAT reclaimed on purchases and other inputs</span>
+              </div>
+              <span className="text-rose-400 font-bold">
+                -{formatGBP(vatReturn.box4VatReclaimedOnPurchases)}
+              </span>
+            </div>
+
+            {/* Box 5 Final Net */}
+            <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex justify-between items-center">
+              <div>
+                <span className="font-bold text-emerald-400 text-sm mr-2">BOX 5:</span>
+                <span className="font-bold text-white text-sm">
+                  NET VAT PAYABLE TO HMRC
+                </span>
+              </div>
+              <span className="font-bold text-lg text-emerald-400">
+                {formatGBP(vatReturn.box5NetVatPayable)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              <div className="p-3 rounded-xl bg-[#16231d] border border-white/10 flex justify-between items-center">
+                <span className="text-neutral-300">BOX 6: Total sales (excl. VAT)</span>
+                <span className="font-bold text-white">
+                  {formatGBP(vatReturn.box6TotalSalesExVat)}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#16231d] border border-white/10 flex justify-between items-center">
+                <span className="text-neutral-300">BOX 7: Total purchases (excl. VAT)</span>
+                <span className="font-bold text-white">
+                  {formatGBP(vatReturn.box7TotalPurchasesExVat)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-between items-center text-xs text-neutral-400 border-t border-white/10 pt-4">
+            <span>Submission Due Date: <strong>{vatReturn.dueDate}</strong></span>
+            <span className="text-emerald-400 font-mono">STATUS: READY TO SUBMIT VIA MTD API</span>
+          </div>
+        </div>
+      ) : (
+        <div className="p-5 rounded-2xl bg-[#0c0c0c] border border-white/10 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+            <div>
+              <div className="text-xs font-semibold text-white">
+                VAT Exempt Entity Profile (Residential Property SPV)
+              </div>
+              <div className="text-[11px] text-neutral-400">
+                {activeEntity.name} operates exempt residential property lettings under Item 1, Group 1, Schedule 9 VATA 1994. No quarterly VAT return required.
+              </div>
+            </div>
+          </div>
+          <span className="text-[10px] font-mono px-2 py-1 rounded bg-white/5 border border-white/10 text-neutral-400 whitespace-nowrap">
+            EXEMPT FROM VAT
+          </span>
+        </div>
+      )}
+
+      {/* 3. STATUTORY COMPLIANCE CALENDAR */}
+      <div className="p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 space-y-4">
+        <h2 className="text-sm font-bold text-white flex items-center space-x-2">
+          <Calendar className="w-4 h-4 text-emerald-400" />
+          <span>Statutory UK Companies House & HMRC Deadlines</span>
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+            <span className="text-[10px] font-mono uppercase text-neutral-400">Companies House</span>
+            <div className="font-semibold text-white">Annual Confirmation Statement</div>
+            <div className="text-emerald-400 font-mono text-[11px]">Due: 24 October 2027</div>
+            <p className="text-[10px] text-neutral-500">Directors and PSC verification update</p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+            <span className="text-[10px] font-mono uppercase text-neutral-400">HMRC Corporation Tax</span>
+            <div className="font-semibold text-white">CT600 Return & Payment</div>
+            <div className="text-emerald-400 font-mono text-[11px]">Due: 01 September 2027</div>
+            <p className="text-[10px] text-neutral-500">Payment due 9 months and 1 day post year-end</p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+            <span className="text-[10px] font-mono uppercase text-neutral-400">Companies House</span>
+            <div className="font-semibold text-white">Statutory Micro-Accounts (FRS 105)</div>
+            <div className="text-emerald-400 font-mono text-[11px]">Due: 31 December 2027</div>
+            <p className="text-[10px] text-neutral-500">Balance sheet and notes submission</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

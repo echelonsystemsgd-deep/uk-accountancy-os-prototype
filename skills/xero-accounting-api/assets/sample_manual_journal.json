@@ -1,0 +1,20 @@
+{
+  "Narration": "Sukhpreet Kaur Legacy Wealth Ltd - Initial Director Loan deposit injection for SPV property acquisition",
+  "Date": "2026-11-29",
+  "Status": "POSTED",
+  "LineAmountTypes": "NoTax",
+  "JournalLines": [
+    {
+      "LineAmount": 50000.00,
+      "AccountCode": "090",
+      "Description": "Capital introduced to Barclays Current Account (Debit)",
+      "TaxType": "NONE"
+    },
+    {
+      "LineAmount": -50000.00,
+      "AccountCode": "835",
+      "Description": "Credit to Director Loan Account (Sukhpreet Kaur)",
+      "TaxType": "NONE"
+    }
+  ]
+}

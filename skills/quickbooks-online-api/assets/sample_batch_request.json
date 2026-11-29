@@ -1,0 +1,20 @@
+{
+  "BatchItemRequest": [
+    {
+      "bId": "bid_customer_create",
+      "operation": "create",
+      "Customer": {
+        "DisplayName": "Apex Automation Client Ltd",
+        "PrimaryEmailAddr": { "Address": "billing@apexautomation.co.uk" }
+      }
+    },
+    {
+      "bId": "bid_tax_query",
+      "Query": "SELECT * FROM TaxCode WHERE Active = true"
+    },
+    {
+      "bId": "bid_account_query",
+      "Query": "SELECT * FROM Account WHERE Classification = 'Revenue'"
+    }
+  ]
+}

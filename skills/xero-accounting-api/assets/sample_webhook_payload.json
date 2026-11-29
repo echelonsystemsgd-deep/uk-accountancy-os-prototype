@@ -1,0 +1,16 @@
+{
+  "events": [
+    {
+      "resourceUrl": "https://api.xero.com/api.xro/2.0/Invoices/142a78b9-53e2-45e0-94d3-4a0e96035b80",
+      "resourceId": "142a78b9-53e2-45e0-94d3-4a0e96035b80",
+      "eventDateUtc": "2026-11-29T13:30:00.000Z",
+      "eventType": "UPDATE",
+      "eventCategory": "INVOICE",
+      "tenantId": "2468abcd-1234-5678-90ef-123456789abc",
+      "tenantType": "ORGANISATION"
+    }
+  ],
+  "firstEventSequence": 1,
+  "lastEventSequence": 1,
+  "entropy": "WXYZ987654321"
+}

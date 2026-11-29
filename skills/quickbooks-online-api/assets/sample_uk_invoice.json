@@ -1,0 +1,42 @@
+{
+  "DocNumber": "MWA-INV-2026-001",
+  "TxnDate": "2026-11-29",
+  "DueDate": "2026-12-13",
+  "CustomerRef": {
+    "value": "15",
+    "name": "Echelon Capital Ltd"
+  },
+  "GlobalTaxCalculation": "TaxExcluded",
+  "CustomerMemo": {
+    "value": "Mercian Wealth Automation - Cloud & AI Architecture Retainer. Terms: Net 14."
+  },
+  "BillEmail": {
+    "Address": "accounts@echeloncapital.co.uk"
+  },
+  "Line": [
+    {
+      "Description": "Enterprise Workflow Automation & AI Pipeline Maintenance (Monthly Retainer)",
+      "Amount": 4000.00,
+      "DetailType": "SalesItemLineDetail",
+      "SalesItemLineDetail": {
+        "ItemRef": {
+          "value": "1",
+          "name": "Services"
+        },
+        "UnitPrice": 4000.00,
+        "Qty": 1,
+        "TaxCodeRef": {
+          "value": "3"
+        }
+      }
+    },
+    {
+      "Amount": 4000.00,
+      "DetailType": "SubTotalLineDetail",
+      "SubTotalLineDetail": {}
+    }
+  ],
+  "TxnTaxDetail": {
+    "TotalTax": 800.00
+  }
+}

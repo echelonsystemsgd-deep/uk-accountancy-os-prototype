@@ -1,0 +1,10 @@
+{
+  "name": "mercian-wealth-accounting",
+  "framework": "nextjs",
+  "buildCommand": "next build",
+  "installCommand": "npm install",
+  "outputDirectory": null,
+  "rootDirectory": null,
+  "nodeVersion": "20.x",
+  "publicSource": false
+}

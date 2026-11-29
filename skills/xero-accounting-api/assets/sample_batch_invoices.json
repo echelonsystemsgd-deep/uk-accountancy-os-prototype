@@ -1,0 +1,34 @@
+[
+  {
+    "Type": "ACCREC",
+    "Contact": { "Name": "Client One Ltd" },
+    "Date": "2026-11-29",
+    "LineAmountTypes": "Exclusive",
+    "Status": "AUTHORISED",
+    "LineItems": [
+      {
+        "Description": "Monthly Consulting Fee",
+        "Quantity": 1.0,
+        "UnitAmount": 2500.00,
+        "AccountCode": "200",
+        "TaxType": "OUTPUT2"
+      }
+    ]
+  },
+  {
+    "Type": "ACCREC",
+    "Contact": { "Name": "Client Two Ltd" },
+    "Date": "2026-11-29",
+    "LineAmountTypes": "Exclusive",
+    "Status": "AUTHORISED",
+    "LineItems": [
+      {
+        "Description": "Automation Build Milestone",
+        "Quantity": 1.0,
+        "UnitAmount": 4000.00,
+        "AccountCode": "200",
+        "TaxType": "OUTPUT2"
+      }
+    ]
+  }
+]
