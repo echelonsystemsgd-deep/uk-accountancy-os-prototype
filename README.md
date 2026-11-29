@@ -12,8 +12,19 @@ A high-performance UK statutory accounting operating system, purpose-built for m
 
 ## 1. Visual & Design Architecture
 
-- **Resend Monochrome Palette:** Void black (`#000000`), micro-fine borders (`border-white/[0.08]`), inner card hairline reflections (`inset 0 1px 0 0 rgba(255, 255, 255, 0.07)`), and crisp high-contrast typography.
-- **Three.js WebGL Particle Engine:** Dynamic 750-particle field with cursor parallax tracking, depth mapping, boundary bounce physics, and automatic memory cleanup.
+- **Resend Monochrome Palette:** Void black (`#000000`), micro-fine borders (`border-white/[0.08]`), inner card hairline reflections (`inset 0 1px 0 0 rgba(255, 255, 255, 0.07)`), chamfered `.cerbo-pill` buttons, and crisp high-contrast typography.
+- **Procedural 3D WebGL World & Particle Morphing Engine:**
+  - Full-viewport WebGL canvas with procedurally generated FBM sky dome, star twinkling, 3-tier parallax mountain ridges with 1D fractal noise, and an elliptical reflective lake plane featuring Three.js `Reflector` and wave ripple displacement shaders.
+  - 28,672-particle GPGPU computation engine (`GPUComputationRenderer`) running under-damped spring physics, ambient curl noise, and velocity drag.
+  - Continuous scroll-driven shape morphing across 8 sections:
+    - **SEC 01 & 02:** 3D Particle Chess Knight Character (`knight`)
+    - **SEC 03:** Browser / Console contour outline (`browser`)
+    - **SEC 04:** Interlocking rotating mechanical gears (`gears`)
+    - **SEC 05:** Pulsing mathematical AI spark / star (`spark`)
+    - **SEC 06:** 3D perspective-tilted cards hovering over water with particle ring (`ring`)
+    - **SEC 07:** 4-step glassmorphic method grid with 3D Chess Board (`board`)
+    - **SEC 08:** Direct client access portal with centered 3D Chess Knight
+- **Viewport HUD:** 4 corner reticles, 4 crosshairs (`+`), live bottom-left ticker (`SEC 0X / 08 · XXX%`), bottom-right clock & FPS (`LONDON HH:MM:SS · XX FPS`), right vertical progress bar.
 - **Zero Layout Shifts & Modal Scroll Lock:** Every modal (`CommandPalette`, `Record Transaction`, `New Invoice`, `New Bill`, `Post Journal`, `Register Asset`) enforces strict `document.body.style.overflow = "hidden"` to prevent background scroll interference on mobile and desktop.
 - **100% Mobile Ergonomic:** Fully responsive on iPhone 15/16 Pro screens (`390px` width) with touch-friendly navigation, quick-switcher, and command palette (`Ctrl/Cmd + K`).
 
