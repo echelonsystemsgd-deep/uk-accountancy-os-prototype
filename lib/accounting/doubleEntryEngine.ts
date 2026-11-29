@@ -142,7 +142,7 @@ export function computeCT600Tax(
 ): CT600Computation {
   const grossProfit = turnover - costOfSales;
   // In SPV property companies, corporate mortgage interest is an allowable deduction
-  const taxableProfit = Math.max(0, grossProfit - operatingExpenses);
+  const taxableProfit = Math.max(0, grossProfit - operatingExpenses - (allowableMortgageInterest || 0));
 
   let smallProfitsTaxRate = 0.19;
   let mainTaxRate = 0.25;

@@ -17,41 +17,11 @@ import {
 import {
   LEGACY_WEALTH_ACCOUNTS,
   MERCIAN_AUTOMATION_ACCOUNTS,
+  isCreditNormal,
+  getAccountByCode,
 } from "./accounting/chartOfAccounts";
-
-// Entity Definitions
-export const ENTITY_PROFILES: Record<EntityId, AccountingEntity> = {
-  legacy_wealth: {
-    id: "legacy_wealth",
-    name: "Sukhpreet Kaur Legacy Wealth Limited",
-    legalName: "SUKHPREET KAUR LEGACY WEALTH LIMITED",
-    companyNumber: "15984210",
-    entityType: "spv_property",
-    tagline: "SPV Property Investment & Section 24 Asset Holding Vehicle",
-    vatRegistered: false,
-    currency: "GBP",
-    financialYearEndMonth: 3,
-    incorporationDate: "2024-09-24",
-    registeredOffice: "Berkshire, United Kingdom",
-    primaryDirector: "Sukhpreet Kaur",
-  },
-  mercian_automation: {
-    id: "mercian_automation",
-    name: "Mercian Wealth Automation",
-    legalName: "MERCIAN WEALTH AUTOMATION LIMITED",
-    companyNumber: "16029415",
-    entityType: "trading_agency",
-    tagline: "Autonomous Workflow Engineering & AI Systems Infrastructure",
-    vatRegistered: true,
-    vatNumber: "GB 482 9102 73",
-    vatScheme: "standard_20",
-    currency: "GBP",
-    financialYearEndMonth: 5,
-    incorporationDate: "2023-05-12",
-    registeredOffice: "Berkshire, United Kingdom",
-    primaryDirector: "Commercial Practice Director",
-  },
-};
+import { ENTITY_PROFILES } from "./accounting/entities";
+export { ENTITY_PROFILES };
 
 // Initial Data (Clean Zero Slate for live data entry across both clients)
 const INITIAL_PROPERTIES: PropertyAsset[] = [];
@@ -224,6 +194,8 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+
   // Hydrate auth session and entity from localStorage
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -245,8 +217,85 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       if (savedEntity === "legacy_wealth" || savedEntity === "mercian_automation") {
         setActiveEntityId(savedEntity as EntityId);
       }
+
+      try {
+        const savedInvoices = localStorage.getItem("mwa_invoices_v1");
+        if (savedInvoices) setInvoices(JSON.parse(savedInvoices));
+
+        const savedBills = localStorage.getItem("mwa_bills_v1");
+        if (savedBills) setBills(JSON.parse(savedBills));
+
+        const savedFeed = localStorage.getItem("mwa_bankfeed_v1");
+        if (savedFeed) setBankFeed(JSON.parse(savedFeed));
+
+        const savedDla = localStorage.getItem("mwa_dla_v1");
+        if (savedDla) setDlaEntries(JSON.parse(savedDla));
+
+        const savedProps = localStorage.getItem("mwa_properties_v1");
+        if (savedProps) setProperties(JSON.parse(savedProps));
+
+        const savedJournals = localStorage.getItem("mwa_journals_v1");
+        if (savedJournals) setJournals(JSON.parse(savedJournals));
+
+        const savedAdjustments = localStorage.getItem("mwa_adjustments_v1");
+        if (savedAdjustments) setAccountAdjustments(JSON.parse(savedAdjustments));
+      } catch (err) {
+        console.warn("Storage hydration error:", err);
+      } finally {
+        setIsDataLoaded(true);
+      }
     }
   }, []);
+
+  // Save changes to localStorage once hydrated
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_invoices_v1", JSON.stringify(invoices));
+    } catch {}
+  }, [invoices, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_bills_v1", JSON.stringify(bills));
+    } catch {}
+  }, [bills, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_bankfeed_v1", JSON.stringify(bankFeed));
+    } catch {}
+  }, [bankFeed, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_dla_v1", JSON.stringify(dlaEntries));
+    } catch {}
+  }, [dlaEntries, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_properties_v1", JSON.stringify(properties));
+    } catch {}
+  }, [properties, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_journals_v1", JSON.stringify(journals));
+    } catch {}
+  }, [journals, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_adjustments_v1", JSON.stringify(accountAdjustments));
+    } catch {}
+  }, [accountAdjustments, isDataLoaded]);
 
   const loginUser = (email: string, entityId: EntityId, name: string) => {
     const user: AuthUser = { email, entityId, name };
@@ -415,7 +464,13 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     setAccountAdjustments((prev) => {
       const next = { ...prev };
       for (const line of newJournal.lines) {
-        const net = (line.debit || 0) - (line.credit || 0);
+        const acct = getAccountByCode(line.accountCode, activeEntityId);
+        const creditNormal = acct ? isCreditNormal(acct.classification) : false;
+        // Debit-normal: debit increases, credit decreases
+        // Credit-normal: credit increases, debit decreases
+        const net = creditNormal
+          ? (line.credit || 0) - (line.debit || 0)
+          : (line.debit || 0) - (line.credit || 0);
         next[line.accountCode] = (next[line.accountCode] || 0) + net;
       }
       return next;

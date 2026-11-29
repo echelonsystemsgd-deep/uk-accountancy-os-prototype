@@ -1,4 +1,4 @@
-import { NominalAccount, EntityId } from '@/lib/types/accounting';
+import { NominalAccount, EntityId, AccountClassification } from '@/lib/types/accounting';
 
 export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
   // 1000 - 1999: Fixed Assets
@@ -349,4 +349,23 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
 
 export function getChartOfAccounts(entityId: EntityId): NominalAccount[] {
   return entityId === 'legacy_wealth' ? LEGACY_WEALTH_ACCOUNTS : MERCIAN_AUTOMATION_ACCOUNTS;
+}
+
+export function isCreditNormal(classification: AccountClassification): boolean {
+  return (
+    classification === 'CurrentLiability' ||
+    classification === 'LongTermLiability' ||
+    classification === 'Equity' ||
+    classification === 'Revenue'
+  );
+}
+
+export function getAccountByCode(code: string, entityId?: EntityId): NominalAccount | undefined {
+  if (entityId) {
+    return getChartOfAccounts(entityId).find((a) => a.code === code);
+  }
+  return (
+    LEGACY_WEALTH_ACCOUNTS.find((a) => a.code === code) ||
+    MERCIAN_AUTOMATION_ACCOUNTS.find((a) => a.code === code)
+  );
 }
