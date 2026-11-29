@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Globe,
   ArrowUpRight,
+  LogOut,
 } from "lucide-react";
 
 export default function MobileSlideMenu() {
@@ -32,6 +33,8 @@ export default function MobileSlideMenu() {
     activeEntityId,
     activeEntity,
     switchEntity,
+    currentUser,
+    logoutUser,
   } = useAccounting();
 
   useEffect(() => {
@@ -176,9 +179,22 @@ export default function MobileSlideMenu() {
           })}
         </div>
 
-        {/* Compliance Footer */}
-        <div className="pt-4 border-t border-white/10 mt-auto">
-          <div className="flex items-center space-x-2 text-[11px] text-neutral-400 font-mono">
+        {/* Compliance Footer & Sign Out */}
+        <div className="pt-4 border-t border-white/10 mt-auto space-y-3">
+          <button
+            onClick={() => {
+              closeMobileMenu();
+              logoutUser();
+            }}
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:text-white transition-colors min-h-[44px]"
+          >
+            <div className="flex items-center space-x-2.5">
+              <LogOut className="w-4 h-4 text-rose-400" />
+              <span>Sign Out ({currentUser?.name || "Director"})</span>
+            </div>
+          </button>
+
+          <div className="flex items-center space-x-2 text-[11px] text-neutral-400 font-mono px-1">
             <ShieldCheck className="w-4 h-4 text-white" />
             <span>HMRC MTD & FRS 102/105</span>
           </div>

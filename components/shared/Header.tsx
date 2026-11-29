@@ -215,7 +215,7 @@ export default function Header() {
                   })}
 
                   {/* Return to Public Website */}
-                  <div className="pt-2 mt-2 border-t border-white/10">
+                  <div className="pt-2 mt-2 border-t border-white/10 space-y-1">
                     <Link
                       href="/"
                       onClick={() => setDropdownOpen(false)}
@@ -227,6 +227,20 @@ export default function Header() {
                       </div>
                       <ArrowUpRight className="w-3.5 h-3.5 text-neutral-500 group-hover:text-white" />
                     </Link>
+
+                    {/* Sovereign Sign Out */}
+                    <button
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        logoutUser();
+                      }}
+                      className="w-full text-left p-2.5 rounded-lg flex items-center justify-between text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors group"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <LogOut className="w-4 h-4 text-rose-400 group-hover:scale-110 transition-transform" />
+                        <span className="font-medium">Sign Out ({currentUser?.name || "Director"})</span>
+                      </div>
+                    </button>
                   </div>
                 </div>
               )}
@@ -271,6 +285,16 @@ export default function Header() {
               <ShieldCheck className="w-3.5 h-3.5 text-neutral-400" />
               <span>HMRC MTD</span>
             </div>
+
+            {/* Director Sign Out */}
+            <button
+              onClick={logoutUser}
+              className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 hover:text-white transition-all shadow-sm"
+              title="Sign Out of Private OS"
+            >
+              <LogOut className="w-3.5 h-3.5 text-rose-400" />
+              <span className="font-semibold">LOGOUT</span>
+            </button>
           </div>
         </div>
       </header>
