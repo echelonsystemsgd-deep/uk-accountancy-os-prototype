@@ -83,17 +83,17 @@ export default function DLAPage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           <button
             onClick={() => generateDLAStatementPDF(entityDla, activeEntity)}
-            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-mono transition-colors"
+            className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-mono transition-colors min-h-[44px]"
           >
             <Download className="w-3.5 h-3.5 text-neutral-400" />
             <span>Download Statement PDF</span>
           </button>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm"
+            className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm min-h-[44px]"
           >
             <Plus className="w-4 h-4" />
             <span>Record DLA Entry</span>
@@ -193,65 +193,111 @@ export default function DLAPage() {
             {entityDla.length} Transactions Recorded
           </span>
         </div>
-        <table className="w-full text-left text-xs">
-          <thead className="bg-[#16231d] border-b border-white/10 text-neutral-400 font-mono text-[10px] uppercase">
-            <tr>
-              <th className="p-3.5">Date</th>
-              <th className="p-3.5">Reference</th>
-              <th className="p-3.5">Transaction Description</th>
-              <th className="p-3.5 text-right">Injected (Credit)</th>
-              <th className="p-3.5 text-right">Repaid / Withdrawn (Debit)</th>
-              <th className="p-3.5 text-right">Net Running Balance</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {entityDla.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="p-12 text-center space-y-2">
-                  <div className="font-cinzel text-sm text-neutral-300 font-bold">No Director Loan transactions recorded</div>
-                  <p className="text-xs text-neutral-500 max-w-sm mx-auto">Record initial seed funding introduced by the director or tax-free capital repayments.</p>
-                  <button onClick={() => setIsModalOpen(true)} className="px-3.5 py-1.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm mt-2 inline-flex items-center space-x-1">
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Record DLA Entry</span>
-                  </button>
-                </td>
-              </tr>
-            ) : (
-              entityDla.map((entry) => {
-                const isInflow = entry.direction === "inflow_to_company";
-
-                return (
-                  <tr key={entry.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="p-3.5 font-mono text-neutral-400 whitespace-nowrap">
-                      {entry.date}
-                    </td>
-                    <td className="p-3.5 font-mono text-[11px] text-emerald-400 whitespace-nowrap">
+        {/* Mobile DLA Cards (< md) */}
+        <div className="md:hidden divide-y divide-white/5 p-3 space-y-3">
+          {entityDla.length === 0 ? (
+            <div className="p-8 text-center space-y-2">
+              <div className="font-cinzel text-sm text-neutral-300 font-bold">No Director Loan transactions recorded</div>
+              <p className="text-xs text-neutral-500 max-w-sm mx-auto">Record initial seed funding introduced by the director or tax-free capital repayments.</p>
+              <button onClick={() => setIsModalOpen(true)} className="px-3.5 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm mt-2 inline-flex items-center space-x-1 min-h-[44px]">
+                <Plus className="w-3.5 h-3.5" />
+                <span>Record DLA Entry</span>
+              </button>
+            </div>
+          ) : (
+            entityDla.map((entry) => {
+              const isInflow = entry.direction === "inflow_to_company";
+              return (
+                <div key={entry.id} className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs text-neutral-400">{entry.date}</span>
+                    <span className="font-mono text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
                       {entry.reference}
-                    </td>
-                    <td className="p-3.5 font-medium text-white max-w-md">
-                      {entry.description}
-                    </td>
-                    <td className="p-3.5 text-right font-mono font-medium text-emerald-400 whitespace-nowrap">
-                      {isInflow ? formatGBP(entry.amount) : "-"}
-                    </td>
-                    <td className="p-3.5 text-right font-mono font-medium text-neutral-300 whitespace-nowrap">
-                      {!isInflow ? formatGBP(entry.amount) : "-"}
-                    </td>
-                    <td className="p-3.5 text-right font-mono font-bold text-white whitespace-nowrap">
-                      {formatGBP(entry.runningBalance)}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                    </span>
+                  </div>
+                  <div className="font-medium text-sm text-white">{entry.description}</div>
+                  <div className="flex items-center justify-between pt-1 font-mono text-xs">
+                    <div>
+                      <span className="text-[10px] text-neutral-400 block uppercase">
+                        {isInflow ? "Capital Injected" : "Repayment / Drawn"}
+                      </span>
+                      <span className={`font-bold ${isInflow ? "text-emerald-400" : "text-amber-400"}`}>
+                        {formatGBP(entry.amount)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-neutral-400 block uppercase">Running Balance</span>
+                      <span className="font-bold text-white">{formatGBP(entry.runningBalance)}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table (>= md) */}
+        <div className="hidden md:block">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#16231d] border-b border-white/10 text-neutral-400 font-mono text-[10px] uppercase">
+              <tr>
+                <th className="p-3.5">Date</th>
+                <th className="p-3.5">Reference</th>
+                <th className="p-3.5">Transaction Description</th>
+                <th className="p-3.5 text-right">Injected (Credit)</th>
+                <th className="p-3.5 text-right">Repaid / Withdrawn (Debit)</th>
+                <th className="p-3.5 text-right">Net Running Balance</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {entityDla.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-12 text-center space-y-2">
+                    <div className="font-cinzel text-sm text-neutral-300 font-bold">No Director Loan transactions recorded</div>
+                    <p className="text-xs text-neutral-500 max-w-sm mx-auto">Record initial seed funding introduced by the director or tax-free capital repayments.</p>
+                    <button onClick={() => setIsModalOpen(true)} className="px-3.5 py-1.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm mt-2 inline-flex items-center space-x-1">
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Record DLA Entry</span>
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                entityDla.map((entry) => {
+                  const isInflow = entry.direction === "inflow_to_company";
+
+                  return (
+                    <tr key={entry.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="p-3.5 font-mono text-neutral-400 whitespace-nowrap">
+                        {entry.date}
+                      </td>
+                      <td className="p-3.5 font-mono text-[11px] text-emerald-400 whitespace-nowrap">
+                        {entry.reference}
+                      </td>
+                      <td className="p-3.5 font-medium text-white max-w-md">
+                        {entry.description}
+                      </td>
+                      <td className="p-3.5 text-right font-mono font-medium text-emerald-400 whitespace-nowrap">
+                        {isInflow ? formatGBP(entry.amount) : "-"}
+                      </td>
+                      <td className="p-3.5 text-right font-mono font-medium text-neutral-300 whitespace-nowrap">
+                        {!isInflow ? formatGBP(entry.amount) : "-"}
+                      </td>
+                      <td className="p-3.5 text-right font-mono font-bold text-white whitespace-nowrap">
+                        {formatGBP(entry.runningBalance)}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Record DLA Entry Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md rounded-2xl bg-[#0c0c0c] border border-white/15 p-6 shadow-2xl">
+          <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 sm:p-6 shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div>
                 <h3 className="text-base font-bold text-white">Record Director Loan Entry</h3>
@@ -261,7 +307,8 @@ export default function DLAPage() {
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+                className="p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
               </button>

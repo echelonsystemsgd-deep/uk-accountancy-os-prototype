@@ -106,17 +106,17 @@ export default function PropertiesPage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           <Link
             href="/simulator"
-            className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium text-xs transition-colors shadow-sm"
+            className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium text-xs transition-colors shadow-sm min-h-[44px]"
           >
             <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
             <span>S24 Forecaster</span>
           </Link>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm self-start sm:self-auto"
+            className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm min-h-[44px]"
           >
             <Plus className="w-4 h-4" />
             <span>Add Property Asset</span>
@@ -126,53 +126,53 @@ export default function PropertiesPage() {
 
       {/* Portfolio Financial Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
           <span className="text-[10px] font-mono uppercase text-neutral-400">
             Portfolio Valuation
           </span>
-          <div className="text-lg xl:text-xl font-bold text-white font-mono mt-1 truncate">
+          <div className="text-base sm:text-lg xl:text-xl font-bold text-white font-mono mt-1 truncate">
             {formatGBP(totalValuation)}
           </div>
           <span className="text-[10px] text-neutral-500">3 Freehold Titles</span>
         </div>
-        <div className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
           <span className="text-[10px] font-mono uppercase text-neutral-400">
             Mortgage Debt
           </span>
-          <div className="text-lg xl:text-xl font-bold text-amber-400 font-mono mt-1 truncate">
+          <div className="text-base sm:text-lg xl:text-xl font-bold text-amber-400 font-mono mt-1 truncate">
             {formatGBP(totalMortgages)}
           </div>
           <span className="text-[10px] text-neutral-500">
             LTV: {averageLtv.toFixed(1)}%
           </span>
         </div>
-        <div className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
           <span className="text-[10px] font-mono uppercase text-neutral-400">
             Net SPV Equity
           </span>
-          <div className="text-lg xl:text-xl font-bold text-emerald-400 font-mono mt-1 truncate">
+          <div className="text-base sm:text-lg xl:text-xl font-bold text-emerald-400 font-mono mt-1 truncate">
             {formatGBP(netEquity)}
           </div>
           <span className="text-[10px] text-emerald-500 font-mono">
             {((netEquity / totalValuation) * 100).toFixed(1)}% Equity Ratio
           </span>
         </div>
-        <div className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
           <span className="text-[10px] font-mono uppercase text-neutral-400">
             Monthly Rent Roll
           </span>
-          <div className="text-lg xl:text-xl font-bold text-white font-mono mt-1 truncate">
+          <div className="text-base sm:text-lg xl:text-xl font-bold text-white font-mono mt-1 truncate">
             {formatGBP(totalMonthlyRent)}
           </div>
           <span className="text-[10px] text-neutral-500">
             {formatGBP(totalMonthlyRent * 12)}/yr gross
           </span>
         </div>
-        <div className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 col-span-2 lg:col-span-1 min-w-0">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 col-span-2 lg:col-span-1 min-w-0">
           <span className="text-[10px] font-mono uppercase text-emerald-400">
             S24 Allowable Interest
           </span>
-          <div className="text-lg xl:text-xl font-bold text-emerald-400 font-mono mt-1 truncate">
+          <div className="text-base sm:text-lg xl:text-xl font-bold text-emerald-400 font-mono mt-1 truncate">
             {formatGBP(totalAllowableInterest)}/mo
           </div>
           <span className="text-[10px] text-emerald-500">

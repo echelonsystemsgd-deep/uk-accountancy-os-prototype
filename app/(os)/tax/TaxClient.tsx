@@ -59,15 +59,15 @@ export default function TaxPage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           <Link
             href="/simulator"
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-mono transition-colors shadow-sm"
+            className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-mono transition-colors shadow-sm min-h-[44px]"
           >
             <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
             <span>Interactive Simulator</span>
           </Link>
-          <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono self-start sm:self-auto">
+          <div className="flex items-center justify-center space-x-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono min-h-[44px]">
             <ShieldCheck className="w-4 h-4" />
             <span>HMRC MTD PROTOCOL</span>
           </div>

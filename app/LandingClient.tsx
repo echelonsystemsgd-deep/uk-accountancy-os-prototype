@@ -326,7 +326,7 @@ export default function LandingPage() {
             </p>
 
             {/* Interactive Section 24 Calculator */}
-            <div className="mt-8 p-6 sm:p-8 rounded-2xl bg-black/60 border border-white/10 backdrop-blur-md max-w-2xl space-y-6">
+            <div className="mt-8 p-4 sm:p-8 rounded-2xl bg-black/60 border border-white/10 backdrop-blur-md max-w-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div className="flex items-center space-x-2">
                   <ShieldCheck className="w-5 h-5 text-white" />

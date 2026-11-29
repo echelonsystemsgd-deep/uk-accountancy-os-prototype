@@ -602,8 +602,77 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {/* Scroll-contained Responsive Table */}
-        <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#0b0f19]">
+        {/* Mobile View (< md): Touch-Optimized Cards */}
+        <div className="md:hidden space-y-3">
+          {isSpv ? (
+            properties.length === 0 ? (
+              <div className="p-6 text-center text-slate-500 font-mono text-xs rounded-xl border border-white/[0.06] bg-[#0b0f19]">
+                Zero properties registered. Click "+ New AST Record" to add real property assets.
+              </div>
+            ) : (
+              properties.map((prop) => (
+                <div
+                  key={prop.id}
+                  className="p-4 rounded-xl border border-white/[0.06] bg-[#0b0f19] space-y-2.5 shadow-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-sm text-white">{prop.addressLine1}</span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                      ACTIVE
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-400 font-mono">
+                    {prop.city}, {prop.postcode} &bull; Tenant: {prop.tenantName}
+                  </div>
+                  <div className="pt-2 border-t border-white/[0.04] grid grid-cols-2 gap-2 text-xs font-mono">
+                    <div>
+                      <span className="text-[10px] text-slate-500 block uppercase">Rent</span>
+                      <span className="font-bold text-emerald-400">{formatGBP(prop.monthlyRent)}/mo</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-500 block uppercase">Interest / Valuation</span>
+                      <span className="text-slate-300">{formatGBP(prop.monthlyMortgageInterest)} / {formatGBP(prop.currentValuation)}</span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )
+          ) : invoices.length === 0 ? (
+            <div className="p-6 text-center text-slate-500 font-mono text-xs rounded-xl border border-white/[0.06] bg-[#0b0f19]">
+              Zero invoices registered. Click "+ New Invoice" to generate an institutional sales invoice.
+            </div>
+          ) : (
+            invoices
+              .filter((inv) => inv.entityId === activeEntity.id)
+              .map((inv) => (
+                <div
+                  key={inv.id}
+                  className="p-4 rounded-xl border border-white/[0.06] bg-[#0b0f19] space-y-2.5 shadow-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold text-emerald-400 text-xs">{inv.invoiceNumber}</span>
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                        inv.status === "paid"
+                          ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+                          : "bg-amber-500/15 text-amber-300 border border-amber-500/25"
+                      }`}
+                    >
+                      {inv.status.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="font-semibold text-sm text-white">{inv.customerName}</div>
+                  <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-1">
+                    <span>Due: {inv.dueDate}</span>
+                    <span className="font-bold text-white text-sm">{formatGBP(inv.totalAmount)}</span>
+                  </div>
+                </div>
+              ))
+          )}
+        </div>
+
+        {/* Desktop View (>= md): Scroll-contained Responsive Table */}
+        <div className="hidden md:block overflow-x-auto rounded-xl border border-white/[0.06] bg-[#0b0f19]">
           <table className="w-full text-left text-xs">
             <thead className="bg-white/[0.03] border-b border-white/[0.06] text-slate-400 font-mono text-[10px] uppercase">
               {isSpv ? (

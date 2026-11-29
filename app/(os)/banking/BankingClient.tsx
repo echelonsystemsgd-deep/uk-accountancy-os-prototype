@@ -213,8 +213,98 @@ export default function BankingPage() {
         </div>
       </div>
 
-      {/* Reconciliation Table */}
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0c]">
+      {/* Mobile Feed Cards (< md) */}
+      <div className="md:hidden space-y-3">
+        {filteredFeed.length === 0 ? (
+          <div className="p-8 text-center text-neutral-400 text-xs rounded-2xl border border-white/10 bg-[#0c0c0c]">
+            No bank transactions found matching filter criteria.
+          </div>
+        ) : (
+          filteredFeed.map((tx) => {
+            const isCredit = tx.type === "credit";
+            const isReconciled = tx.status === "reconciled";
+            const suggestedNominal = accounts.find(
+              (a) => a.code === tx.suggestedAccountCode
+            );
+
+            return (
+              <div
+                key={tx.id}
+                className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 space-y-3 shadow-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs text-neutral-400">
+                    {tx.date}
+                  </span>
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded font-medium ${
+                      isReconciled
+                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                        : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                    }`}
+                  >
+                    {tx.status.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="font-medium text-sm text-white leading-snug">
+                    {tx.description}
+                  </div>
+                  <div
+                    className={`text-right font-mono font-bold text-base whitespace-nowrap flex-shrink-0 ${
+                      isCredit ? "text-emerald-400" : "text-neutral-200"
+                    }`}
+                  >
+                    {formatGBP(tx.amount)}
+                  </div>
+                </div>
+
+                {/* Match Suggestion */}
+                <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs">
+                  {isReconciled ? (
+                    <span className="text-[11px] text-neutral-400 font-mono flex items-center space-x-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <span>Matched to General Ledger</span>
+                    </span>
+                  ) : tx.suggestedAccountCode ? (
+                    <div className="flex items-center space-x-2 min-w-0">
+                      <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-mono truncate">
+                        <Sparkles className="w-3 h-3 flex-shrink-0" />
+                        <span className="truncate">
+                          {tx.suggestedAccountCode} - {suggestedNominal?.name || "Expense"}
+                        </span>
+                      </span>
+                      <span className="text-[10px] text-neutral-400 font-mono flex-shrink-0">
+                        {Math.round((tx.confidenceScore || 0.9) * 100)}%
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-neutral-500 text-[11px]">Unmapped</span>
+                  )}
+                </div>
+
+                {!isReconciled && (
+                  <button
+                    onClick={() =>
+                      reconcileFeedTransaction(
+                        tx.id,
+                        tx.suggestedAccountCode || "7010"
+                      )
+                    }
+                    className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm flex items-center justify-center min-h-[44px]"
+                  >
+                    Confirm & Post to Ledger
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Reconciliation Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0c]">
         <table className="w-full text-left text-xs min-w-[850px]">
           <thead className="bg-[#16231d] border-b border-white/10 text-neutral-400 font-mono text-[10px] uppercase">
             <tr>
@@ -298,7 +388,7 @@ export default function BankingPage() {
                               tx.suggestedAccountCode || "7010"
                             )
                           }
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm whitespace-nowrap"
+                          className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm whitespace-nowrap min-h-[36px]"
                         >
                           Confirm & Post
                         </button>
@@ -320,17 +410,18 @@ export default function BankingPage() {
           onClick={() => setIsModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg p-6 rounded-2xl bg-[#0c0c0c] border border-white/15 shadow-2xl resend-card space-y-4"
+            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-2xl bg-[#0c0c0c] border border-white/15 shadow-2xl resend-card space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <h3 className="font-cinzel font-bold text-lg text-white">Record Bank Transaction</h3>
+                <h3 className="font-cinzel font-bold text-base sm:text-lg text-white">Record Bank Transaction</h3>
                 <p className="text-xs text-neutral-400">Manual statement ingestion & feed sync</p>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded-lg text-neutral-400 hover:text-white hover:bg-white/5"
+                className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/5 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
               </button>

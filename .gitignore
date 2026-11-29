@@ -43,3 +43,6 @@ archive/
 __pycache__/
 *.pyc
 
+# audit artifacts
+/public/mobile-audit-shots/
+

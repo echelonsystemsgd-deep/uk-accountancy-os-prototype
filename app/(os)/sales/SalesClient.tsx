@@ -229,8 +229,89 @@ export default function SalesPage() {
         </div>
       </div>
 
-      {/* Invoices Table */}
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0c]">
+      {/* Mobile Invoice Cards (< md) */}
+      <div className="md:hidden space-y-3">
+        {filteredInvoices.length === 0 ? (
+          <div className="p-8 text-center text-neutral-400 text-xs rounded-2xl border border-white/10 bg-[#0c0c0c] space-y-2">
+            <div className="font-cinzel text-sm text-neutral-300 font-bold">No sales invoices recorded yet</div>
+            <p className="text-xs text-neutral-500">Create an invoice to bill clients, calculate standard UK 20% VAT, and generate vector A4 PDFs.</p>
+            <button onClick={() => setIsModalOpen(true)} className="px-3.5 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm mt-2 inline-flex items-center space-x-1 min-h-[44px]">
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create First Invoice</span>
+            </button>
+          </div>
+        ) : (
+          filteredInvoices.map((inv) => (
+            <div
+              key={inv.id}
+              className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 space-y-3 shadow-sm"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono font-bold text-emerald-400 text-sm">
+                  {inv.invoiceNumber}
+                </span>
+                <span
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded font-medium ${
+                    inv.status === "paid"
+                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                      : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                  }`}
+                >
+                  {inv.status.toUpperCase()}
+                </span>
+              </div>
+
+              <div>
+                <div className="font-semibold text-sm text-white">{inv.customerName}</div>
+                {inv.customerEmail && (
+                  <div className="text-xs text-neutral-400 font-mono mt-0.5">{inv.customerEmail}</div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-xs font-mono text-neutral-400 pt-1">
+                <span>Issue: {inv.issueDate}</span>
+                <span>Due: {inv.dueDate}</span>
+              </div>
+
+              <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between font-mono">
+                <div>
+                  <span className="text-[10px] text-neutral-400 block uppercase">Net + VAT</span>
+                  <span className="text-xs text-neutral-300">
+                    {formatGBP(inv.subtotal)} + {formatGBP(inv.totalTax)}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-neutral-400 block uppercase">Gross Total</span>
+                  <span className="text-base font-bold text-white">
+                    {formatGBP(inv.totalAmount)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  onClick={() => generateInvoicePDF(inv, activeEntity)}
+                  className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/10 text-xs font-mono transition-colors flex items-center justify-center space-x-1.5 min-h-[44px]"
+                >
+                  <Download className="w-3.5 h-3.5 text-neutral-300" />
+                  <span>Download PDF</span>
+                </button>
+                {inv.status !== "paid" && (
+                  <button
+                    onClick={() => markInvoicePaid(inv.id)}
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm flex items-center justify-center min-h-[44px]"
+                  >
+                    Mark Paid
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Invoices Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0c]">
         <table className="w-full text-left text-xs min-w-[920px]">
           <thead className="bg-[#16231d] border-b border-white/10 text-neutral-400 font-mono text-[10px] uppercase">
             <tr>
@@ -297,14 +378,14 @@ export default function SalesPage() {
                     <button
                       onClick={() => generateInvoicePDF(inv, activeEntity)}
                       title="Download Vector A4 PDF"
-                      className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white border border-white/10 transition-colors inline-flex items-center"
+                      className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white border border-white/10 transition-colors inline-flex items-center min-h-[36px] min-w-[36px] justify-center"
                     >
                       <Download className="w-3.5 h-3.5" />
                     </button>
                     {inv.status !== "paid" && (
                       <button
                         onClick={() => markInvoicePaid(inv.id)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium transition-colors min-h-[36px]"
                       >
                         Mark Paid
                       </button>

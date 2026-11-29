@@ -88,10 +88,10 @@ export default function ReportingPage() {
       </div>
 
       {/* Statement Selector Tabs */}
-      <div className="flex items-center space-x-2 p-1 bg-[#0c0c0c] rounded-xl border border-white/10 w-fit">
+      <div className="flex items-center space-x-2 p-1 bg-[#0c0c0c] rounded-xl border border-white/10 max-w-full overflow-x-auto no-scrollbar">
         <button
           onClick={() => setStatementType("pnl")}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+          className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
             statementType === "pnl"
               ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-sm"
               : "text-neutral-400 hover:text-white"
@@ -101,7 +101,7 @@ export default function ReportingPage() {
         </button>
         <button
           onClick={() => setStatementType("balance_sheet")}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+          className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
             statementType === "balance_sheet"
               ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-sm"
               : "text-neutral-400 hover:text-white"
@@ -111,7 +111,7 @@ export default function ReportingPage() {
         </button>
         <button
           onClick={() => setStatementType("trial_balance")}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+          className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors min-h-[38px] ${
             statementType === "trial_balance"
               ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-sm"
               : "text-neutral-400 hover:text-white"

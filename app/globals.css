@@ -249,6 +249,31 @@ html.modal-open {
   min-width: 2.75rem;
 }
 
+/* iOS Safe Area Utilities */
+.safe-area-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.safe-area-pt {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+}
+
+/* Hide scrollbar while preserving momentum touch scrolling */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mobile input touch enhancement: prevents iOS zoom on focus */
+@media screen and (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Tabular numbers for tax and financial data */
 .num-tabular {
   font-family: 'JetBrains Mono', ui-monospace, monospace;

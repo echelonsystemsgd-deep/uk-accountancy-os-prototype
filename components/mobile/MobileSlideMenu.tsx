@@ -80,7 +80,7 @@ export default function MobileSlideMenu() {
       />
 
       {/* Drawer */}
-      <div className="relative flex flex-col w-full max-w-xs bg-black border-r border-white/10 h-full p-5 overflow-y-auto z-10 animate-in slide-in-from-left duration-200">
+      <div className="relative flex flex-col w-full max-w-xs bg-[#0a0a0c] border-r border-white/10 h-full p-5 safe-area-pt safe-area-pb overflow-y-auto z-10 animate-in slide-in-from-left duration-200">
         {/* Drawer Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center space-x-2">

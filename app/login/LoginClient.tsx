@@ -116,20 +116,22 @@ export default function LoginPage() {
       <HeroCanvas />
 
       {/* Top Header */}
-      <header className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center space-x-2.5">
-          <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center font-cinzel font-bold text-sm text-white">
+      <header className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between safe-area-pt">
+        <Link href="/" className="flex items-center space-x-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center font-cinzel font-bold text-sm text-white flex-shrink-0">
             MW
           </div>
-          <span className="font-cinzel font-bold tracking-wider text-sm text-white">
-            MERCIAN WEALTH ACCOUNTING
+          <span className="font-cinzel font-bold tracking-wider text-xs sm:text-sm text-white truncate">
+            <span className="hidden sm:inline">MERCIAN WEALTH ACCOUNTING</span>
+            <span className="sm:hidden">MERCIAN WEALTH</span>
           </span>
         </Link>
         <Link
           href="/"
-          className="text-xs font-mono text-neutral-400 hover:text-white transition-colors"
+          className="text-xs font-mono text-neutral-400 hover:text-white transition-colors flex-shrink-0 pl-2"
         >
-          &larr; Back to Public Website
+          <span className="hidden sm:inline">&larr; Back to Public Website</span>
+          <span className="sm:hidden">&larr; Website</span>
         </Link>
       </header>
 

@@ -223,7 +223,7 @@ export default function LedgerPage() {
         <div className="space-y-4">
           {/* Filter & Search Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center space-x-2 overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
               {[
                 { id: "all", label: "All Accounts" },
                 { id: "FixedAsset", label: "Fixed Assets (1000)" },
@@ -236,7 +236,7 @@ export default function LedgerPage() {
                 <button
                   key={tab.id}
                   onClick={() => setSelectedClass(tab.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors min-h-[36px] ${
                     selectedClass === tab.id
                       ? "bg-white/20 text-white border border-white/30"
                       : "bg-[#0c0c0c] border border-white/10 text-neutral-400 hover:text-white"
@@ -254,13 +254,66 @@ export default function LedgerPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search code or account name..."
-                className="pl-9 pr-4 py-1.5 rounded-xl bg-[#0c0c0c] border border-white/10 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white/40 w-full sm:w-64 font-mono"
+                className="pl-9 pr-4 py-2 rounded-xl bg-[#0c0c0c] border border-white/10 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white/40 w-full sm:w-64 font-mono min-h-[38px]"
               />
             </div>
           </div>
 
-          {/* Nominal Accounts Table */}
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0c]">
+          {/* Mobile Nominal Accounts Cards (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {filteredAccounts.length === 0 ? (
+              <div className="text-center py-12 px-4 rounded-2xl border border-white/10 bg-[#0c0c0c]">
+                <BookOpen className="w-8 h-8 text-neutral-600 mx-auto mb-2" />
+                <h3 className="text-sm font-semibold text-white">No accounts match query</h3>
+                <p className="text-xs text-neutral-400 mt-1 max-w-sm mx-auto">
+                  Try adjusting your search terms or classification filters.
+                </p>
+              </div>
+            ) : (
+              filteredAccounts.map((acct) => (
+                <div
+                  key={acct.code}
+                  className="p-3.5 rounded-xl bg-[#0c0c0c] border border-white/10 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-mono font-bold text-white text-xs bg-white/10 px-2 py-0.5 rounded border border-white/15">
+                        {acct.code}
+                      </span>
+                      <span className="font-semibold text-xs text-white">
+                        {acct.name}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-[9px] font-mono px-2 py-0.5 rounded border ${getClassBadge(
+                        acct.classification
+                      )}`}
+                    >
+                      {acct.classification}
+                    </span>
+                  </div>
+                  {acct.description && (
+                    <p className="text-[11px] text-neutral-400 line-clamp-2">
+                      {acct.description}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between pt-1 border-t border-white/[0.06] text-xs font-mono">
+                    <span className="text-[10px] text-neutral-500">
+                      Tax: {acct.defaultTaxType}
+                    </span>
+                    <div className="text-right">
+                      <span className="text-xs font-bold text-white">
+                        {formatGBP(acct.balance)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Nominal Accounts Table (>= md) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0c]">
             {filteredAccounts.length === 0 ? (
               <div className="text-center py-16 px-4">
                 <BookOpen className="w-10 h-10 text-neutral-600 mx-auto mb-3" />

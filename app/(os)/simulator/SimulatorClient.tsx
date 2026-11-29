@@ -145,10 +145,10 @@ export default function SimulatorPage() {
           </div>
 
           {/* Mode Switcher Tabs */}
-          <div className="flex items-center p-1 rounded-xl bg-black/40 border border-white/10 self-start md:self-auto">
+          <div className="flex items-center p-1 rounded-xl bg-black/40 border border-white/10 self-start md:self-auto max-w-full overflow-x-auto no-scrollbar">
             <button
               onClick={() => setActiveTab("s24")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap transition-all min-h-[36px] ${
                 activeTab === "s24"
                   ? "bg-emerald-500 text-black font-semibold shadow-sm"
                   : "text-neutral-400 hover:text-white"
@@ -158,7 +158,7 @@ export default function SimulatorPage() {
             </button>
             <button
               onClick={() => setActiveTab("ct600")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap transition-all min-h-[36px] ${
                 activeTab === "ct600"
                   ? "bg-emerald-500 text-black font-semibold shadow-sm"
                   : "text-neutral-400 hover:text-white"
@@ -168,7 +168,7 @@ export default function SimulatorPage() {
             </button>
             <button
               onClick={() => setActiveTab("extraction")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap transition-all min-h-[36px] ${
                 activeTab === "extraction"
                   ? "bg-emerald-500 text-black font-semibold shadow-sm"
                   : "text-neutral-400 hover:text-white"

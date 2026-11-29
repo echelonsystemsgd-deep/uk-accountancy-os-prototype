@@ -202,7 +202,7 @@ export default function CommandPalette({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-8 sm:pt-24 px-3 sm:px-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150 safe-area-pt">
       <div
         className="relative w-full max-w-xl rounded-2xl bg-[#0c0c0c] border border-white/15 shadow-2xl overflow-hidden hud-panel"
         onClick={(e) => e.stopPropagation()}
@@ -213,7 +213,7 @@ export default function CommandPalette({
         <div className="hud-bracket hud-bracket-br" />
 
         {/* Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-white/10">
+        <div className="flex items-center px-4 py-2.5 sm:py-3.5 border-b border-white/10">
           <Search className="w-4 h-4 text-emerald-400 mr-3 flex-shrink-0" />
           <input
             ref={inputRef}
@@ -224,18 +224,19 @@ export default function CommandPalette({
               setSelectedIndex(0);
             }}
             placeholder="Type a command, route, or accounting action..."
-            className="w-full bg-transparent text-sm text-white placeholder-neutral-500 focus:outline-none font-sans"
+            className="w-full bg-transparent text-base sm:text-sm text-white placeholder-neutral-500 focus:outline-none font-sans py-1"
           />
           <button
             onClick={onClose}
-            className="p-1 rounded text-neutral-400 hover:text-white hover:bg-white/5 transition-colors"
+            className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/5 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+            aria-label="Close search"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Results List */}
-        <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+        <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto p-2 space-y-1">
           {filtered.length === 0 ? (
             <div className="p-6 text-center text-xs text-neutral-500 font-mono">
               No matching ledger commands or modules found.

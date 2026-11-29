@@ -226,6 +226,21 @@ export default function BklitFunnelChart({
           })}
         </svg>
 
+        {/* Mobile Stage Progression Pills (< sm) */}
+        <div className="sm:hidden grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/[0.06]">
+          {activeStages.map((st) => (
+            <div key={st.id} className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs font-mono">
+              <div className="flex items-center justify-between text-slate-400 text-[10px]">
+                <span className="truncate">{st.name}</span>
+                <span className="text-emerald-400 font-bold">{st.percentage}%</span>
+              </div>
+              <div className="text-sm font-bold text-white mt-1">
+                {st.count.toLocaleString("en-GB")}
+              </div>
+            </div>
+          ))}
+        </div>
+
         {/* Hover Stage Summary Bar */}
         {hoveredStage && (
           <div className="mt-2 pt-2 border-t border-white/[0.08] flex items-center justify-between text-xs font-mono">
