@@ -20,6 +20,8 @@ import {
   Cpu,
   Check,
   ShieldCheck,
+  Globe,
+  ArrowUpRight,
 } from "lucide-react";
 
 export default function MobileSlideMenu() {
@@ -135,8 +137,22 @@ export default function MobileSlideMenu() {
 
         {/* Navigation Links */}
         <div className="space-y-1 my-2 flex-1">
+          <div className="mb-3">
+            <Link
+              href="/"
+              onClick={closeMobileMenu}
+              className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold bg-sky-500/10 border border-sky-500/25 text-sky-300 hover:text-white transition-colors min-h-[44px]"
+            >
+              <div className="flex items-center space-x-2.5">
+                <Globe className="w-4 h-4 text-sky-400" />
+                <span>Return to Public Website</span>
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-sky-400/80" />
+            </Link>
+          </div>
+
           <div className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 mb-2">
-            Navigation
+            Ledger Navigation
           </div>
           {allNav.map((item) => {
             const Icon = item.icon;

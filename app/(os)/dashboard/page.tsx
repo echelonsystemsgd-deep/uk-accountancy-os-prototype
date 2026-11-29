@@ -45,6 +45,8 @@ import {
   Briefcase,
   Users,
   Compass,
+  Globe,
+  ArrowLeft,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -331,11 +333,20 @@ export default function DashboardPage() {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 pb-2 border-b border-white/[0.06]">
         {/* Left: Greeting & Subtitle */}
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-3 mb-1.5">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-white transition-colors group"
+              title="Return to Public 3D Overview"
+            >
+              <ArrowLeft className="w-3 h-3 group-hover:-translate-x-0.5 transition-transform" />
+              <span>Public Website</span>
+            </Link>
+            <span className="text-slate-600 font-mono text-[10px]">•</span>
             <span className="text-[11px] font-mono font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
               {isSpv ? "SPV Property Ledger" : "Trading Practice Agency"}
             </span>
-            <span className="text-xs text-slate-400 font-mono">
+            <span className="text-xs text-slate-400 font-mono hidden sm:inline">
               Co. Reg: {activeEntity.companyNumber}
             </span>
           </div>
@@ -384,6 +395,14 @@ export default function DashboardPage() {
               className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
             >
               Reports
+            </Link>
+            <Link
+              href="/"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-sky-400 hover:text-white hover:bg-sky-500/10 rounded-lg transition-colors border-l border-white/10 ml-0.5"
+              title="Return to Public Website"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>Website</span>
             </Link>
           </div>
 

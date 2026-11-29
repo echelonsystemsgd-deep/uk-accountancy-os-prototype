@@ -20,6 +20,7 @@ import {
   FileDown,
   X,
   Command,
+  Globe,
 } from "lucide-react";
 
 interface CommandItem {
@@ -57,6 +58,14 @@ export default function CommandPalette({
   }, [isOpen]);
 
   const commands: CommandItem[] = [
+    {
+      id: "nav-landing",
+      title: "Public Website / 3D Landing Page",
+      category: "Navigation",
+      icon: <Globe className="w-4 h-4 text-sky-400" />,
+      action: () => router.push("/"),
+      shortcut: "HOME",
+    },
     {
       id: "nav-dash",
       title: "Overview Dashboard",

@@ -16,6 +16,8 @@ import {
   Command,
   Activity,
   Calculator,
+  Globe,
+  ArrowUpRight,
 } from "lucide-react";
 
 export default function Header() {
@@ -110,6 +112,16 @@ export default function Header() {
               </kbd>
             </button>
 
+            {/* Mobile Public Website Shortcut */}
+            <Link
+              href="/"
+              className="lg:hidden flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-400 text-xs font-mono min-h-[38px]"
+              title="Return to Public Website"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Site</span>
+            </Link>
+
             {/* Global Multi-Entity Switcher */}
             <div className="relative" ref={dropdownRef}>
               <button
@@ -200,6 +212,21 @@ export default function Header() {
                       </button>
                     );
                   })}
+
+                  {/* Return to Public Website */}
+                  <div className="pt-2 mt-2 border-t border-white/10">
+                    <Link
+                      href="/"
+                      onClick={() => setDropdownOpen(false)}
+                      className="w-full text-left p-2.5 rounded-lg flex items-center justify-between text-xs text-neutral-300 hover:text-white hover:bg-white/5 transition-colors group"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <Globe className="w-4 h-4 text-sky-400 group-hover:scale-110 transition-transform" />
+                        <span className="font-medium">Return to Public Website</span>
+                      </div>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-neutral-500 group-hover:text-white" />
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>
@@ -218,6 +245,16 @@ export default function Header() {
               <Activity className="w-3.5 h-3.5" />
               <span>DE: BALANCED</span>
             </div>
+
+            {/* Public Website / Landing Page Link */}
+            <Link
+              href="/"
+              className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 text-sky-300 hover:text-white transition-all shadow-sm"
+              title="Return to Public Website & 3D Overview"
+            >
+              <Globe className="w-3.5 h-3.5 text-sky-400" />
+              <span className="font-semibold">WEBSITE</span>
+            </Link>
 
             {/* Quick Tax & S24 Simulator Link */}
             <Link
