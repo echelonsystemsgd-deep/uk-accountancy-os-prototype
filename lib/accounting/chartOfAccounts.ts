@@ -323,7 +323,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
   },
   {
     code: '7020',
-    name: 'Cloud Infrastructure & Edge Hosting (AWS, Vercel)',
+    name: 'Cloud Infrastructure & Edge Hosting (AWS, Cloudflare)',
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'High-availability VPC databases, servers, and serverless compute',

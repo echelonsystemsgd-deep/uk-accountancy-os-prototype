@@ -1,532 +1,73 @@
-"use client";
+import type { Metadata } from "next";
+import SalesClient from "./SalesClient";
 
-import React, { useState, useEffect } from "react";
-import { useAccounting } from "@/lib/store";
-import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
-import { generateInvoicePDF } from "@/lib/accounting/pdfEngine";
-import { SalesInvoice, UKTaxType } from "@/lib/types/accounting";
-import {
-  Receipt,
-  Plus,
-  Download,
-  CheckCircle2,
-  Clock,
-  Search,
-  X,
-  Building2,
-  Trash2,
-} from "lucide-react";
-
-export default function SalesPage() {
-  const { activeEntity, invoices, createInvoice, markInvoicePaid } = useAccounting();
-
-  const [activeTab, setActiveTab] = useState<"all" | "issued" | "paid">("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (isModalOpen) {
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = "";
-      };
-    }
-  }, [isModalOpen]);
-
-  // Form State for New Invoice
-  const [customerName, setCustomerName] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [customerAddress, setCustomerAddress] = useState("");
-  const [issueDate, setIssueDate] = useState(new Date().toISOString().split("T")[0]);
-  const [dueDate, setDueDate] = useState(
-    new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
-  );
-  const [lines, setLines] = useState<
-    { description: string; quantity: number; unitAmount: number; taxType: UKTaxType }[]
-  >([
-    {
-      description: "Monthly Enterprise Automation Architecture Retainer",
-      quantity: 1,
-      unitAmount: 3500,
-      taxType: activeEntity.vatRegistered ? "OUTPUT2" : "NONE",
-    },
-  ]);
-
-  const entityInvoices = invoices.filter((i) => i.entityId === activeEntity.id);
-  const filteredInvoices = entityInvoices.filter((inv) => {
-    if (activeTab === "issued" && inv.status !== "issued") return false;
-    if (activeTab === "paid" && inv.status !== "paid") return false;
-    if (
-      searchQuery &&
-      !inv.customerName.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      !inv.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-      return false;
-    return true;
-  });
-
-  const totalOutstanding = entityInvoices
-    .filter((i) => i.status === "issued")
-    .reduce((sum, i) => sum + i.balanceDue, 0);
-
-  const addLine = () => {
-    setLines((prev) => [
-      ...prev,
+export const metadata: Metadata = {
+  title: "Sales Ledger & Invoicing | Mercian Wealth Accounting · UK AR Engine",
+  description:
+    "Generate statutory UK sales invoices, manage recurring client retainers, and settle accounts receivable with automatic HMRC 20% standard rate VAT tags.",
+  alternates: {
+    canonical: "https://accounting.mercianwealth.com/sales",
+  },
+  openGraph: {
+    title: "Sales Ledger & Invoicing | Mercian Wealth Accounting",
+    description:
+      "Generate statutory UK sales invoices, manage recurring client retainers, and settle accounts receivable with automatic HMRC 20% standard rate VAT tags.",
+    url: "https://accounting.mercianwealth.com/sales",
+    siteName: "Mercian Wealth Accounting",
+    images: [
       {
-        description: "",
-        quantity: 1,
-        unitAmount: 0,
-        taxType: activeEntity.vatRegistered ? "OUTPUT2" : "NONE",
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Mercian Wealth Sales Ledger Interface",
+        type: "image/png",
       },
-    ]);
-  };
+    ],
+    locale: "en_GB",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Sales Ledger & Invoicing | Mercian Wealth Accounting",
+    description:
+      "Statutory UK sales ledger, client retainers, and accounts receivable with VAT tags.",
+    images: ["/og-image.png"],
+    creator: "@MercianWealth",
+    site: "@MercianWealth",
+  },
+  robots: {
+    index: false,
+    follow: true,
+  },
+};
 
-  const removeLine = (idx: number) => {
-    if (lines.length > 1) {
-      setLines((prev) => prev.filter((_, i) => i !== idx));
-    }
-  };
+const breadcrumbJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://accounting.mercianwealth.com",
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Sales Ledger",
+      "item": "https://accounting.mercianwealth.com/sales",
+    },
+  ],
+};
 
-  const handleCreateInvoice = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customerName) return;
-
-    let subtotal = 0;
-    let totalTax = 0;
-
-    const formattedLines = lines.map((l, idx) => {
-      const net = l.quantity * l.unitAmount;
-      const tax = l.taxType === "OUTPUT2" ? net * 0.2 : 0;
-      subtotal += net;
-      totalTax += tax;
-
-      return {
-        id: `line_${Date.now()}_${idx}`,
-        description: l.description || "Services rendered",
-        quantity: l.quantity,
-        unitAmount: l.unitAmount,
-        accountCode: "5000",
-        taxType: l.taxType,
-        netAmount: net,
-        taxAmount: tax,
-        totalAmount: net + tax,
-      };
-    });
-
-    const totalAmount = subtotal + totalTax;
-    const invoiceNumber = `INV-${Date.now().toString().slice(-4)}`;
-
-    createInvoice({
-      entityId: activeEntity.id,
-      invoiceNumber,
-      customerName,
-      customerEmail,
-      customerAddress,
-      issueDate,
-      dueDate,
-      status: "issued",
-      lineAmountTypes: "Exclusive",
-      lines: formattedLines,
-      subtotal,
-      totalTax,
-      totalAmount,
-      amountPaid: 0,
-      balanceDue: totalAmount,
-      notes: "Payment terms: Net 14. Thank you for your business.",
-    });
-
-    setIsModalOpen(false);
-    setCustomerName("");
-    setCustomerEmail("");
-  };
-
+export default function Page() {
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Top Banner */}
-      <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
-        <span className="hud-bracket hud-bracket-tl" />
-        <span className="hud-bracket hud-bracket-tr" />
-        <span className="hud-bracket hud-bracket-bl" />
-        <span className="hud-bracket hud-bracket-br" />
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              Sales Ledger & Accounts Receivable
-            </span>
-            <span className="text-xs text-neutral-400 font-mono">
-              VAT Box 1 & 6
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
-            Sales Invoices & Billing
-          </h1>
-          <p className="text-xs text-neutral-400 mt-0.5 font-sans">
-            Client billing, vector PDF generation & HMRC VAT accounting for {activeEntity.name}
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-4">
-          <div className="text-right">
-            <span className="text-xs text-neutral-400 font-mono">Outstanding AR</span>
-            <div className="text-xl sm:text-2xl font-bold text-emerald-400 font-mono">
-              {formatGBP(totalOutstanding)}
-            </div>
-          </div>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Invoice</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter Tabs & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center space-x-1 p-1 bg-[#0c0c0c] rounded-xl border border-white/10 self-start">
-          <button
-            onClick={() => setActiveTab("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === "all"
-                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            All Invoices
-          </button>
-          <button
-            onClick={() => setActiveTab("issued")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === "issued"
-                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            Unpaid / Issued
-          </button>
-          <button
-            onClick={() => setActiveTab("paid")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === "paid"
-                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            Settled (Paid)
-          </button>
-        </div>
-
-        <div className="relative">
-          <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search client or invoice #..."
-            className="pl-9 pr-4 py-1.5 rounded-xl bg-[#0c0c0c] border border-white/10 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500/50 w-full sm:w-64"
-          />
-        </div>
-      </div>
-
-      {/* Invoices Table */}
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0c0c0c]">
-        <table className="w-full text-left text-xs min-w-[920px]">
-          <thead className="bg-[#16231d] border-b border-white/10 text-neutral-400 font-mono text-[10px] uppercase">
-            <tr>
-              <th className="p-3.5 whitespace-nowrap w-28">Invoice #</th>
-              <th className="p-3.5 min-w-[200px]">Client Contact</th>
-              <th className="p-3.5 whitespace-nowrap w-24">Issue Date</th>
-              <th className="p-3.5 whitespace-nowrap w-24">Due Date</th>
-              <th className="p-3.5 text-right whitespace-nowrap w-28">Net Subtotal</th>
-              <th className="p-3.5 text-right whitespace-nowrap w-24">VAT</th>
-              <th className="p-3.5 text-right whitespace-nowrap w-28">Gross Total</th>
-              <th className="p-3.5 text-center whitespace-nowrap w-24">Status</th>
-              <th className="p-3.5 text-right whitespace-nowrap w-36">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {filteredInvoices.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="p-12 text-center space-y-2">
-                  <div className="font-cinzel text-sm text-neutral-300 font-bold">No sales invoices recorded yet</div>
-                  <p className="text-xs text-neutral-500 max-w-sm mx-auto">Create an invoice to bill clients, calculate standard UK 20% VAT, and generate vector A4 PDFs.</p>
-                  <button onClick={() => setIsModalOpen(true)} className="px-3.5 py-1.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm mt-2 inline-flex items-center space-x-1">
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Create First Invoice</span>
-                  </button>
-                </td>
-              </tr>
-            ) : (
-              filteredInvoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="p-3.5 font-mono font-medium text-emerald-400 whitespace-nowrap">
-                    {inv.invoiceNumber}
-                  </td>
-                  <td className="p-3.5">
-                    <div className="font-semibold text-white">{inv.customerName}</div>
-                    <div className="text-[11px] text-neutral-400">{inv.customerEmail}</div>
-                  </td>
-                  <td className="p-3.5 text-neutral-400 font-mono whitespace-nowrap">
-                    {inv.issueDate}
-                  </td>
-                  <td className="p-3.5 text-neutral-400 font-mono whitespace-nowrap">
-                    {inv.dueDate}
-                  </td>
-                  <td className="p-3.5 text-right font-mono text-neutral-300">
-                    {formatGBP(inv.subtotal)}
-                  </td>
-                  <td className="p-3.5 text-right font-mono text-neutral-300">
-                    {formatGBP(inv.totalTax)}
-                  </td>
-                  <td className="p-3.5 text-right font-mono font-bold text-white">
-                    {formatGBP(inv.totalAmount)}
-                  </td>
-                  <td className="p-3.5 text-center whitespace-nowrap">
-                    <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded ${
-                        inv.status === "paid"
-                          ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                          : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                      }`}
-                    >
-                      {inv.status.toUpperCase()}
-                    </span>
-                  </td>
-                  <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
-                    <button
-                      onClick={() => generateInvoicePDF(inv, activeEntity)}
-                      title="Download Vector A4 PDF"
-                      className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white border border-white/10 transition-colors inline-flex items-center"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                    </button>
-                    {inv.status !== "paid" && (
-                      <button
-                        onClick={() => markInvoicePaid(inv.id)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium transition-colors"
-                      >
-                        Mark Paid
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Create Invoice Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl rounded-2xl bg-[#0c0c0c] border border-white/15 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div>
-                <h3 className="text-base font-bold text-white">Create New VAT Invoice</h3>
-                <p className="text-xs text-neutral-400">
-                  Issued under {activeEntity.legalName}
-                </p>
-              </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateInvoice} className="space-y-4 mt-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono text-neutral-400 mb-1">
-                    Client Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="e.g. Apex Enterprise Ltd"
-                    className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-neutral-400 mb-1">
-                    Client Email
-                  </label>
-                  <input
-                    type="email"
-                    value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    placeholder="billing@client.co.uk"
-                    className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-neutral-400 mb-1">
-                  Billing Address
-                </label>
-                <input
-                  type="text"
-                  value={customerAddress}
-                  onChange={(e) => setCustomerAddress(e.target.value)}
-                  placeholder="Street, City, Postcode, UK"
-                  className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono text-neutral-400 mb-1">
-                    Issue Date
-                  </label>
-                  <input
-                    type="date"
-                    value={issueDate}
-                    onChange={(e) => setIssueDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-neutral-400 mb-1">
-                    Due Date (Net 14)
-                  </label>
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-                  />
-                </div>
-              </div>
-
-              {/* Line Items */}
-              <div className="pt-2">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono uppercase text-neutral-400">
-                    Line Items
-                  </span>
-                  <button
-                    type="button"
-                    onClick={addLine}
-                    className="text-xs text-emerald-400 hover:text-emerald-300 font-medium"
-                  >
-                    + Add Line Item
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {lines.map((line, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl bg-[#16231d] border border-white/10 grid grid-cols-12 gap-2 items-center"
-                    >
-                      <div className="col-span-6">
-                        <input
-                          type="text"
-                          required
-                          value={line.description}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setLines((prev) =>
-                              prev.map((l, i) =>
-                                i === idx ? { ...l, description: val } : l
-                              )
-                            );
-                          }}
-                          placeholder="Description of service..."
-                          className="w-full px-2 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white focus:outline-none"
-                        />
-                      </div>
-                      <div className="col-span-2">
-                        <input
-                          type="number"
-                          min="1"
-                          value={line.quantity}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            setLines((prev) =>
-                              prev.map((l, i) =>
-                                i === idx ? { ...l, quantity: val } : l
-                              )
-                            );
-                          }}
-                          className="w-full px-2 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white text-center focus:outline-none"
-                        />
-                      </div>
-                      <div className="col-span-3">
-                        <input
-                          type="number"
-                          step="0.01"
-                          value={line.unitAmount}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            setLines((prev) =>
-                              prev.map((l, i) =>
-                                i === idx ? { ...l, unitAmount: val } : l
-                              )
-                            );
-                          }}
-                          className="w-full px-2 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white text-right font-mono focus:outline-none"
-                        />
-                      </div>
-                      <div className="col-span-1 text-center">
-                        <button
-                          type="button"
-                          onClick={() => removeLine(idx)}
-                          className="text-neutral-500 hover:text-red-400"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 mx-auto" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Total Summary */}
-              <div className="pt-3 border-t border-white/10 flex justify-between items-center text-xs">
-                <span className="text-neutral-400">
-                  VAT Treatment: {activeEntity.vatRegistered ? "20% Standard Rate" : "Exempt / Non-VAT"}
-                </span>
-                <div className="text-right font-mono">
-                  <span className="text-neutral-400 mr-2">Estimated Total:</span>
-                  <span className="text-base font-bold text-emerald-400">
-                    {formatGBP(
-                      lines.reduce(
-                        (sum, l) =>
-                          sum +
-                          l.quantity * l.unitAmount * (l.taxType === "OUTPUT2" ? 1.2 : 1),
-                        0
-                      )
-                    )}
-                  </span>
-                </div>
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex justify-end space-x-2 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold shadow-sm"
-                >
-                  Issue & Post Invoice
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <SalesClient />
+    </>
   );
 }

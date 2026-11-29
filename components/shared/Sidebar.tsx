@@ -20,6 +20,7 @@ import {
   Building2,
   Cpu,
   LogIn,
+  LogOut,
 } from "lucide-react";
 
 interface NavItem {
@@ -32,7 +33,7 @@ interface NavItem {
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { activeEntity } = useAccounting();
+  const { activeEntity, currentUser, logoutUser } = useAccounting();
   const isSpv = activeEntity.entityType === "spv_property";
 
   const coreNav: NavItem[] = [
@@ -174,16 +175,19 @@ export default function Sidebar() {
           Double-Entry Balanced • Sub-300ms
         </div>
         <div className="pt-2">
-          <Link
-            href="/login"
-            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-[10px] font-mono text-neutral-400 hover:text-white transition-colors"
+          <button
+            onClick={() => {
+              logoutUser();
+              window.location.href = "/login";
+            }}
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-[10px] font-mono text-rose-300 hover:text-white transition-colors"
           >
-            <span className="flex items-center gap-1.5">
-              <LogIn className="w-3 h-3 text-neutral-400" />
-              <span>Switch Portal Login</span>
+            <span className="flex items-center gap-1.5 truncate">
+              <LogOut className="w-3 h-3 text-rose-400 flex-shrink-0" />
+              <span className="truncate">Sign Out ({currentUser?.name?.split(" ")[0] || "Director"})</span>
             </span>
-            <ArrowUpRight className="w-3 h-3" />
-          </Link>
+            <ArrowUpRight className="w-3 h-3 flex-shrink-0" />
+          </button>
         </div>
       </div>
     </aside>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="emblemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="50%" stop-color="#F3F4F6" />
+      <stop offset="100%" stop-color="#D1D5DB" />
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.28)" />
+      <stop offset="50%" stop-color="rgba(255,255,255,0.08)" />
+      <stop offset="100%" stop-color="rgba(255,255,255,0.22)" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background Base -->
+  <rect width="512" height="512" rx="108" fill="#000000" />
+  
+  <!-- Subtle Inner Hairline Border -->
+  <rect x="12" y="12" width="488" height="488" rx="96" fill="none" stroke="url(#borderGrad)" stroke-width="3" />
+
+  <!-- Authentic Cinzel Architectural Serif 'M' Emblem -->
+  <!-- M glyph geometry: outer left vertical with serif, angled diag down to center, angled diag up to right, outer right vertical with serif -->
+  <g fill="url(#emblemGrad)">
+    <!-- Top-left Serif -->
+    <path d="M 108 132 L 176 132 L 176 150 L 154 150 L 154 350 L 176 350 L 176 368 L 108 368 L 108 350 L 130 350 L 130 150 L 108 150 Z" />
+    
+    <!-- Diagonal Left-to-Center -->
+    <polygon points="144,142 256,334 266,334 186,142" />
+
+    <!-- Diagonal Center-to-Right -->
+    <polygon points="246,334 256,334 368,142 326,142" />
+
+    <!-- Top-right Serif & Right Stem -->
+    <path d="M 336 132 L 404 132 L 404 150 L 382 150 L 382 350 L 404 350 L 404 368 L 336 368 L 336 350 L 358 350 L 358 150 L 336 150 Z" />
+
+    <!-- Center vertex jewel dot accent -->
+    <circle cx="256" cy="358" r="7" fill="#FFFFFF" opacity="0.9" />
+  </g>
+</svg>

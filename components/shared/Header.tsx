@@ -18,10 +18,11 @@ import {
   Calculator,
   Globe,
   ArrowUpRight,
+  LogOut,
 } from "lucide-react";
 
 export default function Header() {
-  const { activeEntityId, activeEntity, switchEntity, toggleMobileMenu } = useAccounting();
+  const { activeEntityId, activeEntity, switchEntity, toggleMobileMenu, currentUser, logoutUser } = useAccounting();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [utcTime, setUtcTime] = useState("");

@@ -120,6 +120,12 @@ const INITIAL_BANK_FEED: BankFeedTransaction[] = [];
 const INITIAL_DLA_ENTRIES: DLAEntry[] = [];
 const INITIAL_JOURNALS: JournalEntry[] = [];
 
+export interface AuthUser {
+  email: string;
+  name: string;
+  entityId: EntityId;
+}
+
 interface ToastNotification {
   id: string;
   message: string;
@@ -130,6 +136,11 @@ interface AccountingContextType {
   activeEntityId: EntityId;
   activeEntity: AccountingEntity;
   switchEntity: (id: EntityId) => void;
+  isAuthenticated: boolean;
+  currentUser: AuthUser | null;
+  isAuthLoaded: boolean;
+  loginUser: (email: string, entityId: EntityId, name: string) => void;
+  logoutUser: () => void;
   accounts: NominalAccount[];
   invoices: SalesInvoice[];
   bills: SupplierBill[];
@@ -172,6 +183,8 @@ const AccountingContext = createContext<AccountingContextType | undefined>(undef
 
 export function AccountingProvider({ children }: { children: React.ReactNode }) {
   const [activeEntityId, setActiveEntityId] = useState<EntityId>("legacy_wealth");
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [isAuthLoaded, setIsAuthLoaded] = useState(false);
   const [invoices, setInvoices] = useState<SalesInvoice[]>(INITIAL_INVOICES);
   const [bills, setBills] = useState<SupplierBill[]>(INITIAL_BILLS);
   const [bankAccounts] = useState<BankAccount[]>(INITIAL_BANK_ACCOUNTS);
@@ -211,20 +224,57 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Hydrate entity from localStorage if available
+  // Hydrate auth session and entity from localStorage
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("mwa_active_entity");
-      if (saved === "legacy_wealth" || saved === "mercian_automation") {
-        setActiveEntityId(saved as EntityId);
+      const storedAuth = localStorage.getItem("mw_auth_user");
+      if (storedAuth) {
+        try {
+          const parsed = JSON.parse(storedAuth);
+          if (parsed && parsed.email && parsed.entityId) {
+            setCurrentUser(parsed);
+            setActiveEntityId(parsed.entityId);
+          }
+        } catch (e) {
+          localStorage.removeItem("mw_auth_user");
+        }
+      }
+      setIsAuthLoaded(true);
+
+      const savedEntity = localStorage.getItem("mwa_active_entity");
+      if (savedEntity === "legacy_wealth" || savedEntity === "mercian_automation") {
+        setActiveEntityId(savedEntity as EntityId);
       }
     }
   }, []);
+
+  const loginUser = (email: string, entityId: EntityId, name: string) => {
+    const user: AuthUser = { email, entityId, name };
+    setCurrentUser(user);
+    setActiveEntityId(entityId);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("mw_auth_user", JSON.stringify(user));
+      localStorage.setItem("mwa_active_entity", entityId);
+    }
+  };
+
+  const logoutUser = () => {
+    setCurrentUser(null);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("mw_auth_user");
+    }
+    showToast("Signed out of secure session.", "info");
+  };
 
   const switchEntity = (id: EntityId) => {
     setActiveEntityId(id);
     if (typeof window !== "undefined") {
       localStorage.setItem("mwa_active_entity", id);
+      if (currentUser) {
+        const updated = { ...currentUser, entityId: id };
+        setCurrentUser(updated);
+        localStorage.setItem("mw_auth_user", JSON.stringify(updated));
+      }
     }
     setIsMobileMenuOpen(false);
     showToast(
@@ -398,6 +448,11 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         activeEntityId,
         activeEntity,
         switchEntity,
+        isAuthenticated: !!currentUser,
+        currentUser,
+        isAuthLoaded,
+        loginUser,
+        logoutUser,
         accounts,
         invoices,
         bills,
