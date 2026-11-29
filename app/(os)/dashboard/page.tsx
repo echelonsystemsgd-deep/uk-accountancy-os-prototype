@@ -63,13 +63,10 @@ export default function DashboardPage() {
     resetEntitySampleData,
   } = useAccounting();
 
-  // Mode state: defaulted to zero-state as requested so user can immediately add live data
-  const [isZeroState, setIsZeroState] = useState<boolean>(true);
+  const isSpv = activeEntity.entityType === "spv_property";
   const [activeChartTab, setActiveChartTab] = useState<"bars" | "area">("bars");
 
-  const isSpv = activeEntity.entityType === "spv_property";
-
-  // Financial Calculations (with zero-state safety)
+  // Financial Calculations directly from ledger store (all starting at zero)
   const pnl = computeProfitAndLoss(accounts);
   const bs = computeBalanceSheet(accounts, pnl.netProfitBeforeTax);
   const tax = computeCT600Tax(
@@ -77,83 +74,79 @@ export default function DashboardPage() {
     pnl.turnover,
     pnl.costOfSales,
     pnl.operatingExpenses,
-    isSpv ? 23400 : 0
+    0
   );
 
-  const rawTotalCash = bankAccounts
+  const totalCash = bankAccounts
     .filter((b) => b.entityId === activeEntity.id)
     .reduce((sum, b) => sum + b.balance, 0);
 
-  const rawPendingReconciliations = bankFeed.filter(
+  const pendingReconciliations = bankFeed.filter(
     (tx) => tx.entityId === activeEntity.id && tx.status === "unreconciled"
   ).length;
 
-  const rawCurrentDla =
+  const currentDla =
     dlaEntries.filter((e) => e.entityId === activeEntity.id).slice(-1)[0]
       ?.runningBalance || 0;
 
-  // Zero-State Normalized Figures
-  const totalCash = isZeroState ? 0 : rawTotalCash;
-  const turnover = isZeroState ? 0 : pnl.turnover;
-  const netProfit = isZeroState ? 0 : pnl.netProfitBeforeTax;
-  const currentDla = isZeroState ? 0 : rawCurrentDla;
-  const taxDue = isZeroState ? 0 : tax.corporationTaxDue;
-  const pendingReconciliations = isZeroState ? 0 : rawPendingReconciliations;
+  const turnover = pnl.turnover;
+  const netProfit = pnl.netProfitBeforeTax;
+  const taxDue = tax.corporationTaxDue;
 
-  // Monthly Bar Data (Image 1 Rexora style)
+  // Monthly Bar Data: clean zero-state ready for incoming ledger postings
   const monthlyData: MonthlyBarData[] = [
-    { month: "Jan", salesVolume: isZeroState ? 0 : 42, revenueAmount: isZeroState ? 0 : 28000 },
-    { month: "Feb", salesVolume: isZeroState ? 0 : 58, revenueAmount: isZeroState ? 0 : 34500 },
-    { month: "Mar", salesVolume: isZeroState ? 0 : 64, revenueAmount: isZeroState ? 0 : 42000 },
-    { month: "Apr", salesVolume: isZeroState ? 0 : 71, revenueAmount: isZeroState ? 0 : 49000 },
-    { month: "May", salesVolume: isZeroState ? 0 : 98, revenueAmount: isZeroState ? 0 : 68837 },
-    { month: "Jun", salesVolume: isZeroState ? 0 : 82, revenueAmount: isZeroState ? 0 : 54000 },
-    { month: "Jul", salesVolume: isZeroState ? 0 : 88, revenueAmount: isZeroState ? 0 : 58000 },
-    { month: "Aug", salesVolume: isZeroState ? 0 : 105, revenueAmount: isZeroState ? 0 : 73940 },
-    { month: "Sep", salesVolume: isZeroState ? 0 : 92, revenueAmount: isZeroState ? 0 : 61000 },
-    { month: "Oct", salesVolume: isZeroState ? 0 : 110, revenueAmount: isZeroState ? 0 : 78000 },
-    { month: "Nov", salesVolume: isZeroState ? 0 : 115, revenueAmount: isZeroState ? 0 : 84000 },
-    { month: "Dec", salesVolume: isZeroState ? 0 : 130, revenueAmount: isZeroState ? 0 : 98643 },
+    { month: "Jan", salesVolume: 0, revenueAmount: 0 },
+    { month: "Feb", salesVolume: 0, revenueAmount: 0 },
+    { month: "Mar", salesVolume: 0, revenueAmount: 0 },
+    { month: "Apr", salesVolume: 0, revenueAmount: 0 },
+    { month: "May", salesVolume: 0, revenueAmount: 0 },
+    { month: "Jun", salesVolume: 0, revenueAmount: 0 },
+    { month: "Jul", salesVolume: 0, revenueAmount: 0 },
+    { month: "Aug", salesVolume: 0, revenueAmount: 0 },
+    { month: "Sep", salesVolume: 0, revenueAmount: 0 },
+    { month: "Oct", salesVolume: 0, revenueAmount: 0 },
+    { month: "Nov", salesVolume: 0, revenueAmount: 0 },
+    { month: "Dec", salesVolume: 0, revenueAmount: 0 },
   ];
 
-  // Area Chart Data Points (Image 2 Bklit style)
+  // Area Chart Data: clean zero-state trajectory
   const areaChartData: AreaChartDataPoint[] = isSpv
     ? [
-        { date: "Oct 2024", label: "Oct", series1: isZeroState ? 0 : 3200, series2: isZeroState ? 0 : 1480 },
-        { date: "Nov 2024", label: "Nov", series1: isZeroState ? 0 : 4950, series2: isZeroState ? 0 : 2270 },
-        { date: "Dec 2024", label: "Dec", series1: isZeroState ? 0 : 4950, series2: isZeroState ? 0 : 2270 },
-        { date: "Jan 2025", label: "Jan", series1: isZeroState ? 0 : 6400, series2: isZeroState ? 0 : 2960 },
-        { date: "Feb 2025", label: "Feb", series1: isZeroState ? 0 : 6400, series2: isZeroState ? 0 : 2960 },
-        { date: "Mar 2025", label: "Mar", series1: isZeroState ? 0 : 8200, series2: isZeroState ? 0 : 3750 },
-        { date: "Apr 2025", label: "Apr", series1: isZeroState ? 0 : 8200, series2: isZeroState ? 0 : 3750 },
+        { date: "Oct 2024", label: "Oct", series1: 0, series2: 0 },
+        { date: "Nov 2024", label: "Nov", series1: 0, series2: 0 },
+        { date: "Dec 2024", label: "Dec", series1: 0, series2: 0 },
+        { date: "Jan 2025", label: "Jan", series1: 0, series2: 0 },
+        { date: "Feb 2025", label: "Feb", series1: 0, series2: 0 },
+        { date: "Mar 2025", label: "Mar", series1: 0, series2: 0 },
+        { date: "Apr 2025", label: "Apr", series1: 0, series2: 0 },
       ]
     : [
-        { date: "Aug 17", label: "Aug 17", series1: isZeroState ? 0 : 12400, series2: isZeroState ? 0 : 7800 },
-        { date: "Aug 24", label: "Aug 24", series1: isZeroState ? 0 : 15200, series2: isZeroState ? 0 : 9200 },
-        { date: "Aug 28", label: "Aug 28", series1: isZeroState ? 0 : 17500, series2: isZeroState ? 0 : 12400 },
-        { date: "Sep 01", label: "Sep 1", series1: isZeroState ? 0 : 19800, series2: isZeroState ? 0 : 11300 },
-        { date: "Sep 08", label: "Sep 8", series1: isZeroState ? 0 : 22400, series2: isZeroState ? 0 : 13800 },
-        { date: "Sep 15", label: "Sep 15", series1: isZeroState ? 0 : 24600, series2: isZeroState ? 0 : 14200 },
+        { date: "Aug 17", label: "Aug 17", series1: 0, series2: 0 },
+        { date: "Aug 24", label: "Aug 24", series1: 0, series2: 0 },
+        { date: "Aug 28", label: "Aug 28", series1: 0, series2: 0 },
+        { date: "Sep 01", label: "Sep 1", series1: 0, series2: 0 },
+        { date: "Sep 08", label: "Sep 8", series1: 0, series2: 0 },
+        { date: "Sep 15", label: "Sep 15", series1: 0, series2: 0 },
       ];
 
-  // Funnel Stages (Image 3 Bklit style)
+  // Funnel Stages: 0-state ready for real customer/acquisition pipeline
   const funnelStages: FunnelStage[] = isSpv
     ? [
-        { id: "1", name: "Acquisitions Reviewed", count: isZeroState ? 0 : 124, percentage: isZeroState ? 0 : 100, valueFormatted: "£3.2M" },
-        { id: "2", name: "S24 Finance Pre-Approved", count: isZeroState ? 0 : 68, percentage: isZeroState ? 0 : 55, valueFormatted: "£1.8M" },
-        { id: "3", name: "Due Diligence Passed", count: isZeroState ? 0 : 32, percentage: isZeroState ? 0 : 26, valueFormatted: "£850k" },
-        { id: "4", name: "AST Tenant Enquiries", count: isZeroState ? 0 : 15, percentage: isZeroState ? 0 : 12, valueFormatted: "£42k/yr" },
-        { id: "5", name: "Active Rent Yielding", count: isZeroState ? 0 : 6, percentage: isZeroState ? 0 : 5, valueFormatted: "£19.6k/yr" },
+        { id: "1", name: "Acquisitions Reviewed", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "2", name: "S24 Finance Pre-Approved", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "3", name: "Due Diligence Passed", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "4", name: "AST Tenant Enquiries", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "5", name: "Active Rent Yielding", count: 0, percentage: 0, valueFormatted: "£0.00" },
       ]
     : [
-        { id: "1", name: "Outreach Visitors", count: isZeroState ? 0 : 12400, percentage: isZeroState ? 0 : 100, valueFormatted: "£2.4M Pipeline" },
-        { id: "2", name: "Engaged Leads", count: isZeroState ? 0 : 6800, percentage: isZeroState ? 0 : 55, valueFormatted: "£1.2M" },
-        { id: "3", name: "Qualified Practices", count: isZeroState ? 0 : 3200, percentage: isZeroState ? 0 : 26, valueFormatted: "£640k" },
-        { id: "4", name: "Retainer Proposals", count: isZeroState ? 0 : 1500, percentage: isZeroState ? 0 : 12, valueFormatted: "£320k" },
-        { id: "5", name: "Closed Retainers", count: isZeroState ? 0 : 620, percentage: isZeroState ? 0 : 5, valueFormatted: "£145k/mo" },
+        { id: "1", name: "Outreach Visitors", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "2", name: "Engaged Leads", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "3", name: "Qualified Practices", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "4", name: "Retainer Proposals", count: 0, percentage: 0, valueFormatted: "£0.00" },
+        { id: "5", name: "Closed Retainers", count: 0, percentage: 0, valueFormatted: "£0.00" },
       ];
 
-  // Radar Metrics & Series (Image 4 Bklit style)
+  // Radar Metrics & Series: 0 baseline
   const radarMetrics: RadarMetric[] = isSpv
     ? [
         { name: "Rental Yield", max: 100 },
@@ -177,16 +170,16 @@ export default function DashboardPage() {
           name: "Portfolio Actuals",
           color: "#10b981",
           fillOpacity: 0.25,
-          overallScore: isZeroState ? "0%" : "84%",
-          values: isZeroState ? [0, 0, 0, 0, 0] : [85, 95, 78, 92, 80],
+          overallScore: "0%",
+          values: [0, 0, 0, 0, 0],
         },
         {
           id: "spv_benchmark",
           name: "UK SPV Benchmark",
           color: "#38bdf8",
           fillOpacity: 0.15,
-          overallScore: isZeroState ? "0%" : "72%",
-          values: isZeroState ? [0, 0, 0, 0, 0] : [70, 75, 65, 80, 70],
+          overallScore: "0%",
+          values: [0, 0, 0, 0, 0],
         },
       ]
     : [
@@ -195,106 +188,76 @@ export default function DashboardPage() {
           name: "Google Search",
           color: "#38bdf8",
           fillOpacity: 0.2,
-          overallScore: isZeroState ? "0%" : "70%",
-          values: isZeroState ? [0, 0, 0, 0, 0] : [75, 85, 70, 65, 80],
+          overallScore: "0%",
+          values: [0, 0, 0, 0, 0],
         },
         {
           id: "ser_display",
           name: "Display Ads",
           color: "#f59e0b",
           fillOpacity: 0.2,
-          overallScore: isZeroState ? "0%" : "58%",
-          values: isZeroState ? [0, 0, 0, 0, 0] : [60, 50, 45, 55, 65],
+          overallScore: "0%",
+          values: [0, 0, 0, 0, 0],
         },
         {
           id: "ser_newsletter",
           name: "Newsletter",
           color: "#10b981",
           fillOpacity: 0.25,
-          overallScore: isZeroState ? "0%" : "71%",
-          values: isZeroState ? [0, 0, 0, 0, 0] : [80, 70, 75, 85, 60],
+          overallScore: "0%",
+          values: [0, 0, 0, 0, 0],
         },
         {
           id: "ser_social",
           name: "Social",
           color: "#ec4899",
           fillOpacity: 0.2,
-          overallScore: isZeroState ? "0%" : "58%",
-          values: isZeroState ? [0, 0, 0, 0, 0] : [65, 60, 55, 50, 70],
+          overallScore: "0%",
+          values: [0, 0, 0, 0, 0],
         },
       ];
 
-  // Top Performers Items (Image 1 Rexora style)
+  // Top Performers Items derived purely from real user entries
   const topPerformers: PerformerItem[] = isSpv
-    ? isZeroState
-      ? []
-      : properties.slice(0, 4).map((p) => ({
-          id: p.id,
-          name: p.addressLine1,
-          category: `${p.city} • Tenant: ${p.tenantName}`,
-          amountFormatted: `${formatGBP(p.monthlyRent)}/mo`,
-          icon: <Building2 className="w-5 h-5 text-emerald-400" />,
-          statusBadge: "AST Active",
-        }))
-    : isZeroState
-    ? []
-    : [
-        {
-          id: "c1",
-          name: "Vanguard Systems UK",
-          category: "Tier-1 Autonomous Ledger AI Retainer",
-          amountFormatted: "£4,800/mo",
-          icon: <Briefcase className="w-5 h-5 text-sky-400" />,
-          statusBadge: "Active",
-        },
-        {
-          id: "c2",
-          name: "Apex Practice Management",
-          category: "Double-Entry Orchestration Workflow",
-          amountFormatted: "£3,600/mo",
-          icon: <Users className="w-5 h-5 text-emerald-400" />,
-          statusBadge: "Active",
-        },
-        {
-          id: "c3",
-          name: "Sterling Accountancy Partners",
-          category: "MTD VAT & Automated Bank Feeds",
-          amountFormatted: "£2,950/mo",
-          icon: <Briefcase className="w-5 h-5 text-amber-400" />,
-          statusBadge: "Active",
-        },
-        {
-          id: "c4",
-          name: "Cotswold Property Group",
-          category: "Section 24 SPV Corporate Structuring",
-          amountFormatted: "£2,400/mo",
-          icon: <Compass className="w-5 h-5 text-purple-400" />,
-          statusBadge: "Active",
-        },
-      ];
+    ? properties.slice(0, 4).map((p) => ({
+        id: p.id,
+        name: p.addressLine1,
+        category: `${p.city} • Tenant: ${p.tenantName}`,
+        amountFormatted: `${formatGBP(p.monthlyRent)}/mo`,
+        icon: <Building2 className="w-5 h-5 text-emerald-400" />,
+        statusBadge: "AST Active",
+      }))
+    : invoices.slice(0, 4).map((inv) => ({
+        id: inv.id,
+        name: inv.customerName,
+        category: `Invoice ${inv.invoiceNumber} • Due ${inv.dueDate}`,
+        amountFormatted: formatGBP(inv.totalAmount),
+        icon: <Briefcase className="w-5 h-5 text-sky-400" />,
+        statusBadge: inv.status.toUpperCase(),
+      }));
 
   const paymentChannels = isSpv
     ? [
         {
           name: "NatWest BACS",
-          info: isZeroState ? "£0.00" : "£4,650 /mo",
+          info: "£0.00",
           icon: <Landmark className="w-4 h-4 text-emerald-400" />,
         },
         {
           name: "Direct Debits",
-          info: isZeroState ? "0 active" : "3 Tenants",
+          info: "0 Tenants",
           icon: <Receipt className="w-4 h-4 text-sky-400" />,
         },
       ]
     : [
         {
           name: "Stripe B2B",
-          info: isZeroState ? "0 Payments" : "206 Payments",
+          info: "0 Payments",
           icon: <CreditCard className="w-4 h-4 text-emerald-400" />,
         },
         {
           name: "BACS Clearing",
-          info: isZeroState ? "0 Transferred" : "400 Payments",
+          info: "0 Payments",
           icon: <Landmark className="w-4 h-4 text-sky-400" />,
         },
       ];
@@ -415,30 +378,10 @@ export default function DashboardPage() {
             <span>Export Report</span>
           </button>
 
-          {/* Ledger State Toggle: Zero Slate vs Sample Demo Data */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
-            <button
-              onClick={() => setIsZeroState(false)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
-                !isZeroState
-                  ? "bg-white/15 text-white shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-              title="View full demo prototype metrics"
-            >
-              Demo View
-            </button>
-            <button
-              onClick={() => setIsZeroState(true)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
-                isZeroState
-                  ? "bg-emerald-500 text-black font-bold shadow-sm"
-                  : "text-slate-400 hover:text-emerald-400"
-              }`}
-              title="Set all values to zero for immediate live data entry"
-            >
-              Blank Slate (0)
-            </button>
+          {/* Clean Ledger Indicator */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Blank Zero-Slate • Ready for Entry</span>
           </div>
         </div>
       </div>
@@ -450,9 +393,9 @@ export default function DashboardPage() {
           title={isSpv ? "Liquid Capital Reserve" : "Total Cash Treasury"}
           value={formatGBP(totalCash)}
           trend={{
-            value: isZeroState ? "0.0%" : "+12.4%",
-            isPositive: !isZeroState,
-            period: "vs Last Month",
+            value: "0.0%",
+            isPositive: true,
+            period: "Active Ledger",
           }}
           icon={Landmark}
           linkHref="/banking"
@@ -467,8 +410,8 @@ export default function DashboardPage() {
           title={isSpv ? "Net Rental Profit" : "Operating Profit (EBITDA)"}
           value={formatGBP(netProfit)}
           trend={{
-            value: isZeroState ? "0.0%" : "+18.2%",
-            isPositive: !isZeroState,
+            value: "0.0%",
+            isPositive: true,
             period: "Net Margin",
           }}
           icon={TrendingUp}
@@ -482,9 +425,17 @@ export default function DashboardPage() {
         {/* Card 3: Receivables / DLA */}
         <MetricCard
           title={isSpv ? "Director Loan (DLA)" : "Accounts Receivable"}
-          value={isSpv ? formatGBP(currentDla) : formatGBP(isZeroState ? 0 : 32450)}
+          value={
+            isSpv
+              ? formatGBP(currentDla)
+              : formatGBP(
+                  invoices.reduce((sum, inv) => sum + inv.balanceDue, 0)
+                )
+          }
           trend={{
-            value: isSpv ? "Credit Due" : isZeroState ? "0 Pending" : "4 Active Invoices",
+            value: isSpv
+              ? "Credit Due"
+              : `${invoices.filter((i) => i.status !== "paid").length} Pending`,
             isPositive: true,
             period: isSpv ? "Tax-Free" : "20% UK VAT",
           }}
@@ -505,7 +456,7 @@ export default function DashboardPage() {
           title={isSpv ? "S24 Protected CT600" : "CT600 Tax Reserve"}
           value={formatGBP(taxDue)}
           trend={{
-            value: isZeroState ? "0.0%" : `${tax.effectiveTaxRate}% Rate`,
+            value: `${tax.effectiveTaxRate}% Rate`,
             isPositive: undefined,
             period: `Due: ${tax.dueDate}`,
           }}
@@ -559,7 +510,7 @@ export default function DashboardPage() {
             <BklitProfitBarChart
               title="Total Profit Overview"
               totalProfit={formatGBP(netProfit)}
-              profitPercentage={isZeroState ? "0.0%" : "+8.4%"}
+              profitPercentage="0.0%"
               channels={paymentChannels}
               monthlyData={monthlyData}
               currencyPrefix="£"
@@ -680,7 +631,7 @@ export default function DashboardPage() {
             </thead>
             <tbody className="divide-y divide-white/[0.04]">
               {isSpv ? (
-                isZeroState || properties.length === 0 ? (
+                properties.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-8 text-center text-slate-500 font-mono text-xs">
                       Zero properties registered. Click "+ New AST Record" to add real property assets.
@@ -711,7 +662,7 @@ export default function DashboardPage() {
                     </tr>
                   ))
                 )
-              ) : isZeroState || invoices.length === 0 ? (
+              ) : invoices.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-slate-500 font-mono text-xs">
                     Zero invoices registered. Click "+ New Invoice" to generate an institutional sales invoice.
@@ -757,7 +708,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 6. BANK RECONCILIATION ALERT BANNER (Only when unreconciled items exist) */}
-      {pendingReconciliations > 0 && !isZeroState && (
+      {pendingReconciliations > 0 && (
         <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center flex-shrink-0 text-amber-400">

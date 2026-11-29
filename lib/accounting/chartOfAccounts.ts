@@ -8,7 +8,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'FixedAsset',
     defaultTaxType: 'NONE',
     description: 'Historical acquisition cost of freehold residential SPV property portfolio',
-    balance: 785000.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -17,7 +17,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'FixedAsset',
     defaultTaxType: 'NONE',
     description: 'Structural renovations and extensions increasing CGT allowable base cost',
-    balance: 42500.0,
+    balance: 0.0,
   },
   {
     code: '1200',
@@ -25,7 +25,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'FixedAsset',
     defaultTaxType: 'NONE',
     description: 'Capital allowances qualifying plant and furnishings',
-    balance: 8500.0,
+    balance: 0.0,
   },
 
   // 2000 - 2999: Current Assets
@@ -35,7 +35,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
     description: 'Primary operating account for rental collections and utility debits',
-    balance: 34820.5,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -44,7 +44,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
     description: 'Capital reserve account for major boiler and structural maintenance',
-    balance: 15000.0,
+    balance: 0.0,
   },
   {
     code: '2100',
@@ -63,7 +63,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
     description: 'Outstanding supplier bills for contractors and maintenance',
-    balance: 1420.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -72,7 +72,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'LongTermLiability',
     defaultTaxType: 'NONE',
     description: 'Outstanding principal on commercial buy-to-let mortgage facilities',
-    balance: 512000.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -81,7 +81,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
     description: 'Director capital introduced for deposits and legal fees; repayable tax-free',
-    balance: 185000.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -90,7 +90,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
     description: 'HMRC CT600 corporate tax provisions',
-    balance: 6840.0,
+    balance: 0.0,
     isSystem: true,
   },
 
@@ -101,7 +101,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'Equity',
     defaultTaxType: 'NONE',
     description: '100 Ordinary £1 Shares issued to Sukhpreet Kaur',
-    balance: 100.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -110,7 +110,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'Equity',
     defaultTaxType: 'NONE',
     description: 'Cumulative post-tax rental profits retained within the SPV',
-    balance: 176960.5,
+    balance: 0.0,
     isSystem: true,
   },
 
@@ -121,7 +121,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'Revenue',
     defaultTaxType: 'EXEMPTOUTPUT',
     description: 'Gross monthly rental income from AST residential portfolio',
-    balance: 58800.0,
+    balance: 0.0,
     isSystem: true,
   },
 
@@ -132,7 +132,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'NONE',
     description: '100% allowable corporate finance expense under UK SPV rules',
-    balance: 23400.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -141,7 +141,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'Like-for-like repairs, CP12 certs, EICR electrical testing',
-    balance: 3840.0,
+    balance: 0.0,
   },
   {
     code: '7030',
@@ -149,7 +149,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'Monthly tenant management and rent collection commission',
-    balance: 4700.0,
+    balance: 0.0,
   },
   {
     code: '7040',
@@ -157,7 +157,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'EXEMPTEXPENSES',
     description: 'Comprehensive property portfolio and liability cover',
-    balance: 1680.0,
+    balance: 0.0,
   },
   {
     code: '7050',
@@ -165,7 +165,7 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'Annual statutory accounts prep, CT600 filing, and legal advisory',
-    balance: 2200.0,
+    balance: 0.0,
   },
 ];
 
@@ -177,7 +177,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'FixedAsset',
     defaultTaxType: 'INPUT2',
     description: 'High-performance engineering workstations and edge nodes',
-    balance: 14500.0,
+    balance: 0.0,
   },
 
   // 2000 - 2999: Current Assets
@@ -187,7 +187,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
     description: 'Primary trading current account for commercial client receipts',
-    balance: 48920.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -196,7 +196,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
     description: 'In-transit client card payments and retainer settlements',
-    balance: 8400.0,
+    balance: 0.0,
   },
   {
     code: '2020',
@@ -204,7 +204,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
     description: 'Ring-fenced tax treasury for HMRC quarterly and annual liabilities',
-    balance: 22500.0,
+    balance: 0.0,
   },
   {
     code: '2100',
@@ -212,7 +212,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentAsset',
     defaultTaxType: 'OUTPUT2',
     description: 'Issued client invoices awaiting settlement (Net 14/30)',
-    balance: 12500.0,
+    balance: 0.0,
     isSystem: true,
   },
 
@@ -223,7 +223,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
     description: 'Unpaid vendor invoices for software, cloud, and contractors',
-    balance: 3100.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -232,7 +232,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
     description: 'Net VAT collected on sales minus VAT reclaimed on expenses',
-    balance: 4320.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -241,7 +241,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
     description: 'Director funds injected or business expenses settled personally',
-    balance: 24000.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -250,7 +250,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
     description: 'Estimated trading profit corporation tax liability',
-    balance: 12400.0,
+    balance: 0.0,
     isSystem: true,
   },
 
@@ -261,7 +261,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'Equity',
     defaultTaxType: 'NONE',
     description: '100 Ordinary £1 Shares issued',
-    balance: 100.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -270,7 +270,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'Equity',
     defaultTaxType: 'NONE',
     description: 'Accumulated trading profits after corporation tax',
-    balance: 62900.0,
+    balance: 0.0,
     isSystem: true,
   },
 
@@ -281,7 +281,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'Revenue',
     defaultTaxType: 'OUTPUT2',
     description: 'Recurring monthly commercial retainers for automated operations',
-    balance: 84000.0,
+    balance: 0.0,
     isSystem: true,
   },
   {
@@ -290,7 +290,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'Revenue',
     defaultTaxType: 'OUTPUT2',
     description: 'Fixed-milestone build contracts for enterprise workflow systems',
-    balance: 55000.0,
+    balance: 0.0,
     isSystem: true,
   },
 
@@ -301,7 +301,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CostOfSales',
     defaultTaxType: 'INPUT2',
     description: 'Specialist developer and contractor development costs',
-    balance: 18400.0,
+    balance: 0.0,
   },
   {
     code: '6010',
@@ -309,7 +309,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'CostOfSales',
     defaultTaxType: 'EXEMPTEXPENSES',
     description: 'Merchant interchange and gateway settlement fees',
-    balance: 1820.0,
+    balance: 0.0,
   },
 
   // 7000 - 8999: Operating Expenses
@@ -319,7 +319,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'Token consumption costs for automated client intelligence pipelines',
-    balance: 6420.0,
+    balance: 0.0,
   },
   {
     code: '7020',
@@ -327,7 +327,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'High-availability VPC databases, servers, and serverless compute',
-    balance: 4150.0,
+    balance: 0.0,
   },
   {
     code: '7030',
@@ -335,7 +335,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'GitHub, Linear, Figma, and productivity stack licenses',
-    balance: 2100.0,
+    balance: 0.0,
   },
   {
     code: '7040',
@@ -343,7 +343,7 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'Annual corporate accounts and tax compliance preparation',
-    balance: 2400.0,
+    balance: 0.0,
   },
 ];
 
