@@ -73,7 +73,7 @@ export default function AboutClient() {
               04 — INSTITUTIONAL PHILOSOPHY
             </span>
             <h1 className="font-cinzel text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-white leading-[1.08] mb-8">
-              ONE DISCIPLINE, <br />
+              <span className="text-emerald-400 italic">ONE DISCIPLINE</span>, <br />
               ZERO HAND-OFFS
             </h1>
             <p className="font-sans text-neutral-400 text-lg sm:text-xl font-light leading-relaxed max-w-2xl">

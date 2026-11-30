@@ -45,7 +45,7 @@ export default function ContactClient() {
       {/* Global Fixed Header */}
       <PublicSiteHeader />
 
-      <main className="relative z-10 pt-32 pb-24 px-6 sm:px-12 max-w-7xl mx-auto">
+      <main className="relative z-10 min-h-[calc(100vh-84px)] flex flex-col justify-center pt-32 pb-24 px-6 sm:px-12 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left Column: Heading & Context */}
           <div className="lg:col-span-5 space-y-8">
@@ -55,7 +55,7 @@ export default function ContactClient() {
               </span>
               <h1 className="font-cinzel text-4xl sm:text-6xl font-normal tracking-tight text-white leading-[1.08] mb-6">
                 TELL US ABOUT <br />
-                YOUR FIRM
+                <span className="text-emerald-400 italic">YOUR FIRM</span>
               </h1>
               <p className="font-sans text-neutral-400 text-base sm:text-lg font-light leading-relaxed">
                 A couple of lines is enough: which software you pay for today, how many entities you operate, and what you need the system to solve. We reply personally within one business day.
@@ -96,7 +96,11 @@ export default function ContactClient() {
           </div>
 
           {/* Right Column: Tactile Brutalist Form */}
-          <div className="lg:col-span-7 bg-neutral-950/80 border border-white/10 rounded-2xl p-6 sm:p-10 backdrop-blur-sm relative">
+          <div className="lg:col-span-7 bg-neutral-950/80 border border-white/10 rounded-sm p-6 sm:p-10 backdrop-blur-sm relative">
+            <span className="hud-bracket hud-bracket-tl !border-emerald-400" />
+            <span className="hud-bracket hud-bracket-tr !border-emerald-400" />
+            <span className="hud-bracket hud-bracket-bl !border-emerald-400" />
+            <span className="hud-bracket hud-bracket-br !border-emerald-400" />
             {isSubmitted ? (
               <div className="py-16 text-center space-y-4">
                 <div className="w-12 h-12 rounded-full bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center mx-auto text-emerald-400">

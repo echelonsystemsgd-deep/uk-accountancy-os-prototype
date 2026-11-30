@@ -345,10 +345,10 @@ html.modal-open {
   width: 11px;
   height: 11px;
   margin: -5px 0 0 -5px;
-  opacity: 0.35;
+  opacity: 0.15;
   background: linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
               linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.4);
   pointer-events: none;
 }
 
@@ -359,16 +359,22 @@ html.modal-open {
 
 .hud__read {
   position: absolute;
-  bottom: calc(var(--hud-inset) + 2px);
+  bottom: calc(var(--hud-inset) + 4px);
   font-family: var(--f-mono);
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.7);
   display: flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 4px 10px;
+  border-radius: 4px;
 }
 
 .hud__read b {
@@ -517,6 +523,14 @@ html.modal-open {
   display: inline-block;
   transform: translateY(0%);
   transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cerbo-title em,
+.cerbo-line em,
+.cerbo-line__in em {
+  font-style: italic;
+  color: #10B981;
+  text-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
 }
 
 .cerbo-label {

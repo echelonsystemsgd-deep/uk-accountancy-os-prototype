@@ -15,6 +15,8 @@ export default function PublicSiteHUD({
   const [hudFps, setHudFps] = useState(60);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [hudPct, setHudPct] = useState("000");
+  const [activeSec, setActiveSec] = useState(currentSection);
+  const [activeTotal, setActiveTotal] = useState(totalSections);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -47,6 +49,21 @@ export default function PublicSiteHUD({
       const pct = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       setScrollProgress(pct);
       setHudPct(String(Math.round(pct * 100)).padStart(3, "0"));
+
+      // Dynamically detect active chapter from page sections
+      const sections = document.querySelectorAll("main section");
+      if (sections.length > 0) {
+        let activeIdx = 0;
+        const triggerY = window.innerHeight * 0.4;
+        sections.forEach((sec, idx) => {
+          const rect = sec.getBoundingClientRect();
+          if (rect.top <= triggerY) {
+            activeIdx = idx;
+          }
+        });
+        setActiveSec(String(activeIdx + 1).padStart(2, "0"));
+        setActiveTotal(sections.length);
+      }
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
@@ -74,7 +91,7 @@ export default function PublicSiteHUD({
 
       {/* Left Telemetry */}
       <p className="hud__read hud__read--l">
-        <span>SEC</span> <b>{currentSection}</b>/<span>{String(totalSections).padStart(2, "0")}</span> · <b>{hudPct}</b>%
+        <span>SEC</span> <b>{activeSec}</b>/<span>{String(activeTotal).padStart(2, "0")}</span> · <b>{hudPct}</b>%
       </p>
 
       {/* Right Telemetry */}

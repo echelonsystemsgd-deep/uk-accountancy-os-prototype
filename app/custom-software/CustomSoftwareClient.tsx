@@ -131,7 +131,7 @@ export default function CustomSoftwareClient() {
             </span>
             <h1 className="font-cinzel text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-white leading-[1.08] mb-8">
               STOP PAYING <br />
-              RENT ON YOUR <br />
+              <span className="text-emerald-400 italic">RENT</span> ON YOUR <br />
               ACCOUNTING SOFTWARE
             </h1>
             <p className="font-sans text-neutral-400 text-lg sm:text-xl font-light leading-relaxed max-w-2xl mb-10">
@@ -262,7 +262,12 @@ export default function CustomSoftwareClient() {
             </div>
 
             {/* Right Result Card */}
-            <div className="lg:col-span-5 flex flex-col justify-between bg-black/60 border border-white/10 rounded-xl p-6 sm:p-8">
+            <div className="relative lg:col-span-5 flex flex-col justify-between bg-black/80 border border-white/10 rounded-sm p-6 sm:p-8">
+              <span className="hud-bracket hud-bracket-tl !border-emerald-400" />
+              <span className="hud-bracket hud-bracket-tr !border-emerald-400" />
+              <span className="hud-bracket hud-bracket-bl !border-emerald-400" />
+              <span className="hud-bracket hud-bracket-br !border-emerald-400" />
+
               <div>
                 <span className="font-mono text-xs uppercase tracking-widest text-neutral-500 block mb-1">
                   Estimated 5-Year Capital Leak
@@ -273,9 +278,32 @@ export default function CustomSoftwareClient() {
                 <p className="font-mono text-xs text-neutral-400">
                   Approx. £{monthlyCost.toLocaleString()}/month or £{annualCost.toLocaleString()}/year paid in non-equity subscription fees.
                 </p>
+
+                {/* Visual Comparison Bar Chart */}
+                <div className="my-6 space-y-3 font-mono text-xs pt-4 border-t border-white/10">
+                  <div>
+                    <div className="flex justify-between text-[11px] text-neutral-400 mb-1">
+                      <span>Commercial SaaS ({currentTool.name})</span>
+                      <span className="text-rose-400 font-semibold">£{fiveYearCost.toLocaleString()}</span>
+                    </div>
+                    <div className="w-full h-2 bg-neutral-800 rounded-sm overflow-hidden">
+                      <div className="h-full bg-rose-500 rounded-sm w-full" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-neutral-400 mb-1">
+                      <span>Mercian Wealth Sovereign OS</span>
+                      <span className="text-emerald-400 font-semibold">£0 Per-Seat Rent</span>
+                    </div>
+                    <div className="w-full h-2 bg-neutral-800 rounded-sm overflow-hidden">
+                      <div className="h-full bg-emerald-400 rounded-sm w-[6%]" />
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-white/10 space-y-3 font-sans text-xs text-neutral-300 font-light leading-relaxed">
+              <div className="mt-4 pt-4 border-t border-white/10 space-y-3 font-sans text-xs text-neutral-300 font-light leading-relaxed">
                 <p className="flex items-center gap-2 text-emerald-400 font-mono text-[11px] uppercase tracking-wider">
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
                   <span>Custom OS Cost: £0 Per-Seat Fees</span>

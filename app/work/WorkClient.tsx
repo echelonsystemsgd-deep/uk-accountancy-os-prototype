@@ -144,7 +144,7 @@ export default function WorkClient() {
               03 — PORTFOLIO & WORK
             </span>
             <h1 className="font-cinzel text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-white leading-[1.08] mb-8">
-              WORK AND <br />
+              <span className="text-emerald-400 italic">WORK</span> AND <br />
               SYSTEMS
             </h1>
             <p className="font-sans text-neutral-400 text-lg sm:text-xl font-light leading-relaxed max-w-2xl">

@@ -352,19 +352,19 @@ function fractalRidgeNoise(x: number, seed: number, ridge = true) {
   return val / maxAmp;
 }
 
-// Resend Monochrome Luxury Palette
+// Mercian Wealth Sovereign Emerald Atmospheric Palette
 const RESEND_PALETTE = {
   zenith: new THREE.Color("#000000"),
-  horizon: new THREE.Color("#0a0a0c"),
-  cloud: new THREE.Color("#18181b"),
-  amber: new THREE.Color("#ffffff"), // Pure diamond white glow
-  ground: new THREE.Color("#030304"),
-  fog: new THREE.Color("#050506"),
+  horizon: new THREE.Color("#020b06"),
+  cloud: new THREE.Color("#0a1f14"),
+  amber: new THREE.Color("#10b981"), // Signature emerald glow
+  ground: new THREE.Color("#010603"),
+  fog: new THREE.Color("#020804"),
   // Particles
-  partAmber: new THREE.Color("#e2e8f0"), // Luminous platinum silver
-  partLight: new THREE.Color("#f8fafc"), // Pure white core
-  partDeep: new THREE.Color("#64748b"),  // Deep slate contrast
-  partHot: new THREE.Color("#ffffff"),   // Laser white heat
+  partAmber: new THREE.Color("#34d399"), // Luminous mint emerald
+  partLight: new THREE.Color("#f0fdf4"), // Crisp light core
+  partDeep: new THREE.Color("#064e3b"),  // Deep dark emerald forest contrast
+  partHot: new THREE.Color("#6ee7b7"),   // Laser emerald heat
 };
 
 export default function CerboWorldCanvas() {

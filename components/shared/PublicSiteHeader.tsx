@@ -119,7 +119,7 @@ export default function PublicSiteHeader() {
           {/* Menu Drawer Toggle */}
           <button
             onClick={() => setMenuOpen((prev) => !prev)}
-            className={`cerbo-burger flex-shrink-0 ${menuOpen ? "is-open" : ""}`}
+            className={`cerbo-burger md:hidden flex-shrink-0 ${menuOpen ? "is-open" : ""}`}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
           >
