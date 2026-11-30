@@ -45,4 +45,6 @@ __pycache__/
 
 # audit artifacts
 /public/mobile-audit-shots/
+/public/cerbo-audit/*.png
+/public/mercian-audit/*.png
 

@@ -1,0 +1,1282 @@
+[
+  {
+    "name": "home",
+    "url": "https://cerbosolutions.com/en/",
+    "title": "CerboSolutions — Websites, automation and artificial intelligence",
+    "metaDesc": "Websites people remember and systems that work on their own: custom websites, automation and AI assistants for companies and professionals, with one point of contact from start to finish.",
+    "navLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "IT",
+        "href": "/"
+      },
+      {
+        "text": "Let’s talk",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "01Home",
+        "href": "/en/"
+      },
+      {
+        "text": "02Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "03Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "04About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "05Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      }
+    ],
+    "sections": [
+      {
+        "id": "",
+        "className": "hero",
+        "heading": "SITES PEOPLE REMEMBER,\nSYSTEMS THAT WORK\nFOR YOU",
+        "paragraphs": [
+          "WEBSITES · AUTOMATION · ARTIFICIAL INTELLIGENCE",
+          "Scroll"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "block",
+        "heading": "FIRST THE WHY,\nTHEN THE CODE",
+        "paragraphs": [
+          "APPROACH",
+          "Before I write a line of code, I learn how you work: what you sell, who to, where the time goes. Then I choose the design and technology that serve that, not the other way round."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "siti",
+        "className": "block",
+        "heading": "TURN VISITORS\nINTO ENQUIRIES",
+        "paragraphs": [
+          "01 — WEBSITES AND EXPERIENCES",
+          "From landing pages to 3D websites, I handle all of it: structure, copy, design and development. Fast on phones, clear at a glance, easy to find, and built so visitors get in touch."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "automazioni",
+        "className": "block",
+        "heading": "REPETITIVE WORK,\nDONE BY THE COMPUTER",
+        "paragraphs": [
+          "02 — AUTOMATION",
+          "Excel files that fill themselves in, emails sorted as they arrive, reports ready every morning, business software that passes data along with no copy and paste. Every week, hours handed back to you and your team."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "ai",
+        "className": "block",
+        "heading": "AN ASSISTANT\nTHAT KNOWS\nYOUR BUSINESS",
+        "paragraphs": [
+          "03 — ARTIFICIAL INTELLIGENCE",
+          "AI assistants that work on your documents and your data: they answer customers, find information, and draft replies and paperwork. The final word always stays with a person."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "lavori",
+        "className": "teaser",
+        "heading": "TOOLS THAT\nREALLY WORK",
+        "paragraphs": [
+          "WORK",
+          "Software already in daily use in companies, apps to organise the work, 3D websites. Clients stay anonymous: the work speaks for itself."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "metodo",
+        "className": "block block--wide",
+        "heading": "ONE MOVE AT A TIME",
+        "paragraphs": [
+          "METHOD",
+          "Four clear steps and one point of contact, from the first call until everything is live and working.",
+          "A first discovery call",
+          "How you work today, step by step",
+          "Clear, measurable goals"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "cta",
+        "heading": "LET’S TALK",
+        "paragraphs": [
+          "CONTACT",
+          "Tell me in a couple of lines what you need: I reply myself, within one business day."
+        ],
+        "buttons": []
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "info@tommasocerbolini.com",
+        "href": "mailto:info@tommasocerbolini.com"
+      },
+      {
+        "text": "ITALIANO",
+        "href": "/"
+      },
+      {
+        "text": "PRIVACY",
+        "href": "/en/privacy/"
+      }
+    ],
+    "desktopShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\home-desktop.png",
+    "mobileShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\home-mobile.png"
+  },
+  {
+    "name": "custom-software",
+    "url": "https://cerbosolutions.com/en/custom-software/",
+    "title": "Custom software — CerboSolutions",
+    "metaDesc": "Instead of subscription software, with per-person licences and price rises every year, I build your company’s own software: it does what you need and charges no per-user fee.",
+    "navLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "IT",
+        "href": "/software-su-misura/"
+      },
+      {
+        "text": "Let’s talk",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "01Home",
+        "href": "/en/"
+      },
+      {
+        "text": "02Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "03Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "04About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "05Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      }
+    ],
+    "sections": [
+      {
+        "id": "",
+        "className": "page-hero sw-hero",
+        "heading": "STOP PAYING\nRENT ON YOUR\nSOFTWARE",
+        "paragraphs": [
+          "CUSTOM SOFTWARE",
+          "A licence for every person, modules sold separately, price rises every year. In their place I build your company’s own software: it does what you need, the way you work, with no per-user fee.",
+          "Scroll"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "problema",
+        "className": "block",
+        "heading": "PAY FOR IT ALL,\nUSE A FRACTION",
+        "paragraphs": [
+          "01 — THE PROBLEM"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "conto",
+        "className": "block block--wide calc-block",
+        "heading": "WHAT YOU SPEND\nON LICENCES",
+        "paragraphs": [
+          "02 — RUN THE NUMBERS",
+          "Pick the subscription software you pay for and how many people use it. The figures are examples: swap in your own.",
+          "ON LICENCES OVER 5 YEARS",
+          "€0",
+          "With custom software this cost disappears: what remains is the project, paid in phases, the services it runs on and the support we agree on. No per-person licences."
+        ],
+        "buttons": [
+          "−",
+          "+"
+        ]
+      },
+      {
+        "id": "cosa",
+        "className": "block block--wide swap-block",
+        "heading": "FROM RENTED\nTO TAILOR-MADE",
+        "paragraphs": [
+          "03 — WHAT CAN BE REPLACED",
+          "Each of these programs can become one part of the same software, with your names, your steps and your data.",
+          "INSTEAD OF\na CRM with a per-user fee",
+          "TAILOR-MADE\nContacts, deals, quotes and reminders, with the sales stages you actually use.",
+          "INSTEAD OF\nmanagement software sold in modules"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "settori",
+        "className": "block block--wide sector-block",
+        "heading": "MANY SUBSCRIPTIONS,\nONE SYSTEM",
+        "paragraphs": [
+          "04 — EXAMPLES BY INDUSTRY",
+          "TODAY · FIVE SUBSCRIPTIONS",
+          "TAILOR-MADE · ONE SYSTEM",
+          "An example already in use every day: the unified system of a company with several branches."
+        ],
+        "buttons": [
+          "CAR DEALERS",
+          "GARAGES",
+          "PROFESSIONAL FIRMS",
+          "TRADE",
+          "ASSOCIATIONS"
+        ]
+      },
+      {
+        "id": "passaggio",
+        "className": "block block--wide",
+        "heading": "SWITCH OVER,\nNO DOWNTIME",
+        "paragraphs": [
+          "05 — THE SWITCH",
+          "The old program stays on until the new one is ready and tested with your data.",
+          "How you work today, step by step",
+          "Which software you pay for, and how much",
+          "What to replace and what to keep"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "tuo",
+        "className": "block",
+        "heading": "THE KEYS\nSTAY WITH YOU",
+        "paragraphs": [
+          "06 — TRULY YOURS"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "domande",
+        "className": "block block--wide faq-block",
+        "heading": "BEFORE\nYOU SWITCH",
+        "paragraphs": [
+          "FREQUENTLY ASKED QUESTIONS"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "cta",
+        "heading": "LET’S TALK",
+        "paragraphs": [
+          "CONTACT",
+          "Tell me which software you pay for today: I will tell you what is worth replacing and what to keep."
+        ],
+        "buttons": []
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "info@tommasocerbolini.com",
+        "href": "mailto:info@tommasocerbolini.com"
+      },
+      {
+        "text": "ITALIANO",
+        "href": "/software-su-misura/"
+      },
+      {
+        "text": "PRIVACY",
+        "href": "/en/privacy/"
+      }
+    ],
+    "desktopShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\custom-software-desktop.png",
+    "mobileShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\custom-software-mobile.png"
+  },
+  {
+    "name": "work",
+    "url": "https://cerbosolutions.com/en/work/",
+    "title": "Work — CerboSolutions",
+    "metaDesc": "3D websites people remember and custom software, some of it already in daily use in companies. Clients stay anonymous: the results are what count.",
+    "navLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "IT",
+        "href": "/lavori/"
+      },
+      {
+        "text": "Let’s talk",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "01Home",
+        "href": "/en/"
+      },
+      {
+        "text": "02Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "03Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "04About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "05Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      }
+    ],
+    "sections": [
+      {
+        "id": "",
+        "className": "page-hero",
+        "heading": "WORK AND\nTOOLS",
+        "paragraphs": [
+          "WORK",
+          "Two crafts, two sections: the 3D websites, grouped by sector, and the custom software, some of it already in daily use in companies. Clients stay anonymous: the work speaks for itself.",
+          "Scroll"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "siti",
+        "className": "gallery gallery--long gallery--sectors",
+        "heading": "WEBSITES",
+        "paragraphs": [
+          "01 ·\n17\nWEBSITES",
+          "All ready to open and try, grouped by sector. The ones marked “Study” are other studios’ websites that I adapted with my brand as an exercise: the source is on the card.",
+          "3D website · Travel agency",
+          "A travel agency website built around a 3D globe you spin with a finger.",
+          "Visitors explore destinations on the globe and reach the trip request already convinced."
+        ],
+        "buttons": [
+          "01\nCERBO VOYAGES\n3D WEBSITE · TRAVEL AGENCY",
+          "02\nCERBO MARE\nSTUDY · FROM PIER88COAST.COM",
+          "FOOD & TRAVEL",
+          "PRODUCTS & BRANDS",
+          "TECH & AI",
+          "CREATIVE STUDIOS"
+        ]
+      },
+      {
+        "id": "",
+        "className": "work is-active",
+        "heading": "Cerbo Voyages",
+        "paragraphs": [
+          "3D website · Travel agency",
+          "A travel agency website built around a 3D globe you spin with a finger.",
+          "Visitors explore destinations on the globe and reach the trip request already convinced.",
+          "Demo with English copy. Photos from Unsplash, Earth maps from NASA."
+        ],
+        "buttons": [
+          "01\nCERBO VOYAGES\n3D WEBSITE · TRAVEL AGENCY"
+        ]
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Mare",
+        "paragraphs": [
+          "Study · Seaside restaurant",
+          "A restaurant by the sea: summer evenings, the menu, the gallery and contact details with a map.",
+          "A study of the Pier 88 website (pier88coast.com), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": [
+          "02\nCERBO MARE\nSTUDY · FROM PIER88COAST.COM"
+        ]
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Ristorante",
+        "paragraphs": [
+          "Study · Restaurant",
+          "An opening video, dishes in close-up, the menu, table booking and takeaway.",
+          "A study of the Qissa website (qissa.co.uk), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Everest",
+        "paragraphs": [
+          "Study · Interactive story",
+          "The climb up Everest in 3D, from the Lukla airstrip to the summit: stages, data and landscapes that change as you climb. Translated into Italian.",
+          "A study of the Suraj website (everest.suraj.work), adapted to the CerboSolutions brand and translated into Italian as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work",
+        "heading": "Cerbo Chrono",
+        "paragraphs": [
+          "3D website · Configurator",
+          "A 3D configurator: the materials, dial and strap of a chronograph change live.",
+          "The product is tried and chosen before it is bought.",
+          "3D model “Chronograph Watch” by Eric Chadwick / Khronos Group, from “Chronograph Watch Mudmaster” by graphiccompressor, licensed CC BY 4.0, modified: logos removed, materials, movement and engravings generated in code."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "CS 01",
+        "paragraphs": [
+          "Study · Product page",
+          "A product page: a watch that comes apart piece by piece as you scroll.",
+          "A study of the 60fps website (thewatch.60fps.fr), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Delta",
+        "paragraphs": [
+          "Study · Product launch",
+          "A product launch: a drone told scene by scene as you scroll.",
+          "A study of the US Avionix website (usavionix.com), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Card",
+        "paragraphs": [
+          "Study · Brand and WebGL",
+          "A 3D card that follows the pointer, a WebGL globe and a tunnel of images.",
+          "A study of the Moto website (moto-card.com), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Compute",
+        "paragraphs": [
+          "Study · AI infrastructure",
+          "A 3D website for an AI compute provider: a server cube among the rocks, a glass tunnel, flying code and images, all the way to a lightning portal.",
+          "A study of the NODDAL (noddal.xyz) website, adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Vision",
+        "paragraphs": [
+          "Study · AI product",
+          "Landing page for a fictional AI product that understands video: 3D rooms of clips, scene search and sections that assemble as you scroll.",
+          "A study of the Jockey, made by Stuudio for TwelveLabs (jockey.stuudio.xyz) website, adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Bio",
+        "paragraphs": [
+          "Study · Biotech",
+          "Corporate website for a biosimilars biotech: WebGL glass, scroll-driven video, a 3D globe and an explorable pipeline.",
+          "A study of the Polpharma Biologics (polpharmabiologics.com) website, adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Orbit",
+        "paragraphs": [
+          "Study · 3D story",
+          "A 3D journey from orbit down to the city, all the way to the heart of a system.",
+          "A study of the Edolus website (edolus.com), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Studio",
+        "paragraphs": [
+          "Study · 3D agency website",
+          "A 3D agency website: particles above a lake at night and a gallery you can spin.",
+          "A study of the Emotion Agency website (emotion-agency.com), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Slides",
+        "paragraphs": [
+          "Study · Presentation agency",
+          "A fictional presentation agency: a 3D headline, glass triangles that follow the scroll, a sphere of slides to fly through and work taken from our live demos.",
+          "A study of the La Boîte à Slides (laboiteaslides.fr) website, adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Manifesto",
+        "paragraphs": [
+          "Study · Portfolio in chapters",
+          "An independent studio’s manifesto in six 3D chapters: an amber thread, a hatching egg and a knight that flies through the work.",
+          "A study of the Yogi Suria (ysuriadesign.co) website, adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo Portfolio",
+        "paragraphs": [
+          "Study · Cinematic portfolio",
+          "A cinematic portfolio: two 3D knights follow the page and the projects arrive scene by scene.",
+          "A study of the Meer Mohsin website (meermohsin.me), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "work work--study",
+        "heading": "Cerbo WebGL",
+        "paragraphs": [
+          "Study · Immersive portfolio",
+          "A portfolio to explore: the logo’s knight in glass, particles and 3D scenes that change with every scroll.",
+          "A study of the Active Theory website (activetheory.net), adapted to the CerboSolutions brand as a technical exercise: the idea, design and source material are theirs, the adaptation is mine."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "software",
+        "className": "gallery",
+        "heading": "SOFTWARE AND SYSTEMS",
+        "paragraphs": [
+          "02 ·\n4\nPROJECTS",
+          "Custom tools, some already in daily use in companies. One you can try right now; the others I show you live on a call. Clients stay anonymous.",
+          "Custom software · Company with several branches",
+          "One system for the whole company: administration, warehouse, sales, customer service and HR all talk to each other.",
+          "Every department works on the same up-to-date data. Nobody copies files by hand any more."
+        ],
+        "buttons": [
+          "01\nUNIFIED SYSTEM\nCUSTOM SOFTWARE · COMPANY WITH SEVERAL BRANCHES",
+          "02\nLOTUS\nWORK MANAGEMENT · MARKETING",
+          "03\nLUA\nCUSTOM APP · ORGANISATION",
+          "04\nSYSTEM FOR AN ASSOCIATION\nCUSTOM SOFTWARE · DEMO FOR AN ASSOCIATION"
+        ]
+      },
+      {
+        "id": "",
+        "className": "work",
+        "heading": "Unified system",
+        "paragraphs": [
+          "Custom software · Company with several branches",
+          "One system for the whole company: administration, warehouse, sales, customer service and HR all talk to each other.",
+          "Every department works on the same up-to-date data. Nobody copies files by hand any more."
+        ],
+        "buttons": [
+          "01\nUNIFIED SYSTEM\nCUSTOM SOFTWARE · COMPANY WITH SEVERAL BRANCHES"
+        ]
+      },
+      {
+        "id": "",
+        "className": "work",
+        "heading": "Lotus",
+        "paragraphs": [
+          "Work management · Marketing",
+          "The place where marketing teams organise content, approvals and client requests.",
+          "No more approvals scattered across email and WhatsApp: every piece of content has a clear status.",
+          "Private tool: I show it live on a call"
+        ],
+        "buttons": [
+          "02\nLOTUS\nWORK MANAGEMENT · MARKETING"
+        ]
+      },
+      {
+        "id": "",
+        "className": "work",
+        "heading": "Lua",
+        "paragraphs": [
+          "Custom app · Organisation",
+          "A practical assistant: to-dos by client, calendar and reminders in the same place.",
+          "Every morning it is clear where to start, and nothing slips through the cracks.",
+          "Private tool: I show it live on a call"
+        ],
+        "buttons": [
+          "03\nLUA\nCUSTOM APP · ORGANISATION"
+        ]
+      },
+      {
+        "id": "",
+        "className": "work",
+        "heading": "System for an association",
+        "paragraphs": [
+          "Custom software · Demo for an association",
+          "An internal system designed for a trade association: it starts from a contract generator and works alongside the management software it already uses.",
+          "The goal: a contract ready in a few minutes, without copying data from one program to another.",
+          "Private tool: I show it live on a call"
+        ],
+        "buttons": [
+          "04\nSYSTEM FOR AN ASSOCIATION\nCUSTOM SOFTWARE · DEMO FOR AN ASSOCIATION"
+        ]
+      },
+      {
+        "id": "",
+        "className": "cta",
+        "heading": "YOURS?",
+        "paragraphs": [
+          "NEXT UP",
+          "Tell me in a couple of lines what you need: I reply myself, within one business day."
+        ],
+        "buttons": []
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "info@tommasocerbolini.com",
+        "href": "mailto:info@tommasocerbolini.com"
+      },
+      {
+        "text": "ITALIANO",
+        "href": "/lavori/"
+      },
+      {
+        "text": "PRIVACY",
+        "href": "/en/privacy/"
+      }
+    ],
+    "desktopShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\work-desktop.png",
+    "mobileShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\work-mobile.png"
+  },
+  {
+    "name": "about",
+    "url": "https://cerbosolutions.com/en/about/",
+    "title": "About — CerboSolutions",
+    "metaDesc": "I’m Tommaso Cerbolini: with CerboSolutions I design and build websites, automation and AI assistants for companies and professionals, with one point of contact from start to finish.",
+    "navLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "IT",
+        "href": "/chi-sono/"
+      },
+      {
+        "text": "Let’s talk",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "01Home",
+        "href": "/en/"
+      },
+      {
+        "text": "02Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "03Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "04About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "05Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      }
+    ],
+    "sections": [
+      {
+        "id": "",
+        "className": "page-hero",
+        "heading": "ONE PERSON,\nONE POINT OF CONTACT",
+        "paragraphs": [
+          "ABOUT",
+          "I’m Tommaso Cerbolini. With CerboSolutions I design and build websites, automation and AI assistants for companies and professionals. No hand-offs: the person you speak to on the first call is the one who writes the code and looks after you once it is live."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "block",
+        "heading": "WEBSITES AND AUTOMATION,\nIN THE SAME HEAD",
+        "paragraphs": [
+          "TWO CRAFTS",
+          "A website is not a shop window that just sits there: it can collect enquiries, pass them to your software and take on part of the work for you. That is why I keep the two together: while I design the site, I already know what can happen behind the scenes."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "block",
+        "heading": "FIRST I LEARN,\nTHEN I BUILD",
+        "paragraphs": [
+          "HOW I WORK"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "domande",
+        "className": "block block--wide faq-block",
+        "heading": "THE QUESTIONS\nEVERYONE ASKS",
+        "paragraphs": [
+          "FREQUENTLY ASKED QUESTIONS"
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "cta",
+        "heading": "LET’S TALK",
+        "paragraphs": [
+          "CONTACT",
+          "Tell me in a couple of lines what you need: I reply myself, within one business day."
+        ],
+        "buttons": []
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "info@tommasocerbolini.com",
+        "href": "mailto:info@tommasocerbolini.com"
+      },
+      {
+        "text": "ITALIANO",
+        "href": "/chi-sono/"
+      },
+      {
+        "text": "PRIVACY",
+        "href": "/en/privacy/"
+      }
+    ],
+    "desktopShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\about-desktop.png",
+    "mobileShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\about-mobile.png"
+  },
+  {
+    "name": "contact",
+    "url": "https://cerbosolutions.com/en/contact/",
+    "title": "Contact — CerboSolutions",
+    "metaDesc": "Tell me about your project: a website, an automation, an AI assistant or custom management software. I reply within one business day.",
+    "navLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "IT",
+        "href": "/contatti/"
+      },
+      {
+        "text": "Let’s talk",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "01Home",
+        "href": "/en/"
+      },
+      {
+        "text": "02Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "03Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "04About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "05Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      }
+    ],
+    "sections": [
+      {
+        "id": "",
+        "className": "contact",
+        "heading": "TELL ME\nABOUT YOUR PROJECT",
+        "paragraphs": [
+          "CONTACT",
+          "A couple of lines is enough: what you need, by when, how you work today. I reply myself, within one business day.",
+          "Message received",
+          "Thank you. I’ll reply within one business day."
+        ],
+        "buttons": [
+          "SEND"
+        ]
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "info@tommasocerbolini.com",
+        "href": "mailto:info@tommasocerbolini.com"
+      },
+      {
+        "text": "ITALIANO",
+        "href": "/contatti/"
+      },
+      {
+        "text": "PRIVACY",
+        "href": "/en/privacy/"
+      }
+    ],
+    "desktopShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\contact-desktop.png",
+    "mobileShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\contact-mobile.png"
+  },
+  {
+    "name": "privacy",
+    "url": "https://cerbosolutions.com/en/privacy/",
+    "title": "Privacy notice — CerboSolutions",
+    "metaDesc": "How CerboSolutions handles the data you leave in the contact form or send me: who the controller is, why I use it, for how long and what your rights are.",
+    "navLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "IT",
+        "href": "/privacy/"
+      },
+      {
+        "text": "Let’s talk",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "01Home",
+        "href": "/en/"
+      },
+      {
+        "text": "02Software",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "03Work",
+        "href": "/en/work/"
+      },
+      {
+        "text": "04About",
+        "href": "/en/about/"
+      },
+      {
+        "text": "05Contact",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      }
+    ],
+    "sections": [
+      {
+        "id": "",
+        "className": "",
+        "heading": "WHO THE CONTROLLER IS",
+        "paragraphs": [
+          "Tommaso Cerbolini, who works under the name CerboSolutions. VAT no. IT07329480482. For any question about your data: info@tommasocerbolini.com."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "",
+        "heading": "WHAT DATA",
+        "paragraphs": [
+          "The website uses no cookies and no analytics or profiling tools. During your visit the browser only remembers, in the tab’s memory, that you have already seen the opening animation, so it does not show it again on every page, whether you turned the sound off or back on, and, if you use the licence calculator on the Software page, the message it carries over to the contact form. When you close the tab, they are gone. They only serve to let you use the site the way you asked, so no consent is needed.",
+          "While you browse, the website loads nothing from other people’s servers: fonts, images and animations are hosted here. The music is not a file: your browser generates it. It starts when you enter the website and you can switch it off with the Audio button at the top.",
+          "From the Work page you can open the demos, which open in a new tab: some are pages of this website, the others are standalone sites hosted on Vercel. There too I use no profiling cookies or analytics."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "",
+        "heading": "WHY I USE IT",
+        "paragraphs": [
+          "Only to reply to you and, if you ask me to, to prepare a proposal. The legal basis is your request: these are pre-contractual measures taken at your request (art. 6(1)(b) GDPR). Technical browsing data is used to run and protect the website: here the basis is the legitimate interest in its security (art. 6(1)(f)). I do not use your data for advertising and I do not sell it to anyone.",
+          "Providing it is optional, but without a name and an email I cannot reply to you."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "",
+        "heading": "WHO PROCESSES IT WITH ME",
+        "paragraphs": [
+          "To run the website and email I rely on these providers, which process the data on my behalf:",
+          "If you write to me on WhatsApp, the message goes through WhatsApp (Meta), under its own privacy policy.",
+          "Some of these providers may also process data outside the European Union, in particular in the United States: in that case the safeguards provided for by the GDPR apply, such as the EU-US Data Privacy Framework or the standard contractual clauses, described in their privacy policies."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "",
+        "heading": "FOR HOW LONG",
+        "paragraphs": [
+          "For as long as it takes to reply and to follow any work that comes out of it. If nothing comes of it, I delete the conversation once it is no longer needed. Billing data, if we end up working together, is kept for as long as the law requires."
+        ],
+        "buttons": []
+      },
+      {
+        "id": "",
+        "className": "",
+        "heading": "YOUR RIGHTS",
+        "paragraphs": [
+          "You can ask me at any time to see your data, correct it, delete it, restrict its use, object to its processing or receive it in a readable format: just send an email to info@tommasocerbolini.com.",
+          "If you think your data is being mishandled, you can contact the Italian data protection authority, the Garante per la protezione dei dati personali."
+        ],
+        "buttons": []
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "CERBOSOLUTIONS",
+        "href": "/en/"
+      },
+      {
+        "text": "SOFTWARE",
+        "href": "/en/custom-software/"
+      },
+      {
+        "text": "WORK",
+        "href": "/en/work/"
+      },
+      {
+        "text": "ABOUT",
+        "href": "/en/about/"
+      },
+      {
+        "text": "CONTACT",
+        "href": "/en/contact/"
+      },
+      {
+        "text": "info@tommasocerbolini.com",
+        "href": "mailto:info@tommasocerbolini.com"
+      },
+      {
+        "text": "ITALIANO",
+        "href": "/privacy/"
+      },
+      {
+        "text": "PRIVACY",
+        "href": "/en/privacy/"
+      }
+    ],
+    "desktopShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\privacy-desktop.png",
+    "mobileShot": "C:\\Users\\Deepg\\OneDrive\\Desktop\\The Real World\\Campuses\\AI Automation\\New Lessons\\CODING\\uk-accountancy-os-prototype\\public\\cerbo-audit\\privacy-mobile.png"
+  }
+]

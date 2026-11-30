@@ -196,3 +196,39 @@ To eliminate generic AI tropes ("vibecoded slop") and elevate Mercian Wealth Acc
    - **Section 24 SPV Forecaster:** Interactive sliders simulating exact £ tax savings for `Sukhpreet Kaur Legacy Wealth Limited` compared to personal property ownership.
    - **CT600 Marginal Relief Interactive Curve:** Real-time slider mapping the 19% small profits rate to the 25% main rate with marginal relief taper calculations.
    - **Director Extraction Matrix:** Comparative modeling of tax-free DLA repayments vs. dividends vs. PAYE salary.
+
+---
+
+## 8. CerboSolutions Multi-Page Architecture & 100% Visual Parity Plan
+
+In accordance with strict visual auditing of `cerbosolutions.com`, Mercian Wealth Accounting features a 1:1 visual match to CerboSolutions' aesthetic, brutalist typography, tactile layout, HUD reticles, and interactive components, tailored with bespoke Mercian Wealth branding and UK statutory accounting capability:
+
+```
+CERBOSOLUTIONS ARCHITECTURAL MATCH (MERCIAN WEALTH ACCOUNTING OS):
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ HUD FRAMEWORK: 4 Corner Reticles · London UTC Clock · 60 FPS · Chapter Nav  │
+├───────────────────┬─────────────────────────────────────────────────────────┤
+│ CerboSolutions    │ Mercian Wealth Accounting OS (Bespoke Copy & System)    │
+├───────────────────┼─────────────────────────────────────────────────────────┤
+│ 1. Home (/)       │ Home (/): Cinematic Hero, 3 Core Pillars, 3D Canvas,    │
+│                   │ Approach Block, Method Steps, CTA                       │
+│ 2. Software       │ Custom Software (/custom-software): "Stop Paying Rent   │
+│    (/software)    │ on Accounting Software", 5-Year SaaS Cost Calculator,   │
+│                   │ What Can Be Replaced, Industry Matrix, FAQ, CTA         │
+│ 3. Work (/work)   │ Work (/work): Gallery of 3D Client Portals, Live OS     │
+│                   │ Systems (Legacy Wealth SPV, Automation Hub, DLA Escrow) │
+│ 4. About (/about) │ About (/about): "One Discipline, Zero Hand-offs",       │
+│                   │ Accounting Mathematics & Software in the Same System    │
+│ 5. Contact        │ Contact (/contact): Tactical Brutalist Commission Form, │
+│    (/contact)     │ Live Validation, Instant Response Guarantee             │
+│ 6. Privacy        │ Privacy (/privacy): Zero-Cookie Institutional Notice    │
+│ 7. OS Suite       │ Integrated Accounting Console (/dashboard, /banking,    │
+│                   │ /sales, /expenses, /ledger, /tax, /dla, /simulator)     │
+└───────────────────┴─────────────────────────────────────────────────────────┘
+```
+
+### Visual Parity Standards:
+- **Palette:** Pure obsidian `#000000` / `#050907` background, tactile borders `rgba(255,255,255,0.08)`, subtle emerald `#10b981` telemetry accents, and crisp white typography.
+- **Typography:** `Cinzel` display headings, `Space Grotesk` structural captions, `Inter` body prose, and `JetBrains Mono` / `Geist Mono` financial figures with `tabular-nums`.
+- **Navigation:** Persistent institutional header with Audio synthesiser toggle, numbered chapter full-screen drawer (`01 Home`, `02 Software`, `03 Work`, `04 About`, `05 Contact`, `06 Open Accounting OS`), and instant Client Portal access.
+- **Responsiveness:** Flawless layout across iPhone 14 Pro (393px), iPhone SE (375px), and desktop viewports with 0 horizontal overflow and 0 console errors.
