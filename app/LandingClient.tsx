@@ -94,11 +94,11 @@ export default function LandingPage() {
         <span className="hud__cross hud__cross--d" />
 
         <p className="hud__read hud__read--l">
-          <span>SEC</span> <b>{hudSec}</b>/<span>08</span> · <b>{hudPct}</b>%
+          <span className="text-neutral-400">SEC</span> <b className="text-emerald-400">{hudSec}</b>/<span className="text-neutral-400">08</span> · <b className="text-white">{hudPct}</b>%
         </p>
 
         <p className="hud__read hud__read--r">
-          <span>LONDON</span> <b>{clockTime}</b> · <span>{hudFps}</span> FPS
+          <span className="text-neutral-400">LONDON</span> <b className="text-white">{clockTime}</b> · <span className="text-emerald-400 font-semibold">{hudFps} FPS</span>
         </p>
 
         <div className="hud__bar">
@@ -114,50 +114,50 @@ export default function LandingPage() {
         {/* SEC 01 — HERO */}
         <section
           id="hero"
-          className="relative min-h-[100svh] min-h-[560px] flex flex-col justify-end px-6 sm:px-16 pt-28 pb-16 max-w-6xl"
+          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 pt-24 pb-16 max-w-6xl"
         >
           <div className="space-y-6">
             <div className="cerbo-label">
-              <span>SEC 01 — Property SPV · Trading Agency · Double-Entry OS</span>
+              <span><span className="text-emerald-400 font-bold">◆</span> SEC 01 — Property SPV · Trading Agency · Double-Entry OS</span>
             </div>
 
-            <h1 className="cerbo-title max-w-[15ch] text-white">
+            <h1 className="cerbo-title max-w-4xl text-white">
               <span className="cerbo-line">
                 <span className="cerbo-line__in">
-                  <em>Accounting</em> people trust,
+                  <span className="text-emerald-400">ACCOUNTING</span> PEOPLE TRUST,
                 </span>
               </span>
               <span className="cerbo-line">
                 <span className="cerbo-line__in">
-                  <em>systems</em> that build
+                  <span className="text-emerald-400">SYSTEMS</span> THAT BUILD
                 </span>
               </span>
               <span className="cerbo-line">
                 <span className="cerbo-line__in">
-                  wealth for you
+                  WEALTH FOR YOU
                 </span>
               </span>
             </h1>
 
-            <p className="text-neutral-300 max-w-xl text-sm sm:text-base font-light leading-relaxed font-sans bg-black/40 backdrop-blur-sm p-3 rounded-lg border border-white/5">
+            <p className="text-neutral-300 max-w-xl text-sm sm:text-base font-light leading-relaxed font-sans bg-black/60 backdrop-blur-md p-3.5 rounded-lg border border-white/10">
               Statutory UK accountancy software engineered to exceed QuickBooks and Xero. Built specifically for high-growth Special Purpose Property Vehicles and trading automation agencies with real-time FRS 102/105 balanced double-entry compliance.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 w-full sm:w-auto">
               <Link
                 href="/login"
-                className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center"
+                className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center hover:!bg-neutral-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
               >
                 <span className="!text-black font-semibold">Launch Operating System</span>
-                <span className="cerbo-pill__dot !bg-black" />
+                <span className="cerbo-pill__dot !bg-emerald-500 shadow-[0_0_8px_#10b981]" />
               </Link>
 
               <Link
                 href="/simulator"
-                className="cerbo-pill justify-center"
+                className="cerbo-pill justify-center border-white/20 hover:border-emerald-400 hover:text-emerald-300 transition-all"
               >
                 <span>Interactive Simulator</span>
-                <span className="cerbo-pill__dot" />
+                <span className="cerbo-pill__dot !bg-emerald-400 shadow-[0_0_8px_#10b981]" />
               </Link>
             </div>
           </div>

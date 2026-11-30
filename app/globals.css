@@ -406,8 +406,8 @@ html.modal-open {
   left: -1px;
   width: 3px;
   height: 100%;
-  background: #FFFFFF;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+  background: #10B981;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
   transform-origin: top;
   transition: transform 0.1s ease-out;
 }
@@ -482,18 +482,18 @@ html.modal-open {
 .cerbo-pill__dot {
   width: 6px;
   height: 6px;
-  background: #FFFFFF;
+  background: #10B981;
   transform: rotate(45deg);
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
   transition: background 0.3s ease;
 }
 
 .cerbo-pill:hover .cerbo-pill__dot {
-  background: #000000;
+  background: #34D399;
 }
 
 .cerbo-pill--solid .cerbo-pill__dot {
-  background: #000000;
+  background: #059669;
 }
 
 /* Cerbo Typography & Line Reveals */
@@ -501,15 +501,15 @@ html.modal-open {
   font-family: var(--f-display);
   text-transform: uppercase;
   letter-spacing: 0.01em;
-  font-size: clamp(2rem, 3.8vw + 0.5rem, 5.8rem);
+  font-size: clamp(2.1rem, 4.3vw + 0.4rem, 6.8rem);
   font-weight: 600;
-  line-height: 1.05;
+  line-height: 1.04;
 }
 
 .cerbo-title em {
   font-style: normal;
-  color: #FFFFFF;
-  text-shadow: 0 0 28px rgba(255, 255, 255, 0.5);
+  color: #10B981;
+  text-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
 }
 
 .cerbo-line {
@@ -530,7 +530,7 @@ html.modal-open {
 .cerbo-line__in em {
   font-style: italic;
   color: #10B981;
-  text-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+  text-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
 }
 
 .cerbo-label {
@@ -548,9 +548,9 @@ html.modal-open {
   content: "";
   width: 6px;
   height: 6px;
-  background: #FFFFFF;
+  background: #10B981;
   transform: rotate(45deg);
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
   flex-shrink: 0;
 }
 

@@ -61,7 +61,7 @@ export default function PublicSiteHeader() {
               <span className="font-cinzel font-bold text-sm">M</span>
             </div>
             <span className="font-display tracking-[0.14em] text-sm text-white font-light">
-              <b className="font-bold">MERCIAN</b> WEALTH
+              <b className="font-bold">MERCIAN</b> <span className="text-emerald-400 font-normal">WEALTH</span>
             </span>
           </Link>
         </div>
