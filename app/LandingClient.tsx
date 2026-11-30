@@ -114,12 +114,16 @@ export default function LandingPage() {
         {/* SEC 01 — HERO */}
         <section
           id="hero"
-          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
+          className="relative min-h-[100svh] min-h-[560px] flex items-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 w-full"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
             <div className="lg:col-span-7 space-y-6">
               <div className="cerbo-label">
-                <span><span className="text-emerald-400 font-bold">◆</span> SEC 01 — Property SPV · Trading Agency · Double-Entry OS</span>
+                <span>
+                  <span className="text-emerald-400 font-bold mr-1.5">◆</span>
+                  <span className="hidden sm:inline">SEC 01 — Property SPV · Trading Agency · Double-Entry OS</span>
+                  <span className="sm:hidden">SEC 01 — SPV Property & Trading OS</span>
+                </span>
               </div>
 
               <h1 className="cerbo-title max-w-4xl text-white">
@@ -176,7 +180,7 @@ export default function LandingPage() {
         {/* SEC 02 — APPROACH */}
         <section
           id="approach"
-          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
+          className="relative min-h-screen flex items-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 w-full"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
             <div className="lg:col-span-7 space-y-6">
@@ -275,7 +279,7 @@ export default function LandingPage() {
         {/* SEC 03 — SPV PROPERTY (Stage: browser) */}
         <section
           id="spv"
-          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
+          className="relative min-h-screen flex items-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 w-full"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
             <div className="lg:col-span-7 space-y-6">
@@ -334,7 +338,7 @@ export default function LandingPage() {
         {/* SEC 04 — AUTOMATION (Stage: gears) */}
         <section
           id="automation"
-          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
+          className="relative min-h-screen flex items-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 w-full"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
             <div className="lg:col-span-7 space-y-6">
@@ -393,7 +397,7 @@ export default function LandingPage() {
         {/* SEC 05 — ARTIFICIAL INTELLIGENCE & MACHINE LEDGER (Stage: spark) */}
         <section
           id="ai"
-          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
+          className="relative min-h-screen flex items-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 w-full"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
             <div className="lg:col-span-7 space-y-6">
@@ -454,7 +458,7 @@ export default function LandingPage() {
         {/* SEC 06 — 3D PERSPECTIVE TILTED CARDS (Stage: ring) */}
         <section
           id="systems"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 pt-32 pb-20 max-w-7xl mx-auto w-full"
+          className="relative min-h-screen flex flex-col justify-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 max-w-7xl mx-auto w-full"
         >
           <div className="max-w-5xl space-y-4 mb-10">
             <div className="cerbo-label">
@@ -589,7 +593,7 @@ export default function LandingPage() {
         {/* SEC 07 — METHOD (Stage: board) */}
         <section
           id="method"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 pt-32 pb-20 max-w-7xl mx-auto w-full"
+          className="relative min-h-screen flex flex-col justify-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 max-w-7xl mx-auto w-full"
         >
           <div className="space-y-4 mb-10">
             <div className="cerbo-label">
@@ -653,7 +657,7 @@ export default function LandingPage() {
         {/* SEC 08 — CALL TO ACTION (Stage: knight) */}
         <section
           id="cta"
-          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
+          className="relative min-h-screen flex items-center px-4 sm:px-12 lg:px-16 pt-24 sm:pt-32 pb-16 sm:pb-20 w-full"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
             <div className="lg:col-span-7 space-y-6">

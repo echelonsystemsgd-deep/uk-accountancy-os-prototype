@@ -685,13 +685,17 @@ html.modal-open {
 @media (max-width: 768px) {
   /* Fluid typography matching Cerbo mobile specifications */
   .cerbo-title {
-    font-size: clamp(1.9rem, 8.6vw, 3.2rem) !important;
-    line-height: 1.08 !important;
+    font-size: clamp(1.65rem, 7.5vw, 2.5rem) !important;
+    line-height: 1.1 !important;
   }
   .cerbo-label {
     font-size: 10px !important;
     letter-spacing: 0.08em !important;
     gap: 8px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
   .cerbo-pill {
     min-height: 44px;

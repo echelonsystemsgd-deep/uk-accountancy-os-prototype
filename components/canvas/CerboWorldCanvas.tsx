@@ -132,6 +132,7 @@ uniform vec2 uGearB;
 uniform float uGearRatio;
 uniform float uGearAngle;
 uniform float uSpin;
+uniform vec3 uShapeOffset;
 
 ${NOISE_GLSL}
 ${FBM_GLSL}
@@ -167,6 +168,7 @@ void main() {
 
   float cs = cos(uSpin), sn = sin(uSpin);
   target.xz = vec2(target.x * cs + target.z * sn, -target.x * sn + target.z * cs);
+  target += uShapeOffset;
   float bA = A.w - floor(A.w * 0.5 + 0.001) * 2.0;
   float bB = B.w - floor(B.w * 0.5 + 0.001) * 2.0;
   float bright = mix(bA, bB, m);
@@ -406,39 +408,39 @@ export default function CerboWorldCanvas() {
     );
     camera.position.set(0, isMobile ? 1.4 : 1.9, isMobile ? 15.0 : 12.5);
 
-    // Camera preset targets (Framed on the right for desktop 2-column layout, centered on mobile)
+    // Camera preset targets (Centered cinematic view, character offset handles column alignment)
     const cameraPresets = {
       hero: {
-        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.4 : 1.9, isMobile ? 15.0 : 12.0),
-        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.8 : 2.2, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.4 : 1.8, isMobile ? 14.5 : 12.0),
+        tgt: new THREE.Vector3(0, isMobile ? 2.5 : 2.0, -6),
       },
       approach: {
-        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.2 : 1.8, isMobile ? 12.0 : 10.5),
-        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.9 : 2.3, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.3 : 1.7, isMobile ? 13.5 : 11.2),
+        tgt: new THREE.Vector3(0, isMobile ? 2.6 : 2.0, -6),
       },
       spv: {
-        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.2 : 1.9, isMobile ? 11.5 : 10.0),
-        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.8 : 2.3, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.3 : 1.7, isMobile ? 13.0 : 10.8),
+        tgt: new THREE.Vector3(0, isMobile ? 2.5 : 2.0, -6),
       },
       automation: {
-        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.2 : 1.9, isMobile ? 11.0 : 9.8),
-        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.9 : 2.2, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.3 : 1.7, isMobile ? 12.5 : 10.5),
+        tgt: new THREE.Vector3(0, isMobile ? 2.6 : 2.0, -6),
       },
       ai: {
-        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.3 : 1.9, isMobile ? 12.0 : 10.2),
-        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 3.0 : 2.4, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.3 : 1.8, isMobile ? 13.0 : 11.0),
+        tgt: new THREE.Vector3(0, isMobile ? 2.7 : 2.1, -6),
       },
       gallery: {
-        pos: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 1.3 : 1.5, isMobile ? 13.0 : 11.2),
-        tgt: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 3.0 : 2.0, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.2 : 1.5, isMobile ? 13.5 : 11.5),
+        tgt: new THREE.Vector3(0, isMobile ? 2.6 : 1.8, -6),
       },
       method: {
-        pos: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 1.4 : 1.5, isMobile ? 12.5 : 11.0),
-        tgt: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 2.8 : 2.0, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.3 : 1.5, isMobile ? 13.0 : 11.2),
+        tgt: new THREE.Vector3(0, isMobile ? 2.5 : 1.8, -6),
       },
       cta: {
-        pos: new THREE.Vector3(isMobile ? 0 : -3.6, isMobile ? 1.4 : 1.9, isMobile ? 13.5 : 11.5),
-        tgt: new THREE.Vector3(isMobile ? 0 : -3.6, isMobile ? 2.8 : 2.3, -6),
+        pos: new THREE.Vector3(0, isMobile ? 1.4 : 1.8, isMobile ? 14.0 : 11.8),
+        tgt: new THREE.Vector3(0, isMobile ? 2.6 : 2.0, -6),
       },
     };
 
@@ -730,6 +732,7 @@ export default function CerboWorldCanvas() {
       uGearRatio: { value: 1.5 },
       uGearAngle: { value: 0 },
       uSpin: { value: 0 },
+      uShapeOffset: { value: new THREE.Vector3(isMobile ? 0 : 2.8, isMobile ? 2.1 : 1.95, 0) },
     });
     varPos.material.uniforms.uDt = { value: 1 / 60 };
 
@@ -845,6 +848,13 @@ export default function CerboWorldCanvas() {
       pMat.uniforms.uIntensity.value = mobileNow ? 0.85 : 1.15;
       pMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
       fireflyMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
+      if (varVel && (varVel.material as any).uniforms && (varVel.material as any).uniforms.uShapeOffset) {
+        (varVel.material as any).uniforms.uShapeOffset.value.set(
+          mobileNow ? 0 : 2.8,
+          mobileNow ? 2.1 : 1.95,
+          0
+        );
+      }
     };
     window.addEventListener("resize", onResize);
 
@@ -910,6 +920,14 @@ export default function CerboWorldCanvas() {
       currentCamTgt.lerp(targetTgt, 0.05);
       camera.position.copy(currentCamPos);
       camera.lookAt(currentCamTgt);
+
+      // Dynamically position character: on the right (x = 2.8) for 2-column sections, centered for wide sections
+      const isWideStage = fromStageIdx === 5 || fromStageIdx === 6;
+      const isMob = window.innerWidth < 1024;
+      const targetOffX = isMob ? 0 : (isWideStage ? 0 : 2.8);
+      const targetOffY = isMob ? (isWideStage ? 1.6 : 2.2) : 1.95;
+      simUniforms.uShapeOffset.value.x += (targetOffX - simUniforms.uShapeOffset.value.x) * 0.08;
+      simUniforms.uShapeOffset.value.y += (targetOffY - simUniforms.uShapeOffset.value.y) * 0.08;
 
       // Update uniforms
       simUniforms.uTime.value = time;

@@ -10,6 +10,16 @@ export default function PublicSiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [audioActive, setAudioActive] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // Prevent background scrolling when menu is open
   useEffect(() => {
@@ -49,7 +59,13 @@ export default function PublicSiteHeader() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 h-[76px] sm:h-[84px] px-5 sm:px-12 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between pointer-events-none backdrop-blur-md bg-black/40 border-b border-white/[0.06]">
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 h-[64px] sm:h-[80px] px-4 sm:px-12 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between transition-all duration-300 pointer-events-auto ${
+          isScrolled
+            ? "bg-black md:bg-black/95 md:backdrop-blur-2xl border-b border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.95)]"
+            : "bg-black md:bg-black/40 md:backdrop-blur-md border-b border-white/[0.08]"
+        }`}
+      >
         {/* Brand / Logo */}
         <div className="flex items-center">
           <Link
@@ -88,31 +104,31 @@ export default function PublicSiteHeader() {
         </nav>
 
         {/* Right Controls */}
-        <div className="pointer-events-auto flex items-center space-x-3 sm:space-x-4 justify-self-end">
+        <div className="pointer-events-auto flex items-center space-x-2 sm:space-x-4 justify-self-end">
           {/* Audio Synthesizer Toggle */}
           <button
             onClick={toggleAudio}
-            className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-[11px] font-mono tracking-wider text-neutral-400 hover:text-white border border-white/10 bg-white/5 hover:bg-white/10 transition-all"
+            className="inline-flex items-center justify-center p-2 sm:px-3 sm:py-1.5 rounded-full text-[11px] font-mono tracking-wider text-neutral-400 hover:text-white border border-white/10 bg-white/5 hover:bg-white/10 transition-all"
             aria-label="Toggle ambient audio"
             title="Toggle ambient atmospheric synthesizer"
           >
             {audioActive ? (
               <>
                 <Volume2 className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                <span className="text-emerald-400">AUDIO ON</span>
+                <span className="hidden sm:inline ml-1.5 text-emerald-400">AUDIO ON</span>
               </>
             ) : (
               <>
                 <VolumeX className="w-3.5 h-3.5 text-neutral-500" />
-                <span>AUDIO OFF</span>
+                <span className="hidden sm:inline ml-1.5">AUDIO OFF</span>
               </>
             )}
           </button>
 
-          {/* Client Portal Link */}
+          {/* Client Portal Link (Desktop Only) */}
           <Link
             href="/dashboard"
-            className="cerbo-pill hidden md:inline-flex"
+            className="cerbo-pill !hidden md:!inline-flex"
           >
             <span>Client Portal</span>
             <span className="cerbo-pill__dot" />
