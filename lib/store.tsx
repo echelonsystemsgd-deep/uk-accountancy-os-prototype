@@ -22,6 +22,7 @@ import {
   getAccountByCode,
 } from "./accounting/chartOfAccounts";
 import { ENTITY_PROFILES } from "./accounting/entities";
+import { AUTHORIZED_DIRECTORS, clearAuthCookie } from "./auth";
 export { ENTITY_PROFILES };
 
 // Initial Data (Clean Zero Slate for live data entry across both clients)
@@ -225,12 +226,27 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       if (storedAuth) {
         try {
           const parsed = JSON.parse(storedAuth);
-          if (parsed && parsed.email && parsed.entityId) {
-            setCurrentUser(parsed);
-            setActiveEntityId(parsed.entityId);
+          const normalizedEmail = (parsed?.email || "").toLowerCase().trim();
+          const authorized = AUTHORIZED_DIRECTORS[normalizedEmail];
+
+          // Strict Security Check: Verify director email and entity cannot be spoofed
+          if (authorized && parsed.entityId === authorized.entityId) {
+            setCurrentUser({
+              email: normalizedEmail,
+              name: authorized.name,
+              entityId: authorized.entityId,
+            });
+            setActiveEntityId(authorized.entityId);
+          } else {
+            // Tampered or unauthorized user in localStorage: wipe out immediately!
+            localStorage.removeItem("mw_auth_user");
+            clearAuthCookie();
+            setCurrentUser(null);
           }
         } catch (e) {
           localStorage.removeItem("mw_auth_user");
+          clearAuthCookie();
+          setCurrentUser(null);
         }
       }
       setIsAuthLoaded(true);
@@ -343,6 +359,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     setCurrentUser(null);
     if (typeof window !== "undefined") {
       localStorage.removeItem("mw_auth_user");
+      clearAuthCookie();
     }
     showToast("Signed out of secure session.", "info");
   };

@@ -7,6 +7,7 @@ import HeroCanvas from "@/components/canvas/HeroCanvas";
 import { supabase } from "@/lib/supabaseClient";
 import { useAccounting } from "@/lib/store";
 import { EntityId } from "@/lib/types/accounting";
+import { generateSessionToken, setAuthCookie } from "@/lib/auth";
 import {
   Lock,
   ArrowRight,
@@ -43,6 +44,9 @@ export default function LoginPage() {
         trimmedEmail === "kaur.sukhpreet14@hotmail.co.uk" &&
         cleanPassword === "WAHEguru1#!!"
       ) {
+        const token = generateSessionToken("kaur.sukhpreet14@hotmail.co.uk", "legacy_wealth");
+        setAuthCookie(token);
+
         loginUser(
           "kaur.sukhpreet14@hotmail.co.uk",
           "legacy_wealth",
@@ -59,8 +63,11 @@ export default function LoginPage() {
       // 2. Check Authorized Credentials for Mercian Wealth (Gurtej)
       if (
         trimmedEmail === "mercianwealthgs@gmail.com" &&
-        cleanPassword === "Gurtej@200#"
+        cleanPassword === "Gurtej@2008#"
       ) {
+        const token = generateSessionToken("mercianwealthgs@gmail.com", "mercian_automation");
+        setAuthCookie(token);
+
         loginUser(
           "mercianwealthgs@gmail.com",
           "mercian_automation",
