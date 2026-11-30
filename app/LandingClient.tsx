@@ -114,52 +114,57 @@ export default function LandingPage() {
         {/* SEC 01 — HERO */}
         <section
           id="hero"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 pt-24 pb-16 max-w-6xl"
+          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
         >
-          <div className="space-y-6">
-            <div className="cerbo-label">
-              <span><span className="text-emerald-400 font-bold">◆</span> SEC 01 — Property SPV · Trading Agency · Double-Entry OS</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="cerbo-label">
+                <span><span className="text-emerald-400 font-bold">◆</span> SEC 01 — Property SPV · Trading Agency · Double-Entry OS</span>
+              </div>
+
+              <h1 className="cerbo-title max-w-4xl text-white">
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    <span className="text-emerald-400">ACCOUNTING</span> PEOPLE TRUST,
+                  </span>
+                </span>
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    <span className="text-emerald-400">SYSTEMS</span> THAT BUILD
+                  </span>
+                </span>
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    WEALTH FOR YOU
+                  </span>
+                </span>
+              </h1>
+
+              <p className="text-neutral-300 max-w-xl text-sm sm:text-base font-light leading-relaxed font-sans bg-black/60 backdrop-blur-md p-3.5 rounded-lg border border-white/10">
+                Statutory UK accountancy software engineered to exceed QuickBooks and Xero. Built specifically for high-growth Special Purpose Property Vehicles and trading automation agencies with real-time FRS 102/105 balanced double-entry compliance.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 w-full sm:w-auto">
+                <Link
+                  href="/login"
+                  className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center hover:!bg-neutral-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
+                >
+                  <span className="!text-black font-semibold">Launch Operating System</span>
+                  <span className="cerbo-pill__dot !bg-emerald-500 shadow-[0_0_8px_#10b981]" />
+                </Link>
+
+                <Link
+                  href="/simulator"
+                  className="cerbo-pill justify-center border-white/20 hover:border-emerald-400 hover:text-emerald-300 transition-all"
+                >
+                  <span>Interactive Simulator</span>
+                  <span className="cerbo-pill__dot !bg-emerald-400 shadow-[0_0_8px_#10b981]" />
+                </Link>
+              </div>
             </div>
 
-            <h1 className="cerbo-title max-w-4xl text-white">
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  <span className="text-emerald-400">ACCOUNTING</span> PEOPLE TRUST,
-                </span>
-              </span>
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  <span className="text-emerald-400">SYSTEMS</span> THAT BUILD
-                </span>
-              </span>
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  WEALTH FOR YOU
-                </span>
-              </span>
-            </h1>
-
-            <p className="text-neutral-300 max-w-xl text-sm sm:text-base font-light leading-relaxed font-sans bg-black/60 backdrop-blur-md p-3.5 rounded-lg border border-white/10">
-              Statutory UK accountancy software engineered to exceed QuickBooks and Xero. Built specifically for high-growth Special Purpose Property Vehicles and trading automation agencies with real-time FRS 102/105 balanced double-entry compliance.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 w-full sm:w-auto">
-              <Link
-                href="/login"
-                className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center hover:!bg-neutral-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
-              >
-                <span className="!text-black font-semibold">Launch Operating System</span>
-                <span className="cerbo-pill__dot !bg-emerald-500 shadow-[0_0_8px_#10b981]" />
-              </Link>
-
-              <Link
-                href="/simulator"
-                className="cerbo-pill justify-center border-white/20 hover:border-emerald-400 hover:text-emerald-300 transition-all"
-              >
-                <span>Interactive Simulator</span>
-                <span className="cerbo-pill__dot !bg-emerald-400 shadow-[0_0_8px_#10b981]" />
-              </Link>
-            </div>
+            {/* Right Stage: Dedicated space for the 3D WebGL Hologram */}
+            <div className="hidden lg:block lg:col-span-5 pointer-events-none" />
           </div>
 
           <div className="absolute right-8 bottom-12 hidden md:flex items-center space-x-3 text-neutral-500 font-mono text-[10px] uppercase tracking-widest">
@@ -171,283 +176,303 @@ export default function LandingPage() {
         {/* SEC 02 — APPROACH */}
         <section
           id="approach"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 py-24 max-w-5xl"
+          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
         >
-          <div className="space-y-6">
-            <div className="cerbo-label">
-              <span>SEC 02 — Statutory Mandate & FRS Compliance</span>
-            </div>
-
-            <h2 className="cerbo-title text-white">
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  <em>First the rules,</em>
-                </span>
-              </span>
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  then the ledger
-                </span>
-              </span>
-            </h2>
-
-            <p className="text-neutral-300 max-w-2xl text-base font-light leading-relaxed bg-black/50 backdrop-blur-sm p-3 rounded-xl">
-              Before writing code or reconciling bank feeds, we build around statutory reality: Section 24 ITTOIA 2005 corporate mortgage interest relief, FRS 105 micro-entity balance sheets, and HMRC MTD quarterly VAT thresholds. Every pound is verified through authentic double-entry debit and credit journals.
-            </p>
-
-            {/* Interactive Section 24 Calculator */}
-            <div className="mt-8 p-4 sm:p-8 rounded-2xl bg-black/60 border border-white/10 backdrop-blur-md max-w-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <div className="flex items-center space-x-2">
-                  <ShieldCheck className="w-5 h-5 text-white" />
-                  <h3 className="font-cinzel font-bold text-white text-base">
-                    Section 24 Corporate Tax Relief Simulator
-                  </h3>
-                </div>
-                <span className="text-[10px] font-mono uppercase bg-white/10 text-white px-2 py-0.5 rounded border border-white/20">
-                  ITTOIA 2005 vs CTA 2010
-                </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="cerbo-label">
+                <span><span className="text-emerald-400 font-bold">◆</span> SEC 02 — Statutory Mandate & FRS Compliance</span>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-xs font-mono text-neutral-400 mb-2">
-                    <span>Annual Mortgage Interest Paid:</span>
-                    <span className="text-white font-bold">£{mortgageInterest.toLocaleString()}</span>
+              <h2 className="cerbo-title text-white">
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    First the rules,
+                  </span>
+                </span>
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    <span className="text-emerald-400 italic">then the ledger</span>
+                  </span>
+                </span>
+              </h2>
+
+              <p className="text-neutral-300 max-w-2xl text-base font-light leading-relaxed bg-black/50 backdrop-blur-sm p-3 rounded-xl border border-white/10">
+                Before writing code or reconciling bank feeds, we build around statutory reality: Section 24 ITTOIA 2005 corporate mortgage interest relief, FRS 105 micro-entity balance sheets, and HMRC MTD quarterly VAT thresholds. Every pound is verified through authentic double-entry debit and credit journals.
+              </p>
+
+              {/* Interactive Section 24 Calculator */}
+              <div className="mt-6 p-4 sm:p-6 rounded-2xl bg-black/60 border border-white/10 backdrop-blur-md max-w-2xl space-y-6">
+                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                  <div className="flex items-center space-x-2">
+                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                    <h3 className="font-cinzel font-bold text-white text-base">
+                      Section 24 Corporate Tax Relief Simulator
+                    </h3>
                   </div>
-                  <input
-                    type="range"
-                    min={4000}
-                    max={50000}
-                    step={1000}
-                    value={mortgageInterest}
-                    onChange={(e) => setMortgageInterest(Number(e.target.value))}
-                    className="w-full accent-white bg-neutral-800 rounded-lg cursor-pointer h-1.5"
-                  />
+                  <span className="text-[10px] font-mono uppercase bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">
+                    ITTOIA 2005 vs CTA 2010
+                  </span>
                 </div>
 
-                <div>
-                  <div className="flex justify-between text-xs font-mono text-neutral-400 mb-2">
-                    <span>Net Annual Rental Profit (Before Interest):</span>
-                    <span className="text-white font-bold">£{rentalProfit.toLocaleString()}</span>
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-xs font-mono text-neutral-400 mb-2">
+                      <span>Annual Mortgage Interest Paid:</span>
+                      <span className="text-white font-bold">£{mortgageInterest.toLocaleString()}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4000}
+                      max={50000}
+                      step={1000}
+                      value={mortgageInterest}
+                      onChange={(e) => setMortgageInterest(Number(e.target.value))}
+                      className="w-full accent-emerald-400 bg-neutral-800 rounded-lg cursor-pointer h-1.5"
+                    />
                   </div>
-                  <input
-                    type="range"
-                    min={10000}
-                    max={120000}
-                    step={2000}
-                    value={rentalProfit}
-                    onChange={(e) => setRentalProfit(Number(e.target.value))}
-                    className="w-full accent-white bg-neutral-800 rounded-lg cursor-pointer h-1.5"
-                  />
-                </div>
 
-                {/* Savings Metric */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/10 font-mono text-xs">
-                  <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                    <span className="text-neutral-500 text-[10px] block">Personal Ownership Tax</span>
-                    <span className="text-rose-400 font-bold text-sm">£{Math.round(personalNetTax).toLocaleString()}</span>
+                  <div>
+                    <div className="flex justify-between text-xs font-mono text-neutral-400 mb-2">
+                      <span>Net Annual Rental Profit (Before Interest):</span>
+                      <span className="text-white font-bold">£{rentalProfit.toLocaleString()}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={10000}
+                      max={120000}
+                      step={2000}
+                      value={rentalProfit}
+                      onChange={(e) => setRentalProfit(Number(e.target.value))}
+                      className="w-full accent-emerald-400 bg-neutral-800 rounded-lg cursor-pointer h-1.5"
+                    />
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                    <span className="text-neutral-500 text-[10px] block">SPV Corporate Tax (19%)</span>
-                    <span className="text-emerald-400 font-bold text-sm">£{Math.round(spvNetTax).toLocaleString()}</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white/10 border border-white/20">
-                    <span className="text-white text-[10px] block font-semibold">Annual Tax Saved in SPV</span>
-                    <span className="text-white font-bold text-base">£{Math.round(annualSavings).toLocaleString()}</span>
+
+                  {/* Savings Metric */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/10 font-mono text-xs">
+                    <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                      <span className="text-neutral-500 text-[10px] block">Personal Ownership Tax</span>
+                      <span className="text-rose-400 font-bold text-sm">£{Math.round(personalNetTax).toLocaleString()}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                      <span className="text-neutral-500 text-[10px] block">SPV Corporate Tax (19%)</span>
+                      <span className="text-emerald-400 font-bold text-sm">£{Math.round(spvNetTax).toLocaleString()}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                      <span className="text-emerald-300 text-[10px] block font-semibold">Annual Tax Saved in SPV</span>
+                      <span className="text-emerald-400 font-bold text-base">£{Math.round(annualSavings).toLocaleString()}</span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
+
+            {/* Right Stage: Dedicated space for the 3D Compass Hologram */}
+            <div className="hidden lg:block lg:col-span-5 pointer-events-none" />
           </div>
         </section>
 
         {/* SEC 03 — SPV PROPERTY (Stage: browser) */}
         <section
           id="spv"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 py-24 max-w-5xl"
+          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
         >
-          <div className="space-y-6 max-w-2xl">
-            <div className="cerbo-label">
-              <span>SEC 03 — SPV Property & Asset Architecture</span>
-            </div>
-
-            <h2 className="cerbo-title text-white">
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  Turn rental assets into
-                </span>
-              </span>
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  <em>tax-free wealth</em>
-                </span>
-              </span>
-            </h2>
-
-            <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/40 backdrop-blur-sm p-3 rounded-xl">
-              Purpose-built for <b>Sukhpreet Kaur Legacy Wealth Limited</b> (Company Reg: 15984210). Full multi-unit AST collection, deposit scheme indexing, HMO licensing management, and separate structural capital additions tracking versus deductible repairs.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
-                <span className="text-[10px] font-mono uppercase text-neutral-400">Section 24 Shield</span>
-                <h4 className="text-sm font-bold text-white">100% Mortgage Finance Relief</h4>
-                <p className="text-xs text-neutral-400">
-                  Deduct all commercial & SPV buy-to-let mortgage interest payments directly from trading profits before Corporation Tax.
-                </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="cerbo-label">
+                <span><span className="text-emerald-400 font-bold">◆</span> SEC 03 — SPV Property & Asset Architecture</span>
               </div>
 
-              <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
-                <span className="text-[10px] font-mono uppercase text-neutral-400">Capital Additions vs Repairs</span>
-                <h4 className="text-sm font-bold text-white">HMRC Distinctions Built-In</h4>
-                <p className="text-xs text-neutral-400">
-                  Automatically separate refurbishment capital improvements from allowable repairs to protect Capital Gains & CT600 audit trails.
-                </p>
+              <h2 className="cerbo-title text-white">
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    Turn rental assets into
+                  </span>
+                </span>
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    <span className="text-emerald-400 italic">tax-free wealth</span>
+                  </span>
+                </span>
+              </h2>
+
+              <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
+                Purpose-built for <b>Sukhpreet Kaur Legacy Wealth Limited</b> (Company Reg: 15984210). Full multi-unit AST collection, deposit scheme indexing, HMO licensing management, and separate structural capital additions tracking versus deductible repairs.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold">Section 24 Shield</span>
+                  <h4 className="text-sm font-bold text-white">100% Mortgage Finance Relief</h4>
+                  <p className="text-xs text-neutral-400">
+                    Deduct all commercial & SPV buy-to-let mortgage interest payments directly from trading profits before Corporation Tax.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold">Capital Additions vs Repairs</span>
+                  <h4 className="text-sm font-bold text-white">HMRC Distinctions Built-In</h4>
+                  <p className="text-xs text-neutral-400">
+                    Automatically separate refurbishment capital improvements from allowable repairs to protect Capital Gains & CT600 audit trails.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <Link href="/properties" className="cerbo-pill">
+                  <span>View SPV Property Portfolio</span>
+                  <span className="cerbo-pill__dot !bg-emerald-400" />
+                </Link>
               </div>
             </div>
 
-            <div className="pt-2">
-              <Link href="/properties" className="cerbo-pill">
-                <span>View SPV Property Portfolio</span>
-                <span className="cerbo-pill__dot" />
-              </Link>
-            </div>
+            {/* Right Stage: Dedicated space for the 3D Asset Contract Hologram */}
+            <div className="hidden lg:block lg:col-span-5 pointer-events-none" />
           </div>
         </section>
 
         {/* SEC 04 — AUTOMATION (Stage: gears) */}
         <section
           id="automation"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 py-24 max-w-5xl"
+          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
         >
-          <div className="space-y-6 max-w-2xl">
-            <div className="cerbo-label">
-              <span>SEC 04 — Automation & Trading Agency</span>
-            </div>
-
-            <h2 className="cerbo-title text-white">
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  Repetitive work,
-                </span>
-              </span>
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  <em>done</em> by the computer
-                </span>
-              </span>
-            </h2>
-
-            <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/40 backdrop-blur-sm p-3 rounded-xl">
-              Purpose-built for <b>Mercian Wealth Automation</b> (Company Reg: 16091244). Bank feeds reconciled in real-time, client recurring retainers dispatched with zero manual entry, and quarterly MTD Box 1–9 calculations updated live with 20% Standard Rate VAT validation.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
-                <span className="text-[10px] font-mono uppercase text-neutral-400">Open Banking Auto-Match</span>
-                <h4 className="text-sm font-bold text-white">Confidence Scored Ingestion</h4>
-                <p className="text-xs text-neutral-400">
-                  Direct feed matching against invoices, standing orders, and supplier bills with 98% accuracy confidence tags.
-                </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="cerbo-label">
+                <span><span className="text-emerald-400 font-bold">◆</span> SEC 04 — Automation & Trading Agency</span>
               </div>
 
-              <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
-                <span className="text-[10px] font-mono uppercase text-neutral-400">HMRC Making Tax Digital</span>
-                <h4 className="text-sm font-bold text-white">Live Box 1–9 Computation</h4>
-                <p className="text-xs text-neutral-400">
-                  Instant calculation of Output Tax on client billings and allowable Input Tax on software architecture subscriptions.
-                </p>
+              <h2 className="cerbo-title text-white">
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    Repetitive work;
+                  </span>
+                </span>
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    <span className="text-emerald-400 italic">done</span> by the computer
+                  </span>
+                </span>
+              </h2>
+
+              <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
+                Purpose-built for <b>Mercian Wealth Automation</b> (Company Reg: 16091244). Bank feeds reconciled in real-time, client recurring retainers dispatched with zero manual entry, and quarterly MTD Box 1–9 calculations updated live with 20% Standard Rate VAT validation.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold">Open Banking Auto-Match</span>
+                  <h4 className="text-sm font-bold text-white">Confidence Scored Ingestion</h4>
+                  <p className="text-xs text-neutral-400">
+                    Direct feed matching against invoices, standing orders, and supplier bills with 98% accuracy confidence tags.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-black/75 border border-white/10 backdrop-blur-md space-y-2">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold">HMRC Making Tax Digital</span>
+                  <h4 className="text-sm font-bold text-white">Live Box 1–9 Computation</h4>
+                  <p className="text-xs text-neutral-400">
+                    Instant calculation of Output Tax on client billings and allowable Input Tax on software architecture subscriptions.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <Link href="/banking" className="cerbo-pill">
+                  <span>Explore Live Bank Feeds</span>
+                  <span className="cerbo-pill__dot !bg-emerald-400" />
+                </Link>
               </div>
             </div>
 
-            <div className="pt-2">
-              <Link href="/banking" className="cerbo-pill">
-                <span>Explore Live Bank Feeds</span>
-                <span className="cerbo-pill__dot" />
-              </Link>
-            </div>
+            {/* Right Stage: Dedicated space for the 3D Gears Hologram */}
+            <div className="hidden lg:block lg:col-span-5 pointer-events-none" />
           </div>
         </section>
 
         {/* SEC 05 — ARTIFICIAL INTELLIGENCE & MACHINE LEDGER (Stage: spark) */}
         <section
           id="ai"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 py-24 max-w-5xl"
+          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
         >
-          <div className="space-y-6 max-w-2xl">
-            <div className="cerbo-label">
-              <span>SEC 05 — AI & Machine General Ledger</span>
-            </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="cerbo-label">
+                <span><span className="text-emerald-400 font-bold">◆</span> SEC 05 — AI & Machine General Ledger</span>
+              </div>
 
-            <h2 className="cerbo-title text-white">
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  An accounting engine
+              <h2 className="cerbo-title text-white">
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    Accounting engine
+                  </span>
                 </span>
-              </span>
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  <em>that knows</em> your numbers
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    <span className="text-emerald-400 italic">that knows</span> your numbers
+                  </span>
                 </span>
-              </span>
-            </h2>
+              </h2>
 
-            <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/40 backdrop-blur-sm p-3 rounded-xl">
-              Every invoice and receipt is verified against balanced double-entry equations. The engine continuously watches the Director&apos;s Loan Account (DLA) to prevent illegal dividends and Section 455 CTA 2010 33.75% tax penalty traps.
-            </p>
+              <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
+                Every invoice and receipt is verified against balanced double-entry equations. The engine continuously watches the Director&apos;s Loan Account (DLA) to prevent illegal dividends and Section 455 CTA 2010 33.75% tax penalty traps.
+              </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              <div className="p-4 rounded-xl bg-black/75 border border-white/10 backdrop-blur-md">
-                <span className="text-[10px] font-mono uppercase text-neutral-400 block mb-1">Double Entry</span>
-                <span className="text-white font-mono font-bold text-sm block">DR = CR Balanced</span>
-                <span className="text-xs text-neutral-400 mt-1 block">Mathematical balance across 30+ nominal codes.</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                <div className="p-4 rounded-xl bg-black/75 border border-white/10 backdrop-blur-md">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold block mb-1">Double Entry</span>
+                  <span className="text-white font-mono font-bold text-sm block">DR = CR Balanced</span>
+                  <span className="text-xs text-neutral-400 mt-1 block">Mathematical balance across 30+ nominal codes.</span>
+                </div>
+
+                <div className="p-4 rounded-xl bg-black/75 border border-white/10 backdrop-blur-md">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold block mb-1">DLA Protection</span>
+                  <span className="text-white font-mono font-bold text-sm block">Section 455 Guard</span>
+                  <span className="text-xs text-neutral-400 mt-1 block">Guards against overdrawn director loan tax penalties.</span>
+                </div>
+
+                <div className="p-4 rounded-xl bg-black/75 border border-white/10 backdrop-blur-md">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold block mb-1">CT600 Estimation</span>
+                  <span className="text-white font-mono font-bold text-sm block">Marginal Relief Rate</span>
+                  <span className="text-xs text-neutral-400 mt-1 block">Calculated dynamically between 19% and 25%.</span>
+                </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-black/75 border border-white/10 backdrop-blur-md">
-                <span className="text-[10px] font-mono uppercase text-neutral-400 block mb-1">DLA Protection</span>
-                <span className="text-white font-mono font-bold text-sm block">Section 455 Guard</span>
-                <span className="text-xs text-neutral-400 mt-1 block">Guards against overdrawn director loan tax penalties.</span>
-              </div>
-
-              <div className="p-4 rounded-xl bg-black/75 border border-white/10 backdrop-blur-md">
-                <span className="text-[10px] font-mono uppercase text-neutral-400 block mb-1">CT600 Estimation</span>
-                <span className="text-white font-mono font-bold text-sm block">Marginal Relief Rate</span>
-                <span className="text-xs text-neutral-400 mt-1 block">Calculated dynamically between 19% and 25%.</span>
+              <div className="pt-2">
+                <Link href="/ledger" className="cerbo-pill">
+                  <span>Inspect Chart of Accounts</span>
+                  <span className="cerbo-pill__dot !bg-emerald-400" />
+                </Link>
               </div>
             </div>
 
-            <div className="pt-2">
-              <Link href="/ledger" className="cerbo-pill">
-                <span>Inspect Chart of Accounts</span>
-                <span className="cerbo-pill__dot" />
-              </Link>
-            </div>
+            {/* Right Stage: Dedicated space for the 3D Pyramid Hologram */}
+            <div className="hidden lg:block lg:col-span-5 pointer-events-none" />
           </div>
         </section>
 
         {/* SEC 06 — 3D PERSPECTIVE TILTED CARDS (Stage: ring) */}
         <section
           id="systems"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 py-24"
+          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 pt-32 pb-20 max-w-7xl mx-auto w-full"
         >
           <div className="max-w-5xl space-y-4 mb-10">
             <div className="cerbo-label">
-              <span>SEC 06 — Proven Production Architecture</span>
+              <span><span className="text-emerald-400 font-bold">◆</span> SEC 06 — Proven Production Architecture</span>
             </div>
             <h2 className="cerbo-title text-white">
               <span className="cerbo-line">
                 <span className="cerbo-line__in">
-                  <em>Tools</em> that
+                  Tools that
                 </span>
               </span>
               <span className="cerbo-line">
                 <span className="cerbo-line__in">
-                  really work
+                  <span className="text-emerald-400 italic">really work</span>
                 </span>
               </span>
             </h2>
-            <p className="text-neutral-300 max-w-xl text-base font-light bg-black/40 backdrop-blur-sm p-3 rounded-xl">
+            <p className="text-neutral-300 max-w-xl text-base font-light bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
               Enterprise software in daily use across property investments and automation agencies. Inspect the active consoles below.
             </p>
           </div>
@@ -564,20 +589,20 @@ export default function LandingPage() {
         {/* SEC 07 — METHOD (Stage: board) */}
         <section
           id="method"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 py-24 max-w-6xl"
+          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 pt-32 pb-20 max-w-7xl mx-auto w-full"
         >
           <div className="space-y-4 mb-10">
             <div className="cerbo-label">
-              <span>SEC 07 — Operating Methodology</span>
+              <span><span className="text-emerald-400 font-bold">◆</span> SEC 07 — Operating Methodology</span>
             </div>
             <h2 className="cerbo-title text-white">
               <span className="cerbo-line">
                 <span className="cerbo-line__in">
-                  <em>One move</em> at a time
+                  <span className="text-emerald-400 italic">One move</span> at a time
                 </span>
               </span>
             </h2>
-            <p className="text-neutral-300 max-w-xl text-base font-light bg-black/40 backdrop-blur-sm p-3 rounded-xl">
+            <p className="text-neutral-300 max-w-xl text-base font-light bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
               Four disciplined statutory steps from initial transaction ingest to HMRC CT600 & Companies House compliance.
             </p>
           </div>
@@ -628,42 +653,52 @@ export default function LandingPage() {
         {/* SEC 08 — CALL TO ACTION (Stage: knight) */}
         <section
           id="cta"
-          className="relative min-h-[85vh] flex flex-col justify-center items-center text-center px-6 sm:px-16 py-24 max-w-4xl mx-auto"
+          className="relative min-h-screen flex items-center px-6 sm:px-16 pt-32 pb-20 w-full"
         >
-          <div className="space-y-6">
-            <div className="cerbo-label justify-center">
-              <span className="bg-black/60 px-3 py-1 rounded-full border border-white/10 backdrop-blur-md">SEC 08 — Direct Client Gateway</span>
-            </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="cerbo-label">
+                <span><span className="text-emerald-400 font-bold">◆</span> SEC 08 — Direct Client Gateway</span>
+              </div>
 
-            <h2 className="cerbo-title text-white">
-              <span className="cerbo-line">
-                <span className="cerbo-line__in">
-                  <em>Enter the</em> operating system
+              <h2 className="cerbo-title text-white">
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    Enter the
+                  </span>
                 </span>
-              </span>
-            </h2>
+                <span className="cerbo-line">
+                  <span className="cerbo-line__in">
+                    <span className="text-emerald-400 italic">operating system</span>
+                  </span>
+                </span>
+              </h2>
 
-            <p className="text-neutral-300 max-w-lg mx-auto text-base font-light leading-relaxed bg-black/40 backdrop-blur-sm p-3 rounded-xl">
-              Login to access the active ledgers for Sukhpreet Kaur Legacy Wealth Limited and Mercian Wealth Automation.
-            </p>
+              <p className="text-neutral-300 max-w-xl text-base font-light leading-relaxed bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
+                Direct statutory gateway. Login to access the balanced live general ledgers for Sukhpreet Kaur Legacy Wealth Limited and Mercian Wealth Automation.
+              </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-4 pt-4 w-full sm:w-auto">
-              <Link
-                href="/login"
-                className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center"
-              >
-                <span className="!text-black font-semibold">Access Client Portal</span>
-                <span className="cerbo-pill__dot !bg-black" />
-              </Link>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-4 w-full sm:w-auto">
+                <Link
+                  href="/login"
+                  className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center hover:!bg-neutral-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
+                >
+                  <span className="!text-black font-semibold">Access Client Portal</span>
+                  <span className="cerbo-pill__dot !bg-emerald-500 shadow-[0_0_8px_#10b981]" />
+                </Link>
 
-              <Link
-                href="/dashboard"
-                className="cerbo-pill justify-center"
-              >
-                <span>Practice Dashboard</span>
-                <span className="cerbo-pill__dot" />
-              </Link>
+                <Link
+                  href="/dashboard"
+                  className="cerbo-pill justify-center border-white/20 hover:border-emerald-400 hover:text-emerald-300 transition-all"
+                >
+                  <span>Practice Dashboard</span>
+                  <span className="cerbo-pill__dot !bg-emerald-400 shadow-[0_0_8px_#10b981]" />
+                </Link>
+              </div>
             </div>
+
+            {/* Right Stage: Dedicated space for the 3D Cube Hologram */}
+            <div className="hidden lg:block lg:col-span-5 pointer-events-none" />
           </div>
         </section>
       </main>

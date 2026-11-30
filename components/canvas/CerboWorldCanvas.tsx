@@ -406,20 +406,46 @@ export default function CerboWorldCanvas() {
     );
     camera.position.set(0, isMobile ? 1.4 : 1.9, isMobile ? 15.0 : 12.5);
 
-    // Camera preset targets (tailored for portrait mobile framing above text)
+    // Camera preset targets (Framed on the right for desktop 2-column layout, centered on mobile)
     const cameraPresets = {
-      hero: { pos: new THREE.Vector3(0, isMobile ? 1.4 : 1.9, isMobile ? 15.5 : 12.5), tgt: new THREE.Vector3(0, isMobile ? 3.0 : 2.5, -6) },
-      approach: { pos: new THREE.Vector3(isMobile ? 0 : -3.4, 1.05, isMobile ? 11.5 : 9.6), tgt: new THREE.Vector3(isMobile ? 0 : 1.4, isMobile ? 3.2 : 2.8, -6) },
-      spv: { pos: new THREE.Vector3(isMobile ? 0 : 2.8, 2.4, isMobile ? 11.0 : 8.8), tgt: new THREE.Vector3(isMobile ? 0 : 0.8, isMobile ? 2.6 : 2.0, -8) },
-      automation: { pos: new THREE.Vector3(isMobile ? 0 : -2.0, 1.0, isMobile ? 9.2 : 7.2), tgt: new THREE.Vector3(isMobile ? 0 : 0.6, isMobile ? 3.2 : 2.8, -7) },
-      ai: { pos: new THREE.Vector3(isMobile ? 0 : 2.0, 2.0, isMobile ? 12.0 : 10.0), tgt: new THREE.Vector3(isMobile ? 0 : -0.2, isMobile ? 4.0 : 3.8, -6) },
-      gallery: { pos: new THREE.Vector3(0, 1.35, isMobile ? 13.5 : 11.5), tgt: new THREE.Vector3(0, isMobile ? 3.2 : 2.7, -7) },
-      method: { pos: new THREE.Vector3(0, isMobile ? 4.8 : 5.4, isMobile ? 13.8 : 11.8), tgt: new THREE.Vector3(0, isMobile ? 1.4 : 0.9, -6) },
-      cta: { pos: new THREE.Vector3(0, 1.6, isMobile ? 15.0 : 13.6), tgt: new THREE.Vector3(0, isMobile ? 3.2 : 2.8, -6) },
+      hero: {
+        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.4 : 1.9, isMobile ? 15.0 : 12.0),
+        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.8 : 2.2, -6),
+      },
+      approach: {
+        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.2 : 1.8, isMobile ? 12.0 : 10.5),
+        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.9 : 2.3, -6),
+      },
+      spv: {
+        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.2 : 1.9, isMobile ? 11.5 : 10.0),
+        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.8 : 2.3, -6),
+      },
+      automation: {
+        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.2 : 1.9, isMobile ? 11.0 : 9.8),
+        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 2.9 : 2.2, -6),
+      },
+      ai: {
+        pos: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 1.3 : 1.9, isMobile ? 12.0 : 10.2),
+        tgt: new THREE.Vector3(isMobile ? 0 : -3.8, isMobile ? 3.0 : 2.4, -6),
+      },
+      gallery: {
+        pos: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 1.3 : 1.5, isMobile ? 13.0 : 11.2),
+        tgt: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 3.0 : 2.0, -6),
+      },
+      method: {
+        pos: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 1.4 : 1.5, isMobile ? 12.5 : 11.0),
+        tgt: new THREE.Vector3(isMobile ? 0 : 0, isMobile ? 2.8 : 2.0, -6),
+      },
+      cta: {
+        pos: new THREE.Vector3(isMobile ? 0 : -3.6, isMobile ? 1.4 : 1.9, isMobile ? 13.5 : 11.5),
+        tgt: new THREE.Vector3(isMobile ? 0 : -3.6, isMobile ? 2.8 : 2.3, -6),
+      },
     };
 
-    const currentCamPos = camera.position.clone();
-    const currentCamTgt = new THREE.Vector3(0, 2.5, -6);
+    const currentCamPos = cameraPresets.hero.pos.clone();
+    const currentCamTgt = cameraPresets.hero.tgt.clone();
+    camera.position.copy(currentCamPos);
+    camera.lookAt(currentCamTgt);
 
     // 1. Sky Dome
     const skyGeo = new THREE.SphereGeometry(350, 48, 24);
