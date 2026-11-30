@@ -13,6 +13,7 @@ import {
   UKTaxType,
   DLAEntry,
   PropertyAsset,
+  IngestionStatementRow,
 } from "./types/accounting";
 import {
   LEGACY_WEALTH_ACCOUNTS,
@@ -27,58 +28,72 @@ export { ENTITY_PROFILES };
 const INITIAL_PROPERTIES: PropertyAsset[] = [];
 
 const INITIAL_BANK_ACCOUNTS: BankAccount[] = [
+  // 1. Property SPV (legacy_wealth) -> Primary Bank: Tide Banking
   {
-    id: "bank_lw_1",
+    id: "bank_lw_tide",
     entityId: "legacy_wealth",
-    name: "Barclays Business Current Account",
-    bankName: "Barclays Bank UK Plc",
-    accountNumber: "83920194",
-    sortCode: "20-45-78",
+    name: "Tide Business Operating Current Account",
+    bankName: "Tide Banking / ClearBank UK",
+    accountNumber: "10293847",
+    sortCode: "04-06-05",
     type: "current",
     balance: 0.0,
     currency: "GBP",
   },
   {
-    id: "bank_lw_2",
+    id: "bank_lw_reserve",
     entityId: "legacy_wealth",
     name: "Property Maintenance & Sinking Reserve",
-    bankName: "Barclays Bank UK Plc",
-    accountNumber: "91028471",
-    sortCode: "20-45-78",
+    bankName: "Tide Banking / ClearBank UK",
+    accountNumber: "10293855",
+    sortCode: "04-06-05",
     type: "reserve",
     balance: 0.0,
     currency: "GBP",
   },
   {
-    id: "bank_mwa_1",
+    id: "bank_lw_deposit",
+    entityId: "legacy_wealth",
+    name: "Tenancy Deposit Scheme Escrow Clearing",
+    bankName: "Tide Banking / ClearBank UK",
+    accountNumber: "10293863",
+    sortCode: "04-06-05",
+    type: "clearing",
+    balance: 0.0,
+    currency: "GBP",
+  },
+
+  // 2. AI Automation Agency (mercian_automation) -> Primary Bank: Starling Bank
+  {
+    id: "bank_mwa_starling",
     entityId: "mercian_automation",
-    name: "Barclays Trading Current Account",
-    bankName: "Barclays Bank UK Plc",
-    accountNumber: "47382910",
-    sortCode: "20-45-80",
+    name: "Starling Business Operating Account",
+    bankName: "Starling Bank UK",
+    accountNumber: "93820194",
+    sortCode: "60-83-71",
     type: "current",
     balance: 0.0,
     currency: "GBP",
   },
   {
-    id: "bank_mwa_2",
+    id: "bank_mwa_tax",
+    entityId: "mercian_automation",
+    name: "Corporation Tax & VAT Treasury Reserve",
+    bankName: "Starling Bank UK",
+    accountNumber: "93820208",
+    sortCode: "60-83-71",
+    type: "reserve",
+    balance: 0.0,
+    currency: "GBP",
+  },
+  {
+    id: "bank_mwa_stripe",
     entityId: "mercian_automation",
     name: "Stripe Settlement Clearing",
     bankName: "Stripe Payments Europe",
     accountNumber: "STRIPE-GBP-01",
     sortCode: "00-00-00",
     type: "clearing",
-    balance: 0.0,
-    currency: "GBP",
-  },
-  {
-    id: "bank_mwa_3",
-    entityId: "mercian_automation",
-    name: "Corporation Tax & VAT Treasury Reserve",
-    bankName: "Barclays Bank UK Plc",
-    accountNumber: "55829104",
-    sortCode: "20-45-80",
-    type: "reserve",
     balance: 0.0,
     currency: "GBP",
   },
@@ -115,6 +130,13 @@ interface AccountingContextType {
   invoices: SalesInvoice[];
   bills: SupplierBill[];
   bankAccounts: BankAccount[];
+  addBankAccount: (account: Omit<BankAccount, "id">) => void;
+  updateBankAccount: (id: string, updates: Partial<BankAccount>) => void;
+  commitIngestionBatch: (rows: IngestionStatementRow[]) => {
+    committedCount: number;
+    totalInflow: number;
+    totalOutflow: number;
+  };
   bankFeed: BankFeedTransaction[];
   dlaEntries: DLAEntry[];
   properties: PropertyAsset[];
@@ -157,7 +179,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   const [isAuthLoaded, setIsAuthLoaded] = useState(false);
   const [invoices, setInvoices] = useState<SalesInvoice[]>(INITIAL_INVOICES);
   const [bills, setBills] = useState<SupplierBill[]>(INITIAL_BILLS);
-  const [bankAccounts] = useState<BankAccount[]>(INITIAL_BANK_ACCOUNTS);
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>(INITIAL_BANK_ACCOUNTS);
   const [bankFeed, setBankFeed] = useState<BankFeedTransaction[]>(INITIAL_BANK_FEED);
   const [dlaEntries, setDlaEntries] = useState<DLAEntry[]>(INITIAL_DLA_ENTRIES);
   const [properties, setProperties] = useState<PropertyAsset[]>(INITIAL_PROPERTIES);
@@ -225,6 +247,9 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         const savedBills = localStorage.getItem("mwa_bills_v1");
         if (savedBills) setBills(JSON.parse(savedBills));
 
+        const savedBanks = localStorage.getItem("mwa_bankaccounts_v2");
+        if (savedBanks) setBankAccounts(JSON.parse(savedBanks));
+
         const savedFeed = localStorage.getItem("mwa_bankfeed_v1");
         if (savedFeed) setBankFeed(JSON.parse(savedFeed));
 
@@ -289,6 +314,13 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       localStorage.setItem("mwa_journals_v1", JSON.stringify(journals));
     } catch {}
   }, [journals, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_bankaccounts_v2", JSON.stringify(bankAccounts));
+    } catch {}
+  }, [bankAccounts, isDataLoaded]);
 
   useEffect(() => {
     if (!isDataLoaded || typeof window === "undefined") return;
@@ -494,6 +526,126 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     showToast(`Ledger reset to blank zero-slate for ${ENTITY_PROFILES[entityId].name}. Ready for real data.`);
   };
 
+  const addBankAccount = (accData: Omit<BankAccount, "id">) => {
+    const id = `bank_${Date.now()}`;
+    const newAcc: BankAccount = { ...accData, id };
+    setBankAccounts((prev) => [...prev, newAcc]);
+    showToast(`Bank account '${newAcc.name}' added to entity treasury.`);
+  };
+
+  const updateBankAccount = (id: string, updates: Partial<BankAccount>) => {
+    setBankAccounts((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, ...updates } : b))
+    );
+    showToast(`Bank account details updated.`);
+  };
+
+  const commitIngestionBatch = (rows: IngestionStatementRow[]) => {
+    const approvedRows = rows.filter((r) => r.status === "approved" || r.status === "pending");
+    if (approvedRows.length === 0) {
+      showToast("No transactions selected for ingestion.", "error");
+      return { committedCount: 0, totalInflow: 0, totalOutflow: 0 };
+    }
+
+    let totalInflow = 0;
+    let totalOutflow = 0;
+    const newFeedTxs: BankFeedTransaction[] = [];
+    const entityBanks = bankAccounts.filter((b) => b.entityId === activeEntityId);
+    const targetBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id || "bank_default";
+
+    // Track adjustments to nominal accounts
+    const adjustmentsDelta: Record<string, number> = {};
+
+    approvedRows.forEach((row, idx) => {
+      const isCredit = row.type === "credit";
+      const absAmt = Math.abs(row.amount);
+
+      if (isCredit) {
+        totalInflow += absAmt;
+      } else {
+        totalOutflow += absAmt;
+      }
+
+      newFeedTxs.push({
+        id: `feed_${Date.now()}_${idx}`,
+        bankAccountId: targetBankId,
+        entityId: activeEntityId,
+        date: row.date,
+        description: row.description,
+        amount: isCredit ? absAmt : -absAmt,
+        type: row.type,
+        status: "reconciled",
+        matchedNominalCode: row.accountCode,
+        suggestedAccountCode: row.accountCode,
+        confidenceScore: row.confidence,
+      });
+
+      const targetCode = row.accountCode || (isCredit ? "4000" : "7010");
+      const targetAcct = getAccountByCode(targetCode, activeEntityId);
+      const isTargetCreditNormal = targetAcct ? isCreditNormal(targetAcct.classification) : false;
+
+      if (isCredit) {
+        adjustmentsDelta["1200"] = (adjustmentsDelta["1200"] || 0) + absAmt;
+        const netDelta = isTargetCreditNormal ? absAmt : -absAmt;
+        adjustmentsDelta[targetCode] = (adjustmentsDelta[targetCode] || 0) + netDelta;
+      } else {
+        adjustmentsDelta["1200"] = (adjustmentsDelta["1200"] || 0) - absAmt;
+        const netDelta = isTargetCreditNormal ? -absAmt : absAmt;
+        adjustmentsDelta[targetCode] = (adjustmentsDelta[targetCode] || 0) + netDelta;
+      }
+    });
+
+    const netCashChange = totalInflow - totalOutflow;
+    setBankAccounts((prev) =>
+      prev.map((b) =>
+        b.id === targetBankId ? { ...b, balance: b.balance + netCashChange } : b
+      )
+    );
+
+    setBankFeed((prev) => [...newFeedTxs, ...prev]);
+
+    setAccountAdjustments((prev) => {
+      const next = { ...prev };
+      Object.entries(adjustmentsDelta).forEach(([code, delta]) => {
+        next[code] = (next[code] || 0) + delta;
+      });
+      return next;
+    });
+
+    const jnlId = `jnl_batch_${Date.now()}`;
+    const batchJournal: JournalEntry = {
+      id: jnlId,
+      entityId: activeEntityId,
+      docNumber: `BATCH-${new Date().toISOString().split("T")[0].replace(/-/g, "")}-${String(journals.length + 1).padStart(2, "0")}`,
+      date: new Date().toISOString().split("T")[0],
+      narration: `Automated Ingestion Batch: ${approvedRows.length} transactions processed from statement`,
+      status: "posted",
+      totalDebit: totalInflow + totalOutflow,
+      totalCredit: totalInflow + totalOutflow,
+      createdAt: new Date().toISOString(),
+      lines: approvedRows.map((r, i) => ({
+        id: `jl_b_${Date.now()}_${i}`,
+        accountCode: r.accountCode,
+        description: r.description,
+        debit: r.type === "debit" ? Math.abs(r.amount) : 0,
+        credit: r.type === "credit" ? Math.abs(r.amount) : 0,
+        taxType: r.taxType,
+      })),
+    };
+    setJournals((prev) => [batchJournal, ...prev]);
+
+    showToast(
+      `Ingested ${approvedRows.length} transactions. Net cash change: £${netCashChange.toLocaleString(undefined, { minimumFractionDigits: 2 })} posted to General Ledger.`,
+      "success"
+    );
+
+    return {
+      committedCount: approvedRows.length,
+      totalInflow,
+      totalOutflow,
+    };
+  };
+
   const toggleMobileMenu = () => setIsMobileMenuOpen((prev) => !prev);
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
@@ -512,6 +664,9 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         invoices,
         bills,
         bankAccounts,
+        addBankAccount,
+        updateBankAccount,
+        commitIngestionBatch,
         bankFeed,
         dlaEntries,
         properties,

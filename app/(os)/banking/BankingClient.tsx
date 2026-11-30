@@ -3,6 +3,9 @@
 import React, { useState, useEffect } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
+import { UK_BANKS } from "@/lib/accounting/ingestionAgent";
+import { UKBankCode } from "@/lib/types/accounting";
+import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
 import {
   Landmark,
   CheckCircle2,
@@ -14,12 +17,16 @@ import {
   Search,
   Plus,
   X,
+  CreditCard,
+  Building2,
+  Cpu,
 } from "lucide-react";
 
 export default function BankingPage() {
   const {
     activeEntity,
     bankAccounts,
+    addBankAccount,
     bankFeed,
     reconcileFeedTransaction,
     createBankTransaction,
@@ -29,6 +36,17 @@ export default function BankingPage() {
   const [activeTab, setActiveTab] = useState<"all" | "unreconciled" | "reconciled">("unreconciled");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAddBankModalOpen, setIsAddBankModalOpen] = useState(false);
+
+  // New Bank Form State
+  const [newBankCode, setNewBankCode] = useState<UKBankCode>(
+    activeEntity.entityType === "spv_property" ? "tide" : "starling"
+  );
+  const [newAccName, setNewAccName] = useState("");
+  const [newSortCode, setNewSortCode] = useState("04-06-05");
+  const [newAccNum, setNewAccNum] = useState("");
+  const [newAccType, setNewAccType] = useState<"current" | "reserve" | "clearing">("current");
+  const [newBalance, setNewBalance] = useState<number>(0);
 
   // New Transaction Form State
   const [description, setDescription] = useState("");
@@ -46,13 +64,32 @@ export default function BankingPage() {
   }, [entityBankAccounts, selectedBankId]);
 
   useEffect(() => {
-    if (isModalOpen) {
+    if (isModalOpen || isAddBankModalOpen) {
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = "";
       };
     }
-  }, [isModalOpen]);
+  }, [isModalOpen, isAddBankModalOpen]);
+
+  const handleAddBank = (e: React.FormEvent) => {
+    e.preventDefault();
+    const bankOpt = UK_BANKS.find((b) => b.code === newBankCode);
+    addBankAccount({
+      entityId: activeEntity.id,
+      name: newAccName || `${bankOpt?.name || "UK"} Business Account`,
+      bankName: bankOpt?.name || "UK Bank Plc",
+      sortCode: newSortCode || bankOpt?.defaultSortCode || "00-00-00",
+      accountNumber: newAccNum || "10000000",
+      type: newAccType,
+      balance: Number(newBalance) || 0,
+      currency: "GBP",
+    });
+    setIsAddBankModalOpen(false);
+    setNewAccName("");
+    setNewAccNum("");
+    setNewBalance(0);
+  };
 
   const handleCreateTx = (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,13 +154,22 @@ export default function BankingPage() {
               {formatGBP(totalCash)}
             </span>
           </div>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Record Transaction</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsAddBankModalOpen(true)}
+              className="flex items-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-xs border border-white/15 transition-all shadow-sm"
+            >
+              <Landmark className="w-4 h-4 text-emerald-400" />
+              <span>Add UK Bank</span>
+            </button>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Record Transaction</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -160,6 +206,9 @@ export default function BankingPage() {
           </div>
         ))}
       </div>
+
+      {/* Autonomous Spreadsheet Statement Ingestion */}
+      <SpreadsheetLedger />
 
       {/* Feed Filters & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -518,6 +567,146 @@ export default function BankingPage() {
                   className="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm"
                 >
                   Save to Feed
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Add Bank Account Modal */}
+      {isAddBankModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="relative w-full max-w-md bg-[#0c0c0c] border border-white/15 rounded-2xl p-6 shadow-2xl space-y-4 hud-panel">
+            <span className="hud-bracket hud-bracket-tl" />
+            <span className="hud-bracket hud-bracket-tr" />
+            <span className="hud-bracket hud-bracket-bl" />
+            <span className="hud-bracket hud-bracket-br" />
+
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center space-x-2">
+                <Landmark className="w-5 h-5 text-emerald-400" />
+                <h3 className="font-cinzel font-bold text-base text-white">Add UK Bank Account</h3>
+              </div>
+              <button
+                onClick={() => setIsAddBankModalOpen(false)}
+                className="p-1 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddBank} className="space-y-3.5">
+              <div>
+                <label className="text-xs font-mono text-neutral-300 block mb-1">
+                  Select UK Clearing Bank
+                </label>
+                <select
+                  value={newBankCode}
+                  onChange={(e) => {
+                    const code = e.target.value as UKBankCode;
+                    setNewBankCode(code);
+                    const opt = UK_BANKS.find((b) => b.code === code);
+                    if (opt) {
+                      setNewSortCode(opt.defaultSortCode);
+                      if (!newAccName) setNewAccName(`${opt.name} Business Account`);
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-emerald-400"
+                >
+                  {UK_BANKS.map((b) => (
+                    <option key={b.code} value={b.code}>
+                      {b.name} ({b.clearingHouse})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-mono text-neutral-300 block mb-1">
+                  Account Name / Ledger Label
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Tide Operating Account or Starling Reserve"
+                  value={newAccName}
+                  onChange={(e) => setNewAccName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs placeholder-neutral-500 focus:outline-none focus:border-emerald-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-mono text-neutral-300 block mb-1">
+                    Sort Code
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="XX-XX-XX"
+                    value={newSortCode}
+                    onChange={(e) => setNewSortCode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs font-mono placeholder-neutral-500 focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-mono text-neutral-300 block mb-1">
+                    Account Number
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="8 digits"
+                    value={newAccNum}
+                    onChange={(e) => setNewAccNum(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs font-mono placeholder-neutral-500 focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-mono text-neutral-300 block mb-1">
+                    Account Purpose
+                  </label>
+                  <select
+                    value={newAccType}
+                    onChange={(e) => setNewAccType(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs font-mono focus:outline-none"
+                  >
+                    <option value="current">Current / Operating</option>
+                    <option value="reserve">Tax / Sinking Reserve</option>
+                    <option value="clearing">Deposit / Escrow Clearing</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-mono text-neutral-300 block mb-1">
+                    Initial Balance (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={newBalance || ""}
+                    onChange={(e) => setNewBalance(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs font-mono focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddBankModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-all shadow-sm"
+                >
+                  Add Bank Account
                 </button>
               </div>
             </form>

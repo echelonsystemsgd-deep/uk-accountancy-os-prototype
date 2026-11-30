@@ -54,18 +54,29 @@ export function computeProfitAndLoss(accounts: NominalAccount[]): {
   grossProfit: number;
   operatingExpenses: number;
   netProfitBeforeTax: number;
+  breakdown: Array<{ code: string; name: string; amount: number }>;
 } {
   let turnover = 0;
   let costOfSales = 0;
   let operatingExpenses = 0;
+  const breakdown: Array<{ code: string; name: string; amount: number }> = [];
 
   for (const acct of accounts) {
     if (acct.classification === 'Revenue') {
       turnover += acct.balance;
+      if (acct.balance !== 0) {
+        breakdown.push({ code: acct.code, name: acct.name, amount: acct.balance });
+      }
     } else if (acct.classification === 'CostOfSales') {
       costOfSales += acct.balance;
+      if (acct.balance !== 0) {
+        breakdown.push({ code: acct.code, name: acct.name, amount: acct.balance });
+      }
     } else if (acct.classification === 'OperatingExpense') {
       operatingExpenses += acct.balance;
+      if (acct.balance !== 0) {
+        breakdown.push({ code: acct.code, name: acct.name, amount: acct.balance });
+      }
     }
   }
 
@@ -78,6 +89,7 @@ export function computeProfitAndLoss(accounts: NominalAccount[]): {
     grossProfit,
     operatingExpenses,
     netProfitBeforeTax,
+    breakdown,
   };
 }
 
@@ -91,6 +103,8 @@ export function computeBalanceSheet(accounts: NominalAccount[], currentYearProfi
   currentLiabilities: number;
   longTermLiabilities: number;
   totalLiabilities: number;
+  netCurrentAssets: number;
+  totalAssetsLessCurrentLiabilities: number;
   netAssets: number;
   totalEquity: number;
   isBalanced: boolean;
@@ -111,6 +125,8 @@ export function computeBalanceSheet(accounts: NominalAccount[], currentYearProfi
 
   const totalAssets = fixedAssets + currentAssets;
   const totalLiabilities = currentLiabilities + longTermLiabilities;
+  const netCurrentAssets = currentAssets - currentLiabilities;
+  const totalAssetsLessCurrentLiabilities = fixedAssets + netCurrentAssets;
   const netAssets = totalAssets - totalLiabilities;
   const totalEquity = shareCapitalAndReserves + currentYearProfit;
 
@@ -124,6 +140,8 @@ export function computeBalanceSheet(accounts: NominalAccount[], currentYearProfi
     currentLiabilities,
     longTermLiabilities,
     totalLiabilities,
+    netCurrentAssets,
+    totalAssetsLessCurrentLiabilities,
     netAssets,
     totalEquity,
     isBalanced: diff < 1.0, // within £1 rounding variance

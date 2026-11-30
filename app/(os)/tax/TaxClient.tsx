@@ -21,16 +21,21 @@ import {
 } from "lucide-react";
 
 export default function TaxPage() {
-  const { activeEntity, accounts, invoices, bills } = useAccounting();
+  const { activeEntity, accounts, invoices, bills, properties } = useAccounting();
   const isSpv = activeEntity.entityType === "spv_property";
 
   const pnl = computeProfitAndLoss(accounts);
+  const s24MortgageInterest = isSpv
+    ? (accounts.find((a) => a.code === "8000")?.balance ||
+       properties.reduce((s, p) => s + (p.monthlyMortgageInterest || 0) * 12, 0))
+    : 0;
+
   const ct600 = computeCT600Tax(
     activeEntity.id,
     pnl.turnover,
     pnl.costOfSales,
     pnl.operatingExpenses,
-    isSpv ? 23400 : 0
+    s24MortgageInterest
   );
   const vatReturn = computeVatReturn(invoices, bills, activeEntity.id);
 

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { AccountClassification } from "@/lib/types/accounting";
+import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
 import {
   BookOpen,
   Search,
@@ -14,12 +15,13 @@ import {
   ArrowRight,
   CheckCircle2,
   AlertCircle,
+  Sparkles,
 } from "lucide-react";
 
 export default function LedgerPage() {
   const { activeEntity, accounts, journals, postManualJournal } = useAccounting();
 
-  const [activeTab, setActiveTab] = useState<"accounts" | "journals">("accounts");
+  const [activeTab, setActiveTab] = useState<"accounts" | "journals" | "spreadsheet">("accounts");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [isJournalModalOpen, setIsJournalModalOpen] = useState(false);
@@ -216,6 +218,18 @@ export default function LedgerPage() {
         >
           <FileSpreadsheet className="w-3.5 h-3.5" />
           <span>Posted Journals ({entityJournals.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("spreadsheet")}
+          className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-mono font-medium transition-colors ${
+            activeTab === "spreadsheet"
+              ? "bg-emerald-400 text-black font-semibold"
+              : "bg-[#0c0c0c] border border-white/10 text-neutral-400 hover:text-white"
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Statement Ingestion Spreadsheet</span>
         </button>
       </div>
 
@@ -435,6 +449,10 @@ export default function LedgerPage() {
             )}
           </div>
         </div>
+      )}
+
+      {activeTab === "spreadsheet" && (
+        <SpreadsheetLedger />
       )}
 
       {/* Manual Journal Modal */}

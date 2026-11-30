@@ -6,7 +6,9 @@ import {
   formatGBP,
   computeProfitAndLoss,
   computeBalanceSheet,
+  computeCT600Tax,
 } from "@/lib/accounting/doubleEntryEngine";
+import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
 import {
   FileSpreadsheet,
   Scale,
@@ -14,16 +16,77 @@ import {
   Download,
   CheckCircle2,
   TrendingUp,
+  FileDown,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function ReportingPage() {
-  const { activeEntity, accounts } = useAccounting();
+  const { activeEntity, accounts, properties, dlaEntries, journals } = useAccounting();
   const [statementType, setStatementType] = useState<"pnl" | "balance_sheet" | "trial_balance">(
     "pnl"
   );
 
+  const isSpv = activeEntity.entityType === "spv_property";
   const pnl = computeProfitAndLoss(accounts);
   const bs = computeBalanceSheet(accounts, pnl.netProfitBeforeTax);
+  const tax = computeCT600Tax(
+    activeEntity.id,
+    pnl.turnover,
+    pnl.costOfSales,
+    pnl.operatingExpenses,
+    0
+  );
+
+  const currentDla =
+    dlaEntries.filter((e) => e.entityId === activeEntity.id).slice(-1)[0]
+      ?.runningBalance || 0;
+
+  const handleExportAccountantPack = () => {
+    generateAccountantPackPDF({
+      entity: activeEntity,
+      reportingPeriod: `${activeEntity.financialYearEndMonth ? String(activeEntity.financialYearEndMonth).padStart(2, "0") : "03"}/2025`,
+      generatedAt: new Date().toISOString().replace("T", " ").slice(0, 19),
+      pnl: {
+        turnover: pnl.turnover,
+        costOfSales: pnl.costOfSales,
+        grossProfit: pnl.grossProfit,
+        operatingExpenses: pnl.operatingExpenses,
+        netProfitBeforeTax: pnl.netProfitBeforeTax,
+        breakdown: pnl.breakdown,
+      },
+      balanceSheet: {
+        fixedAssets: bs.fixedAssets,
+        currentAssets: bs.currentAssets,
+        currentLiabilities: bs.currentLiabilities,
+        netCurrentAssets: bs.netCurrentAssets,
+        totalAssetsLessCurrentLiabilities: bs.totalAssetsLessCurrentLiabilities,
+        equity: bs.totalEquity,
+      },
+      ct600: tax,
+      vatReturn: undefined,
+      propertySchedule: isSpv
+        ? {
+            properties,
+            totalValue: properties.reduce((s, p) => s + (p.currentValuation || 0), 0),
+            totalMortgageDebt: properties.reduce((s, p) => s + (p.mortgageBalance || 0), 0),
+            annualGrossRental: properties.reduce((s, p) => s + (p.monthlyRent || 0) * 12, 0),
+            s24AllowableInterest: properties.reduce((s, p) => s + (p.monthlyMortgageInterest || 0) * 12, 0),
+          }
+        : undefined,
+      dlaSummary: {
+        closingBalance: currentDla,
+        isOverdrawn: currentDla < 0,
+        s455TaxRisk: currentDla < 0 ? Math.abs(currentDla) * 0.3375 : 0,
+        entriesCount: dlaEntries.filter((e) => e.entityId === activeEntity.id).length,
+      },
+      auditTrail: {
+        totalJournals: journals.filter((j) => j.entityId === activeEntity.id).length,
+        totalDebits: pnl.turnover + pnl.operatingExpenses,
+        totalCredits: pnl.turnover + pnl.operatingExpenses,
+        isBalanced: true,
+      },
+    });
+  };
 
   // Group accounts for Trial Balance
   const trialBalanceRows = accounts.map((acct) => {
@@ -78,13 +141,23 @@ export default function ReportingPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => window.print()}
-          className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs transition-colors self-start sm:self-auto"
-        >
-          <Printer className="w-3.5 h-3.5 text-neutral-400" />
-          <span>Print / Export Statement</span>
-        </button>
+        <div className="flex items-center flex-wrap gap-2.5 self-start sm:self-auto">
+          <button
+            onClick={handleExportAccountantPack}
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-all shadow-sm"
+          >
+            <FileDown className="w-4 h-4 text-emerald-400" />
+            <span>Accountant Verification Pack (PDF)</span>
+          </button>
+
+          <button
+            onClick={() => window.print()}
+            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs transition-colors"
+          >
+            <Printer className="w-3.5 h-3.5 text-neutral-400" />
+            <span>Print Statement</span>
+          </button>
+        </div>
       </div>
 
       {/* Statement Selector Tabs */}

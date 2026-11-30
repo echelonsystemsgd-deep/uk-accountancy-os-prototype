@@ -231,3 +231,87 @@ export interface VatReturnBoxReport {
   dueDate: string;
   status: 'draft' | 'ready_to_file' | 'filed';
 }
+
+export type UKBankCode =
+  | 'tide'
+  | 'starling'
+  | 'barclays'
+  | 'monzo'
+  | 'revolut'
+  | 'hsbc'
+  | 'natwest'
+  | 'lloyds'
+  | 'santander'
+  | 'metro'
+  | 'other';
+
+export interface UKBankOption {
+  code: UKBankCode;
+  name: string;
+  clearingHouse: string;
+  defaultSortCode: string;
+  logoColor: string;
+}
+
+export interface IngestionStatementRow {
+  id: string;
+  date: string;
+  description: string;
+  counterparty: string;
+  amount: number; // positive = credit (inflow), negative = debit (outflow)
+  type: 'credit' | 'debit';
+  accountCode: string;
+  accountName: string;
+  taxType: UKTaxType;
+  confidence: number;
+  reasoning: string;
+  status: 'pending' | 'approved' | 'rejected';
+  propertyId?: string;
+  sourceFile?: string;
+  rawReference?: string;
+}
+
+export interface AccountantVerificationPackData {
+  entity: AccountingEntity;
+  reportingPeriod: string;
+  generatedAt: string;
+  accountantName?: string;
+  accountantFirm?: string;
+  pnl: {
+    turnover: number;
+    costOfSales: number;
+    grossProfit: number;
+    operatingExpenses: number;
+    netProfitBeforeTax: number;
+    breakdown: Array<{ code: string; name: string; amount: number }>;
+  };
+  balanceSheet: {
+    fixedAssets: number;
+    currentAssets: number;
+    currentLiabilities: number;
+    netCurrentAssets: number;
+    totalAssetsLessCurrentLiabilities: number;
+    equity: number;
+  };
+  ct600: CT600Computation;
+  vatReturn?: VatReturnBoxReport;
+  propertySchedule?: {
+    properties: PropertyAsset[];
+    totalValue: number;
+    totalMortgageDebt: number;
+    annualGrossRental: number;
+    s24AllowableInterest: number;
+  };
+  dlaSummary: {
+    closingBalance: number;
+    isOverdrawn: boolean;
+    s455TaxRisk: number;
+    entriesCount: number;
+  };
+  auditTrail: {
+    totalJournals: number;
+    totalDebits: number;
+    totalCredits: number;
+    isBalanced: boolean;
+  };
+}
