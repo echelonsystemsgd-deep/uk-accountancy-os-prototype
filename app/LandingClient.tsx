@@ -114,14 +114,14 @@ export default function LandingPage() {
         {/* SEC 01 — HERO */}
         <section
           id="hero"
-          className="relative min-h-screen flex flex-col justify-center px-6 sm:px-16 pt-28 pb-16 max-w-6xl"
+          className="relative min-h-[100svh] min-h-[560px] flex flex-col justify-end px-6 sm:px-16 pt-28 pb-16 max-w-6xl"
         >
           <div className="space-y-6">
             <div className="cerbo-label">
               <span>SEC 01 — Property SPV · Trading Agency · Double-Entry OS</span>
             </div>
 
-            <h1 className="cerbo-title max-w-4xl text-white">
+            <h1 className="cerbo-title max-w-[15ch] text-white">
               <span className="cerbo-line">
                 <span className="cerbo-line__in">
                   <em>Accounting</em> people trust,
@@ -139,11 +139,11 @@ export default function LandingPage() {
               </span>
             </h1>
 
-            <p className="text-neutral-300 max-w-xl text-base sm:text-lg font-light leading-relaxed font-sans bg-black/40 backdrop-blur-sm p-2 rounded-xl">
+            <p className="text-neutral-300 max-w-xl text-sm sm:text-base font-light leading-relaxed font-sans bg-black/40 backdrop-blur-sm p-3 rounded-lg border border-white/5">
               Statutory UK accountancy software engineered to exceed QuickBooks and Xero. Built specifically for high-growth Special Purpose Property Vehicles and trading automation agencies with real-time FRS 102/105 balanced double-entry compliance.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-4 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 w-full sm:w-auto">
               <Link
                 href="/login"
                 className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center"

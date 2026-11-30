@@ -3,7 +3,6 @@
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GPUComputationRenderer } from "three/examples/jsm/misc/GPUComputationRenderer.js";
-import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { buildShapeAtlas, SHAPE_NAMES, ShapeName } from "./cerboShapes";
 
 // GLSL 3D Simplex Noise
@@ -274,18 +273,7 @@ void main() {
 }
 `;
 
-// Fog helper
-const FOG_GLSL = `
-uniform vec3 uFogColor;
-uniform float uFogNear;
-uniform float uFogFar;
-vec3 applyFog(vec3 col, float dist) {
-  float f = smoothstep(uFogNear, uFogFar, dist);
-  return mix(col, uFogColor, f);
-}
-`;
-
-// Sky Dome Shaders
+// Sky Dome Shaders - Ethereal Deep Brutalist Atmospheric Void
 const SKY_VERT = `
 varying vec3 vDir;
 void main() {
@@ -309,57 +297,39 @@ ${FBM_GLSL}
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 col = mix(uHorizon, uZenith, clamp(h * 2.2, 0.0, 1.0));
+  
+  // Smooth deep radial atmospheric gradient from horizon to zenith
+  float gradient = smoothstep(-0.4, 0.85, h);
+  vec3 col = mix(uHorizon, uZenith, gradient);
 
-  // Procedural drifting clouds
-  float cloud = fbm(d.xz / (d.y + 0.15) * 1.2 + vec2(uTime * 0.015, 0.0));
-  col = mix(col, uCloud, cloud * 0.28 * smoothstep(0.0, 0.4, h));
+  // Subtle ethereal drifting aurora/nebula wisps
+  float nebula = fbm(d.xz * 1.5 + vec2(uTime * 0.008, 0.0));
+  col += uAmber * nebula * 0.035 * smoothstep(-0.2, 0.6, h);
 
-  // Starfield
-  float star = hash12(floor(d.xy * 240.0));
-  if (star > 0.985 && h > 0.15) {
-    col += vec3(0.6, 0.8, 1.0) * (sin(uTime * 4.0 + star * 40.0) * 0.3 + 0.7) * (h - 0.15);
+  // High-precision sharp celestial starfield
+  float star = hash12(floor(d.xy * 280.0));
+  if (star > 0.988) {
+    float twinkle = sin(uTime * 3.5 + star * 60.0) * 0.35 + 0.65;
+    col += vec3(0.7, 0.9, 1.0) * twinkle * 0.45;
   }
 
-  // Horizon glow
-  float glow = pow(max(dot(d, uGlowDir), 0.0), 32.0);
-  col += uAmber * glow * 0.5 * uGlow;
+  // Soft centered ethereal emerald aura behind the particle hologram
+  float glow = pow(max(dot(d, uGlowDir), 0.0), 16.0);
+  col += uAmber * glow * 0.22 * uGlow;
 
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }
 `;
 
-// 1D Fractal Ridge Noise for Mountains
-function fractalRidgeNoise(x: number, seed: number, ridge = true) {
-  let val = 0, amp = 1, freq = 1, maxAmp = 0;
-  for (let s = 0; s < 5; s++) {
-    const c = x * freq + seed * 13.7 + s * 7.1;
-    const l = Math.floor(c);
-    const u = c - l;
-    const hash = (n: number) => {
-      const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
-      return v - Math.floor(v);
-    };
-    const f = u * u * (3 - 2 * u);
-    let p = hash(l) * (1 - f) + hash(l + 1) * f;
-    if (ridge) p = 1 - Math.abs(p * 2 - 1);
-    val += p * amp;
-    maxAmp += amp;
-    amp *= 0.5;
-    freq *= 2.1;
-  }
-  return val / maxAmp;
-}
-
 // Mercian Wealth Sovereign Emerald Atmospheric Palette
 const RESEND_PALETTE = {
   zenith: new THREE.Color("#000000"),
-  horizon: new THREE.Color("#020b06"),
-  cloud: new THREE.Color("#0a1f14"),
+  horizon: new THREE.Color("#020804"),
+  cloud: new THREE.Color("#062013"),
   amber: new THREE.Color("#10b981"), // Signature emerald glow
-  ground: new THREE.Color("#010603"),
-  fog: new THREE.Color("#020804"),
+  ground: new THREE.Color("#000000"),
+  fog: new THREE.Color("#010402"),
   // Particles
   partAmber: new THREE.Color("#34d399"), // Luminous mint emerald
   partLight: new THREE.Color("#f0fdf4"), // Crisp light core
@@ -440,154 +410,15 @@ export default function CerboWorldCanvas() {
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     scene.add(skyDome);
 
-    // 2. Parallax Mountain Ridges
-    const mountainConfigs = [
-      { z: -30, base: 1.4, amp: 5.5, freq: 0.085, seed: 1, col: "#08080a", mist: 0.22 },
-      { z: -48, base: 2.6, amp: 9.5, freq: 0.05, seed: 2, col: "#0f0f13", mist: 0.36 },
-      { z: -75, base: 4.0, amp: 17.0, freq: 0.032, seed: 3, col: "#15151a", mist: 0.52 },
-    ];
-    mountainConfigs.forEach((n) => {
-      const segs = 320;
-      const posArr = new Float32Array((segs + 1) * 6);
-      const topArr = new Float32Array((segs + 1) * 2);
-      const idxArr: number[] = [];
-      for (let i = 0; i <= segs; i++) {
-        const x = -160 + (320 * i) / segs;
-        const o = fractalRidgeNoise(x * n.freq, n.seed, true);
-        const falloff = 1 - 0.5 * Math.exp(-(x * x) / 750);
-        const y = n.base + n.amp * Math.pow(o, 1.7) * falloff;
-        posArr.set([x, -2, n.z, x, y, n.z], i * 6);
-        topArr.set([0, 1], i * 2);
-        if (i < segs) {
-          const t = i * 2;
-          idxArr.push(t, t + 2, t + 1, t + 1, t + 2, t + 3);
-        }
-      }
-      const mGeo = new THREE.BufferGeometry();
-      mGeo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
-      mGeo.setAttribute("aTop", new THREE.BufferAttribute(topArr, 1));
-      mGeo.setIndex(idxArr);
-
-      const mMat = new THREE.ShaderMaterial({
-        vertexShader: `
-          attribute float aTop;
-          varying float vTop;
-          varying vec3 vWorld;
-          void main() {
-            vTop = aTop;
-            vec4 w = modelMatrix * vec4(position, 1.0);
-            vWorld = w.xyz;
-            gl_Position = projectionMatrix * viewMatrix * w;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 uCol;
-          uniform float uMist;
-          uniform vec3 uAmber;
-          varying float vTop;
-          varying vec3 vWorld;
-          ${FOG_GLSL}
-          void main() {
-            float mist = (1.0 - smoothstep(-1.0, 4.0, vWorld.y)) * uMist;
-            vec3 col = mix(uCol, uFogColor, mist);
-            float centre = exp(-vWorld.x * vWorld.x / 900.0);
-            col += uAmber * 0.045 * centre * smoothstep(0.0, 6.0, vWorld.y);
-            col = mix(col, uFogColor, smoothstep(35.0, 110.0, -vWorld.z) * 0.4);
-            gl_FragColor = vec4(col, 1.0);
-            #include <colorspace_fragment>
-          }
-        `,
-        uniforms: {
-          uCol: { value: new THREE.Color(n.col) },
-          uMist: { value: n.mist },
-          uAmber: { value: RESEND_PALETTE.amber },
-          uFogColor: { value: RESEND_PALETTE.fog },
-          uFogNear: { value: 10 },
-          uFogFar: { value: 85 },
-        },
-      });
-      const mountainMesh = new THREE.Mesh(mGeo, mMat);
-      mountainMesh.renderOrder = -5;
-      scene.add(mountainMesh);
-    });
-
-    // 3. Reflective Lake Water Plane
-    const lakeGeo = new THREE.CircleGeometry(1, 128);
-    const lakeReflector = new Reflector(lakeGeo, {
-      clipBias: 0.003,
-      textureWidth: Math.max(256, Math.round(window.innerWidth * 0.5)),
-      textureHeight: Math.max(256, Math.round(window.innerHeight * 0.5)),
-      color: 0x040405,
-    });
-    lakeReflector.scale.set(19, 7, 1);
-    lakeReflector.rotation.x = -Math.PI / 2;
-    lakeReflector.position.set(0, -0.05, 1.3);
-
-    // Custom Lake Shading with Wave Ripples
-    const lakeCustomMat = new THREE.ShaderMaterial({
-      uniforms: {
-        color: { value: new THREE.Color("#040405") },
-        tDiffuse: { value: (lakeReflector.material as any).uniforms.tDiffuse.value },
-        textureMatrix: { value: (lakeReflector.material as any).uniforms.textureMatrix.value },
-        uTime: { value: 0 },
-        uShore: { value: RESEND_PALETTE.ground },
-        uFogColor: { value: RESEND_PALETTE.fog },
-        uFogNear: { value: 10 },
-        uFogFar: { value: 85 },
-      },
-      vertexShader: `
-        uniform mat4 textureMatrix;
-        varying vec4 vUv;
-        varying vec2 vLocal;
-        varying vec3 vWorld;
-        void main() {
-          vUv = textureMatrix * vec4(position, 1.0);
-          vLocal = position.xy;
-          vec4 w = modelMatrix * vec4(position, 1.0);
-          vWorld = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 color;
-        uniform sampler2D tDiffuse;
-        uniform float uTime;
-        uniform vec3 uShore;
-        varying vec4 vUv;
-        varying vec2 vLocal;
-        varying vec3 vWorld;
-        ${FOG_GLSL}
-        void main() {
-          vec2 w = vWorld.xz;
-          float n = sin(w.x * 1.9 + uTime * 0.8) * sin(w.y * 2.7 - uTime * 0.6)
-                  + 0.6 * sin(w.x * 0.7 - w.y * 3.4 + uTime * 1.1)
-                  + 0.35 * sin(w.x * 4.3 + w.y * 1.3 - uTime * 1.7);
-          vec4 uv = vUv;
-          uv.x += n * 0.0035 * uv.w;
-          uv.y += n * 0.0015 * uv.w;
-          vec3 refl = texture2DProj(tDiffuse, uv).rgb;
-          float far = smoothstep(1.5, 16.0, distance(cameraPosition.xz, w));
-          vec3 col = color + refl * mix(0.35, 0.75, far);
-          float r = length(vLocal);
-          col = mix(col, uShore, smoothstep(0.84, 1.0, r));
-          col = applyFog(col, distance(cameraPosition, vWorld));
-          gl_FragColor = vec4(col, 1.0);
-          #include <colorspace_fragment>
-        }
-      `,
-    });
-    lakeReflector.material = lakeCustomMat;
-    scene.add(lakeReflector);
-
-    // 4. Fireflies
-    const fireflyCount = 180;
+    // 2. Ethereal Ambient Constellation Dust (Ultra-lightweight instanced points, 0 GPU drag)
+    const fireflyCount = 220;
     const fireflyGeo = new THREE.BufferGeometry();
     const fireflyPos = new Float32Array(fireflyCount * 3);
     const fireflyRand = new Float32Array(fireflyCount * 4);
     for (let i = 0; i < fireflyCount; i++) {
-      fireflyPos[i * 3] = (Math.random() - 0.5) * 18;
-      fireflyPos[i * 3 + 1] = 0.2 + Math.random() * 4.5;
-      fireflyPos[i * 3 + 2] = (Math.random() - 0.5) * 12 - 2;
+      fireflyPos[i * 3] = (Math.random() - 0.5) * 22;
+      fireflyPos[i * 3 + 1] = (Math.random() - 0.3) * 8.0;
+      fireflyPos[i * 3 + 2] = (Math.random() - 0.5) * 16 - 2;
       fireflyRand[i * 4] = Math.random();
       fireflyRand[i * 4 + 1] = Math.random();
       fireflyRand[i * 4 + 2] = Math.random();
@@ -613,12 +444,12 @@ export default function CerboWorldCanvas() {
         ${NOISE_GLSL}
         void main() {
           vec3 p = position;
-          float t = uTime * (0.08 + aRand.x * 0.12);
-          p += vec3(snoise(vec3(aRand.xy * 9.0, t)), snoise(vec3(aRand.yz * 9.0, t + 3.0)) * 0.6, snoise(vec3(aRand.zw * 9.0, t + 7.0))) * 1.5;
+          float t = uTime * (0.06 + aRand.x * 0.08);
+          p += vec3(snoise(vec3(aRand.xy * 6.0, t)), snoise(vec3(aRand.yz * 6.0, t + 3.0)) * 0.6, snoise(vec3(aRand.zw * 6.0, t + 7.0))) * 1.2;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
-          vBlink = pow(sin(uTime * (1.5 + aRand.z * 2.5) + aRand.w * 6.28) * 0.5 + 0.5, 3.0);
-          gl_PointSize = (12.0 + aRand.y * 22.0) * uPixelRatio / -mv.z;
+          vBlink = pow(sin(uTime * (1.2 + aRand.z * 2.0) + aRand.w * 6.28) * 0.5 + 0.5, 2.5);
+          gl_PointSize = (10.0 + aRand.y * 18.0) * uPixelRatio / -mv.z;
         }
       `,
       fragmentShader: `
@@ -627,8 +458,8 @@ export default function CerboWorldCanvas() {
         void main() {
           float d = length(gl_PointCoord - 0.5);
           if (d > 0.5) discard;
-          float a = exp(-d * d * 22.0) + exp(-d * d * 110.0);
-          gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.3) * vBlink, a * 0.85);
+          float a = exp(-d * d * 22.0) + exp(-d * d * 90.0);
+          gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.35) * vBlink, a * 0.85);
           #include <colorspace_fragment>
         }
       `,
@@ -889,7 +720,6 @@ export default function CerboWorldCanvas() {
       simUniforms.uDt.value = delta;
       varPos.material.uniforms.uDt.value = delta;
       skyMat.uniforms.uTime.value = time;
-      lakeCustomMat.uniforms.uTime.value = time;
       fireflyMat.uniforms.uTime.value = time;
 
       // Compute GPGPU physics
@@ -922,8 +752,6 @@ export default function CerboWorldCanvas() {
       renderer.dispose();
       skyGeo.dispose();
       skyMat.dispose();
-      lakeGeo.dispose();
-      lakeCustomMat.dispose();
       fireflyGeo.dispose();
       fireflyMat.dispose();
       pGeo.dispose();

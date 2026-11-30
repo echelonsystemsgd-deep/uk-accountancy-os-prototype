@@ -49,23 +49,25 @@ export default function PublicSiteHeader() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 h-[76px] sm:h-[84px] px-5 sm:px-12 flex items-center justify-between pointer-events-none backdrop-blur-md bg-black/40 border-b border-white/[0.06]">
+      <header className="fixed top-0 left-0 right-0 z-40 h-[76px] sm:h-[84px] px-5 sm:px-12 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between pointer-events-none backdrop-blur-md bg-black/40 border-b border-white/[0.06]">
         {/* Brand / Logo */}
-        <Link
-          href="/"
-          className="pointer-events-auto flex items-center space-x-3 group"
-          aria-label="Mercian Wealth Accounting Home"
-        >
-          <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all">
-            <span className="font-cinzel font-bold text-sm">M</span>
-          </div>
-          <span className="font-display tracking-[0.14em] text-sm text-white font-light">
-            <b className="font-bold">MERCIAN</b> WEALTH
-          </span>
-        </Link>
+        <div className="flex items-center">
+          <Link
+            href="/"
+            className="pointer-events-auto flex items-center space-x-3 group"
+            aria-label="Mercian Wealth Accounting Home"
+          >
+            <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all">
+              <span className="font-cinzel font-bold text-sm">M</span>
+            </div>
+            <span className="font-display tracking-[0.14em] text-sm text-white font-light">
+              <b className="font-bold">MERCIAN</b> WEALTH
+            </span>
+          </Link>
+        </div>
 
         {/* Center Navigation Links (Desktop) */}
-        <nav className="pointer-events-auto hidden md:flex items-center space-x-8 font-mono text-[11.5px] uppercase tracking-[0.12em] text-neutral-400">
+        <nav className="pointer-events-auto hidden md:flex items-center space-x-8 font-mono text-[11.5px] uppercase tracking-[0.12em] text-neutral-400 justify-self-center">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
@@ -86,7 +88,7 @@ export default function PublicSiteHeader() {
         </nav>
 
         {/* Right Controls */}
-        <div className="pointer-events-auto flex items-center space-x-3 sm:space-x-4">
+        <div className="pointer-events-auto flex items-center space-x-3 sm:space-x-4 justify-self-end">
           {/* Audio Synthesizer Toggle */}
           <button
             onClick={toggleAudio}
