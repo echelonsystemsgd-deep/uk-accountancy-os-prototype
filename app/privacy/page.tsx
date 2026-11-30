@@ -18,9 +18,19 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/og-image.jpg",
+        secureUrl: `${SITE_URL}/og-image.jpg`,
         width: 1200,
         height: 630,
-        alt: "Mercian Wealth Privacy Policy",
+        alt: "Mercian Wealth Privacy Notice",
+        type: "image/jpeg",
+      },
+      {
+        url: "/og-image.png",
+        secureUrl: `${SITE_URL}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "Mercian Wealth Privacy Notice",
+        type: "image/png",
       },
     ],
     locale: "en_GB",
@@ -35,8 +45,39 @@ export const metadata: Metadata = {
     creator: TWITTER_HANDLE,
     site: TWITTER_HANDLE,
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+const breadcrumbJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": SITE_URL,
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Privacy Notice",
+      "item": `${SITE_URL}/privacy`,
+    },
+  ],
 };
 
 export default function Page() {
-  return <PrivacyClient />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <PrivacyClient />
+    </>
+  );
 }

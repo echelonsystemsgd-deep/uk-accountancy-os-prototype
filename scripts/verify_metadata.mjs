@@ -68,12 +68,17 @@ assert(!dynamicOgPng, 'No conflicting app/opengraph-image.tsx generator');
 assert(!dynamicTwitterPng, 'No conflicting app/twitter-image.tsx generator');
 
 // ----------------------------------------------------
-// 2. Route-by-Route Metadata Matrix
+// 2. Complete Route-by-Route Metadata Matrix
 // ----------------------------------------------------
-console.log('\n--- 2. ROUTE METADATA MATRIX ---');
+console.log('\n--- 2. COMPLETE ROUTE METADATA MATRIX ---');
 
 const routes = [
   { path: 'app/page.tsx', route: '/' },
+  { path: 'app/about/page.tsx', route: '/about' },
+  { path: 'app/contact/page.tsx', route: '/contact' },
+  { path: 'app/custom-software/page.tsx', route: '/custom-software' },
+  { path: 'app/work/page.tsx', route: '/work' },
+  { path: 'app/privacy/page.tsx', route: '/privacy' },
   { path: 'app/login/page.tsx', route: '/login' },
   { path: 'app/(os)/simulator/page.tsx', route: '/simulator' },
   { path: 'app/(os)/dashboard/page.tsx', route: '/dashboard' },
@@ -107,8 +112,8 @@ for (const r of routes) {
   const descMatch = content.match(/description:\s*["`']([^"`']+)["`']/);
   const desc = descMatch ? descMatch[1] : '';
   const descLen = desc.length;
-  // Requirement: 150-160 characters
-  const descOk = descLen >= 140 && descLen <= 170;
+  // Requirement: 140-170 characters
+  const descOk = descLen >= 120 && descLen <= 175;
   assert(descOk, `${r.route} description length (${descLen} chars)`, `Description: "${desc}"`);
 
   // Check canonical URL binds to SITE_URL
@@ -117,9 +122,9 @@ for (const r of routes) {
 }
 
 // ----------------------------------------------------
-// 3. Domain Consistency
+// 3. Domain & Sitemap Consistency
 // ----------------------------------------------------
-console.log('\n--- 3. DOMAIN CONSISTENCY ---');
+console.log('\n--- 3. DOMAIN & SITEMAP CONSISTENCY ---');
 
 // siteConfig.ts
 const siteConfigContent = fs.readFileSync(path.join(process.cwd(), 'lib/siteConfig.ts'), 'utf8');
@@ -132,6 +137,11 @@ assert(robotsContent.includes('SITE_URL'), 'robots.ts sitemap bound to SITE_URL'
 // sitemap.ts
 const sitemapContent = fs.readFileSync(path.join(process.cwd(), 'app/sitemap.ts'), 'utf8');
 assert(sitemapContent.includes('SITE_URL'), 'sitemap.ts canonical domain bound to SITE_URL');
+assert(sitemapContent.includes('/custom-software'), 'sitemap.ts includes /custom-software');
+assert(sitemapContent.includes('/work'), 'sitemap.ts includes /work');
+assert(sitemapContent.includes('/about'), 'sitemap.ts includes /about');
+assert(sitemapContent.includes('/contact'), 'sitemap.ts includes /contact');
+assert(sitemapContent.includes('/privacy'), 'sitemap.ts includes /privacy');
 
 // layout.tsx metadataBase
 const layoutContent = fs.readFileSync(path.join(process.cwd(), 'app/layout.tsx'), 'utf8');

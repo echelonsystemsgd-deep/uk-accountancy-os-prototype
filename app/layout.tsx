@@ -226,6 +226,17 @@ const jsonLdGraph = {
         {
           "@type": "Offer",
           "itemOffered": {
+            "@type": "SoftwareApplication",
+            "name": "Custom Sovereign Accounting Software",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web, Cloud",
+            "description":
+              "Commission bespoke, self-hosted UK accounting operating systems. Eliminate per-user SaaS license fees with sovereign double-entry ledgers, MTD VAT, and CT600 compliance.",
+          },
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
             "@type": "Service",
             "name": "Section 24 SPV Property Accounting",
             "description":
@@ -275,6 +286,15 @@ const jsonLdGraph = {
             "name": "Live Open Banking Feeds & AI Nominal Reconciliation",
             "description":
               "Direct bank feed synchronization with intelligent transaction classification and instant statement reconciliation.",
+          },
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Institutional 3D Client Portals & WebGL Visual Systems",
+            "description":
+              "High-performance Three.js WebGL client acquisition interfaces and real-time practice management portals.",
           },
         },
       ],
