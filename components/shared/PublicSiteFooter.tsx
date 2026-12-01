@@ -30,12 +30,11 @@ export default function PublicSiteFooter() {
             <Link href="/about" className="hover:text-white transition-colors">
               About
             </Link>
+            <Link href="/simulator" className="hover:text-emerald-400 transition-colors">
+              Simulator
+            </Link>
             <Link href="/contact" className="hover:text-white transition-colors">
               Contact
-            </Link>
-            <Link href="/dashboard" className="text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1">
-              <span>Accounting OS</span>
-              <ArrowUpRight className="w-3 h-3" />
             </Link>
             <Link href="/privacy" className="hover:text-white transition-colors">
               Privacy
@@ -71,8 +70,8 @@ export default function PublicSiteFooter() {
             <Link href="/privacy" className="hover:text-neutral-300 transition-colors">
               Privacy Notice
             </Link>
-            <Link href="/login" className="hover:text-neutral-300 transition-colors">
-              Staff & Director Sign In
+            <Link href="/contact" className="hover:text-neutral-300 transition-colors">
+              Direct Correspondence
             </Link>
           </div>
         </div>

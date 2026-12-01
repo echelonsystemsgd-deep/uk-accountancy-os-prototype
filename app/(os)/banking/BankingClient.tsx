@@ -125,49 +125,49 @@ export default function BankingPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Header & Accounts Overview */}
-      <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
+      <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
         <span className="hud-bracket hud-bracket-tl" />
         <span className="hud-bracket hud-bracket-tr" />
         <span className="hud-bracket hud-bracket-bl" />
         <span className="hud-bracket hud-bracket-br" />
-        <div>
-          <div className="flex items-center space-x-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              Live Bank Ingestion & Treasury Matching
+              Live Bank Ingestion & Treasury
             </span>
-            <span className="text-xs text-neutral-400 font-mono">
+            <span className="text-[11px] text-neutral-400 font-mono">
               Open Banking API
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
+          <h1 className="text-xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-2">
             Bank Feeds & Treasury
           </h1>
-          <p className="text-xs text-neutral-400 mt-0.5 font-sans">
+          <p className="text-xs text-neutral-400 mt-1 font-sans">
             Real-time multi-account double-entry ledger for {activeEntity.name}
           </p>
         </div>
 
-        <div className="flex items-center space-x-4">
-          <div className="text-right flex items-center md:flex-col md:items-end justify-between">
-            <span className="text-xs text-neutral-400 font-mono">Consolidated Cash</span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 pt-3 lg:pt-0 border-t border-white/10 lg:border-t-0 w-full lg:w-auto">
+          <div className="flex items-baseline justify-between sm:flex-col sm:items-end gap-1">
+            <span className="text-xs text-neutral-400 font-mono uppercase tracking-wider">Consolidated Cash</span>
             <span className="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono">
               {formatGBP(totalCash)}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             <button
               onClick={() => setIsAddBankModalOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-xs border border-white/15 transition-all shadow-sm"
+              className="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-xs border border-white/15 transition-all shadow-sm whitespace-nowrap min-h-[44px]"
             >
-              <Landmark className="w-4 h-4 text-emerald-400" />
+              <Landmark className="w-4 h-4 text-emerald-400 flex-shrink-0" />
               <span>Add UK Bank</span>
             </button>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm"
+              className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm whitespace-nowrap min-h-[44px]"
             >
-              <Plus className="w-4 h-4" />
-              <span>Record Transaction</span>
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span>Record Tx</span>
             </button>
           </div>
         </div>

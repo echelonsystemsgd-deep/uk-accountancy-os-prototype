@@ -45,32 +45,34 @@ body {
   color: #FFFFFF;
 }
 
-/* Resend Clean Glass Panel with Top Hairline Glow */
-.resend-card {
-  position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
+@layer components {
+  /* Resend Clean Glass Panel with Top Hairline Glow */
+  .resend-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
 
-.resend-card:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-}
+  .resend-card:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+  }
 
-/* Cerbo / Mercian HUD Instrumentation & Framing (Resend Monochrome edition) */
-.hud-panel {
-  position: relative;
-  background: linear-gradient(180deg, rgba(18, 18, 18, 0.8) 0%, rgba(8, 8, 8, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
+  /* Cerbo / Mercian HUD Instrumentation & Framing (Resend Monochrome edition) */
+  .hud-panel {
+    position: relative;
+    background: linear-gradient(180deg, rgba(18, 18, 18, 0.8) 0%, rgba(8, 8, 8, 0.95) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
 
-.hud-panel:hover {
-  border-color: rgba(255, 255, 255, 0.18);
+  .hud-panel:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
 }
 
 /* Tactical Corner Reticles */

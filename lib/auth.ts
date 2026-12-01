@@ -20,6 +20,8 @@ export const AUTHORIZED_DIRECTORS: Record<string, { entityId: EntityId; name: st
   },
 };
 
+const VALID_ENTITIES: EntityId[] = ["legacy_wealth", "mercian_automation"];
+
 // Cryptographic Sovereign Signature Salt (Private token validation)
 const SESSION_SALT = "mw_sovereign_ledger_v1_auth_2026_cerbo_grade";
 
@@ -29,21 +31,31 @@ const SESSION_SALT = "mw_sovereign_ledger_v1_auth_2026_cerbo_grade";
 export function generateSessionToken(email: string, entityId: EntityId): string {
   const normalizedEmail = email.trim().toLowerCase();
   const timestamp = Date.now().toString(36);
-  // Simple deterministic hash without external heavy crypto libraries for Edge middleware compatibility
+  // Deterministic hash compatible with both Edge Middleware and Browser runtimes
   const signature = simpleHash(`${normalizedEmail}:${entityId}:${SESSION_SALT}`);
   return `${normalizedEmail}__${entityId}__${timestamp}__${signature}`;
 }
 
 /**
  * Validates a session token string. Returns false if tampered or invalid.
+ * Safely decodes URL-encoded cookie values (e.g. %40 for @) across Edge & Node runtimes.
  */
-export function verifySessionToken(token: string | undefined | null): {
+export function verifySessionToken(rawToken: string | undefined | null): {
   isValid: boolean;
   email?: string;
   entityId?: EntityId;
   name?: string;
 } {
-  if (!token || typeof token !== "string") return { isValid: false };
+  if (!rawToken || typeof rawToken !== "string") return { isValid: false };
+
+  let token = rawToken.trim();
+  try {
+    if (token.includes("%")) {
+      token = decodeURIComponent(token);
+    }
+  } catch {
+    // Keep raw token if malformed percent-encoding
+  }
 
   const parts = token.split("__");
   if (parts.length !== 4) return { isValid: false };
@@ -51,9 +63,9 @@ export function verifySessionToken(token: string | undefined | null): {
   const [email, entityId, , signature] = parts;
   const normalizedEmail = email.toLowerCase().trim();
 
-  // Check if email is an authorized director
+  // Check if email is an authorized director and entity is valid
   const director = AUTHORIZED_DIRECTORS[normalizedEmail];
-  if (!director || director.entityId !== entityId) {
+  if (!director || !VALID_ENTITIES.includes(entityId as EntityId)) {
     return { isValid: false };
   }
 
@@ -66,7 +78,7 @@ export function verifySessionToken(token: string | undefined | null): {
   return {
     isValid: true,
     email: normalizedEmail,
-    entityId: director.entityId,
+    entityId: entityId as EntityId,
     name: director.name,
   };
 }
@@ -87,13 +99,17 @@ function simpleHash(str: string): string {
  */
 export function setAuthCookie(token: string) {
   if (typeof document !== "undefined") {
-    // 7-day session cookie, SameSite=Strict for CSRF prevention
-    document.cookie = `mw_session=${encodeURIComponent(token)}; path=/; max-age=604800; SameSite=Strict`;
+    const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+    const secureFlag = isHttps ? "; Secure" : "";
+    // 7-day session cookie, SameSite=Lax so redirects & bookmarks preserve session reliably
+    document.cookie = `mw_session=${encodeURIComponent(token)}; path=/; max-age=604800; SameSite=Lax${secureFlag}`;
   }
 }
 
 export function clearAuthCookie() {
   if (typeof document !== "undefined") {
-    document.cookie = "mw_session=; path=/; max-age=0; SameSite=Strict";
+    const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+    const secureFlag = isHttps ? "; Secure" : "";
+    document.cookie = `mw_session=; path=/; max-age=0; SameSite=Lax${secureFlag}`;
   }
 }

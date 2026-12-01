@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { generateInvoicePDF } from "@/lib/accounting/pdfEngine";
@@ -15,23 +15,35 @@ import {
   X,
   Building2,
   Trash2,
+  UploadCloud,
+  FileText,
+  Eye,
 } from "lucide-react";
 
 export default function SalesPage() {
-  const { activeEntity, invoices, createInvoice, markInvoicePaid } = useAccounting();
+  const { activeEntity, invoices, createInvoice, markInvoicePaid, showToast } = useAccounting();
 
   const [activeTab, setActiveTab] = useState<"all" | "issued" | "paid">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [previewInvoice, setPreviewInvoice] = useState<SalesInvoice | null>(null);
+
+  const pdfInputRef = useRef<HTMLInputElement>(null);
+  const quickPdfRef = useRef<HTMLInputElement>(null);
+  const [isParsingPdf, setIsParsingPdf] = useState(false);
+  const [customInvoiceNumber, setCustomInvoiceNumber] = useState("");
+  const [uploadedPdfName, setUploadedPdfName] = useState("");
+  const [uploadedPdfDataUrl, setUploadedPdfDataUrl] = useState<string | undefined>(undefined);
+  const [extractionNote, setExtractionNote] = useState("");
 
   useEffect(() => {
-    if (isModalOpen) {
+    if (isModalOpen || previewInvoice) {
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = "";
       };
     }
-  }, [isModalOpen]);
+  }, [isModalOpen, previewInvoice]);
 
   // Form State for New Invoice
   const [customerName, setCustomerName] = useState("");
@@ -87,6 +99,67 @@ export default function SalesPage() {
     }
   };
 
+  const handleInvoicePdfUpload = async (file: File) => {
+    setIsParsingPdf(true);
+    setExtractionNote("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("entityId", activeEntity.id);
+      formData.append("docType", "invoice");
+      formData.append("vatRegistered", String(activeEntity.vatRegistered));
+
+      const res = await fetch("/api/documents/parse", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        showToast(data?.error || "Failed to upload invoice PDF.", "error");
+        return;
+      }
+
+      const parsed = data.parsed;
+      setUploadedPdfName(file.name);
+      setUploadedPdfDataUrl(data.previewDataUrl);
+
+      if (parsed?.counterpartyName) setCustomerName(parsed.counterpartyName);
+      if (parsed?.referenceNumber) setCustomInvoiceNumber(parsed.referenceNumber);
+      if (parsed?.issueDate) setIssueDate(parsed.issueDate);
+      if (parsed?.dueDate) setDueDate(parsed.dueDate);
+
+      const extractedUnit =
+        parsed?.subtotal && parsed.subtotal > 0
+          ? parsed.subtotal
+          : parsed?.totalAmount && parsed.totalAmount > 0
+          ? parsed.totalAmount
+          : 0;
+
+      if (extractedUnit > 0 || parsed?.description) {
+        setLines([
+          {
+            description: parsed?.description || `Imported from ${file.name}`,
+            quantity: 1,
+            unitAmount: extractedUnit,
+            taxType: parsed?.taxType || (activeEntity.vatRegistered ? "OUTPUT2" : "NONE"),
+          },
+        ]);
+      }
+
+      setExtractionNote(
+        parsed?.hasSelectableText
+          ? `Extracted invoice details from ${file.name}. Review & confirm before posting.`
+          : `Attached ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB). Confirm client & amount below.`
+      );
+      showToast(`Uploaded ${file.name} and auto-populated invoice fields.`, "success");
+    } catch (err) {
+      console.error("Sales invoice PDF upload failed:", err);
+      showToast("Error uploading invoice PDF. Please retry.", "error");
+    } finally {
+      setIsParsingPdf(false);
+    }
+  };
+
   const handleCreateInvoice = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName) return;
@@ -114,7 +187,7 @@ export default function SalesPage() {
     });
 
     const totalAmount = subtotal + totalTax;
-    const invoiceNumber = `INV-${Date.now().toString().slice(-4)}`;
+    const invoiceNumber = customInvoiceNumber.trim() || `INV-${Date.now().toString().slice(-4)}`;
 
     createInvoice({
       entityId: activeEntity.id,
@@ -133,52 +206,83 @@ export default function SalesPage() {
       amountPaid: 0,
       balanceDue: totalAmount,
       notes: "Payment terms: Net 14. Thank you for your business.",
+      uploadedPdfName: uploadedPdfName || undefined,
+      uploadedPdfDataUrl,
     });
 
     setIsModalOpen(false);
     setCustomerName("");
     setCustomerEmail("");
+    setCustomInvoiceNumber("");
+    setUploadedPdfName("");
+    setUploadedPdfDataUrl(undefined);
+    setExtractionNote("");
   };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
+      {/* Hidden Quick PDF Upload Input */}
+      <input
+        type="file"
+        ref={quickPdfRef}
+        className="hidden"
+        accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            setIsModalOpen(true);
+            handleInvoicePdfUpload(file);
+          }
+          e.target.value = "";
+        }}
+      />
+
       {/* Top Banner */}
-      <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
+      <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
         <span className="hud-bracket hud-bracket-tl" />
         <span className="hud-bracket hud-bracket-tr" />
         <span className="hud-bracket hud-bracket-bl" />
         <span className="hud-bracket hud-bracket-br" />
         <div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              Sales Ledger & Accounts Receivable
+              Sales Ledger &amp; Accounts Receivable
             </span>
             <span className="text-xs text-neutral-400 font-mono">
-              VAT Box 1 & 6
+              VAT Box 1 &amp; 6
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
-            Sales Invoices & Billing
+          <h1 className="text-xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-2">
+            Sales Invoices &amp; Billing
           </h1>
-          <p className="text-xs text-neutral-400 mt-0.5 font-sans">
-            Client billing, vector PDF generation & HMRC VAT accounting for {activeEntity.name}
+          <p className="text-xs text-neutral-400 mt-1 font-sans">
+            Upload PDF invoices, issue vector A4 VAT invoices &amp; track HMRC receivables for {activeEntity.name}
           </p>
         </div>
 
-        <div className="flex items-center space-x-4">
-          <div className="text-right">
-            <span className="text-xs text-neutral-400 font-mono">Outstanding AR</span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 pt-3 lg:pt-0 border-t border-white/10 lg:border-t-0 w-full lg:w-auto">
+          <div className="flex items-baseline justify-between sm:flex-col sm:items-end gap-1">
+            <span className="text-xs text-neutral-400 font-mono uppercase tracking-wider">Outstanding AR</span>
             <div className="text-xl sm:text-2xl font-bold text-emerald-400 font-mono">
               {formatGBP(totalOutstanding)}
             </div>
           </div>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Invoice</span>
-          </button>
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <button
+              onClick={() => quickPdfRef.current?.click()}
+              className="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 font-medium text-xs transition-colors shadow-sm whitespace-nowrap min-h-[44px]"
+            >
+              <UploadCloud className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              <span>Upload PDF</span>
+            </button>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm whitespace-nowrap min-h-[44px]"
+            >
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span>Create Invoice</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -289,6 +393,15 @@ export default function SalesPage() {
               </div>
 
               <div className="pt-2 flex items-center gap-2">
+                {inv.uploadedPdfName && (
+                  <button
+                    onClick={() => setPreviewInvoice(inv)}
+                    className="py-2.5 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-mono transition-colors flex items-center justify-center space-x-1.5 min-h-[44px]"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Uploaded</span>
+                  </button>
+                )}
                 <button
                   onClick={() => generateInvoicePDF(inv, activeEntity)}
                   className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/10 text-xs font-mono transition-colors flex items-center justify-center space-x-1.5 min-h-[44px]"
@@ -375,6 +488,15 @@ export default function SalesPage() {
                     </span>
                   </td>
                   <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
+                    {inv.uploadedPdfName && (
+                      <button
+                        onClick={() => setPreviewInvoice(inv)}
+                        title={`View Uploaded PDF: ${inv.uploadedPdfName}`}
+                        className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-colors inline-flex items-center min-h-[36px] min-w-[36px] justify-center"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       onClick={() => generateInvoicePDF(inv, activeEntity)}
                       title="Download Vector A4 PDF"
@@ -418,6 +540,45 @@ export default function SalesPage() {
             </div>
 
             <form onSubmit={handleCreateInvoice} className="space-y-4 mt-4">
+              {/* Interactive PDF Invoice Upload Dropzone */}
+              <div>
+                <input
+                  type="file"
+                  ref={pdfInputRef}
+                  className="hidden"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleInvoicePdfUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleInvoicePdfUpload(file);
+                  }}
+                  onClick={() => pdfInputRef.current?.click()}
+                  className="border border-dashed border-emerald-500/40 hover:border-emerald-400 bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08] rounded-xl p-4 text-center cursor-pointer transition-all"
+                >
+                  <div className="flex flex-col items-center space-y-1.5">
+                    <UploadCloud className="w-6 h-6 text-emerald-400" />
+                    <span className="text-xs font-semibold text-white">
+                      {isParsingPdf
+                        ? "Extracting client & figures from PDF..."
+                        : uploadedPdfName
+                        ? `Attached PDF: ${uploadedPdfName}`
+                        : "Upload Existing Invoice PDF (Optional — Auto-Fills Form)"}
+                    </span>
+                    <span className="text-[11px] text-neutral-400">
+                      {extractionNote || "Drop PDF/image invoice here or tap to browse"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-mono text-neutral-400 mb-1">
@@ -605,6 +766,69 @@ export default function SalesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Uploaded Invoice PDF Preview Modal */}
+      {previewInvoice && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-[#0c0c0c] border border-white/15 p-4 sm:p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 gap-2">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-white truncate">
+                  {previewInvoice.uploadedPdfName || "Uploaded Invoice PDF"}
+                </h3>
+                <p className="text-xs text-neutral-400 font-mono truncate">
+                  {previewInvoice.invoiceNumber} &bull; {previewInvoice.customerName} &bull; {formatGBP(previewInvoice.totalAmount)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {previewInvoice.uploadedPdfDataUrl && (
+                  <a
+                    href={previewInvoice.uploadedPdfDataUrl}
+                    download={previewInvoice.uploadedPdfName || `${previewInvoice.invoiceNumber}.pdf`}
+                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
+                <button
+                  onClick={() => setPreviewInvoice(null)}
+                  className="p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+                  aria-label="Close preview"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 flex-1 overflow-auto rounded-xl bg-black border border-white/10 min-h-[320px] flex items-center justify-center">
+              {previewInvoice.uploadedPdfDataUrl ? (
+                previewInvoice.uploadedPdfDataUrl.startsWith("data:image/") ? (
+                  <img
+                    src={previewInvoice.uploadedPdfDataUrl}
+                    alt={previewInvoice.uploadedPdfName || "Invoice"}
+                    className="max-w-full max-h-[65vh] object-contain"
+                  />
+                ) : (
+                  <iframe
+                    src={previewInvoice.uploadedPdfDataUrl}
+                    title={previewInvoice.uploadedPdfName || "Invoice PDF"}
+                    className="w-full h-[65vh] rounded-xl bg-white"
+                  />
+                )
+              ) : (
+                <div className="p-8 text-center space-y-2">
+                  <FileText className="w-10 h-10 text-emerald-400 mx-auto" />
+                  <p className="text-sm text-white font-semibold">{previewInvoice.uploadedPdfName}</p>
+                  <p className="text-xs text-neutral-400 max-w-sm">
+                    Uploaded PDF metadata archived on this invoice record. You can also generate a fresh Mercian A4 PDF anytime.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

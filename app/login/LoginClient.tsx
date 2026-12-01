@@ -30,6 +30,16 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
+  const getRedirectDestination = () => {
+    if (typeof window === "undefined") return "/dashboard";
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("redirect");
+    if (raw && raw.startsWith("/") && !raw.startsWith("//") && raw !== "/login") {
+      return raw === "/admin" ? "/dashboard" : raw;
+    }
+    return "/dashboard";
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -37,9 +47,35 @@ export default function LoginPage() {
 
     const trimmedEmail = email.trim().toLowerCase();
     const cleanPassword = password;
+    const destination = getRedirectDestination();
 
     try {
-      // 1. Check Authorized Credentials for Sukhpreet Kaur
+      // 1. Primary Server-Side Sovereign Authentication (Sets verified HTTP cookie for Edge Middleware)
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: trimmedEmail, password: cleanPassword }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.authenticated && data?.user && data?.token) {
+            setAuthCookie(data.token);
+            loginUser(data.user.email, data.user.entityId, data.user.name);
+            showToast(
+              `Authenticated. Welcome back, ${data.user.name} · Sovereign OS unlocked.`,
+              "success"
+            );
+            window.location.assign(destination);
+            return;
+          }
+        }
+      } catch (apiErr) {
+        console.warn("Primary auth API fallback:", apiErr);
+      }
+
+      // 2. Client-Side Authorized Credentials Fallback
       if (
         trimmedEmail === "kaur.sukhpreet14@hotmail.co.uk" &&
         cleanPassword === "WAHEguru1#!!"
@@ -56,11 +92,10 @@ export default function LoginPage() {
           "Authenticated. Welcome back, Sukhpreet Kaur · SPV Property Ledger unlocked.",
           "success"
         );
-        router.push("/dashboard");
+        window.location.assign(destination);
         return;
       }
 
-      // 2. Check Authorized Credentials for Mercian Wealth (Gurtej)
       if (
         trimmedEmail === "mercianwealthgs@gmail.com" &&
         cleanPassword === "Gurtej@2008#"
@@ -77,7 +112,7 @@ export default function LoginPage() {
           "Authenticated. Welcome back, Mercian Wealth · Agency Operating Console unlocked.",
           "success"
         );
-        router.push("/dashboard");
+        window.location.assign(destination);
         return;
       }
 
@@ -92,13 +127,15 @@ export default function LoginPage() {
           const userEntity: EntityId = trimmedEmail.includes("sukhpreet")
             ? "legacy_wealth"
             : "mercian_automation";
+          const token = generateSessionToken(trimmedEmail, userEntity);
+          setAuthCookie(token);
           loginUser(
             trimmedEmail,
             userEntity,
             data.user.user_metadata?.full_name || "Authorized Director"
           );
           showToast("Authenticated via Supabase Gateway.", "success");
-          router.push("/dashboard");
+          window.location.assign(destination);
           return;
         }
       } catch (sbErr) {

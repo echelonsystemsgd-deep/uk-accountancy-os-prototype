@@ -240,10 +240,10 @@ export default function AboutClient() {
               <span className="cerbo-pill__dot" />
             </Link>
             <Link
-              href="/dashboard"
+              href="/work"
               className="inline-flex items-center space-x-2 text-xs font-mono tracking-widest text-neutral-400 hover:text-white uppercase transition-colors px-4 py-2"
             >
-              <span>Explore Live OS</span>
+              <span>Explore Our Work</span>
               <ArrowUpRight className="w-4 h-4 text-emerald-400" />
             </Link>
           </div>

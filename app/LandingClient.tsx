@@ -150,10 +150,10 @@ export default function LandingPage() {
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 w-full sm:w-auto">
                 <Link
-                  href="/login"
+                  href="/custom-software"
                   className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center hover:!bg-neutral-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
                 >
-                  <span className="!text-black font-semibold">Launch Operating System</span>
+                  <span className="!text-black font-semibold">Explore Architecture</span>
                   <span className="cerbo-pill__dot !bg-emerald-500 shadow-[0_0_8px_#10b981]" />
                 </Link>
 
@@ -323,8 +323,8 @@ export default function LandingPage() {
               </div>
 
               <div className="pt-2">
-                <Link href="/properties" className="cerbo-pill">
-                  <span>View SPV Property Portfolio</span>
+                <Link href="/work#spv-vehicle" className="cerbo-pill">
+                  <span>Explore SPV Architecture</span>
                   <span className="cerbo-pill__dot !bg-emerald-400" />
                 </Link>
               </div>
@@ -382,8 +382,8 @@ export default function LandingPage() {
               </div>
 
               <div className="pt-2">
-                <Link href="/banking" className="cerbo-pill">
-                  <span>Explore Live Bank Feeds</span>
+                <Link href="/custom-software#calculator" className="cerbo-pill">
+                  <span>Explore Automation Engine</span>
                   <span className="cerbo-pill__dot !bg-emerald-400" />
                 </Link>
               </div>
@@ -443,8 +443,8 @@ export default function LandingPage() {
               </div>
 
               <div className="pt-2">
-                <Link href="/ledger" className="cerbo-pill">
-                  <span>Inspect Chart of Accounts</span>
+                <Link href="/about" className="cerbo-pill">
+                  <span>Inspect Statutory Standards</span>
                   <span className="cerbo-pill__dot !bg-emerald-400" />
                 </Link>
               </div>
@@ -484,7 +484,7 @@ export default function LandingPage() {
           {/* 3 Perspective-Tilted 3D Cards Hovering Above the Lake */}
           <div className="tcard-perspective grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl w-full">
             {/* Card 1: Sukhpreet Kaur SPV */}
-            <div className="tcard tcard--left rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer">
+            <Link href="/work#spv-vehicle" className="tcard tcard--left rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer block">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
                   SPV Property Vehicle
@@ -516,10 +516,10 @@ export default function LandingPage() {
               <p className="text-xs text-neutral-400 pt-2 border-t border-white/5 font-sans">
                 Property portfolio management with AST tenancies, Section 24 shielding, and capital additions registry.
               </p>
-            </div>
+            </Link>
 
             {/* Card 2: General Ledger Architecture */}
-            <div className="tcard rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer z-10">
+            <Link href="/work#statutory-engine" className="tcard rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer z-10 block">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
                   General Ledger Core
@@ -551,10 +551,10 @@ export default function LandingPage() {
               <p className="text-xs text-neutral-400 pt-2 border-t border-white/5 font-sans">
                 Full chart of accounts, trial balance generation, and real-time P&L statement export.
               </p>
-            </div>
+            </Link>
 
             {/* Card 3: Mercian Wealth Automation */}
-            <div className="tcard tcard--right rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer">
+            <Link href="/work#trading-agency" className="tcard tcard--right rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer block">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
                   Trading Agency
@@ -586,7 +586,14 @@ export default function LandingPage() {
               <p className="text-xs text-neutral-400 pt-2 border-t border-white/5 font-sans">
                 Client retainers, software subscriptions, quarterly VAT Box 1–9 calculations, and expense tracking.
               </p>
-            </div>
+            </Link>
+          </div>
+
+          <div className="mt-10 flex justify-start">
+            <Link href="/work" className="cerbo-pill">
+              <span>See All Systems</span>
+              <span className="cerbo-pill__dot !bg-emerald-400" />
+            </Link>
           </div>
         </section>
 
@@ -662,13 +669,13 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full max-w-7xl mx-auto">
             <div className="lg:col-span-7 space-y-6">
               <div className="cerbo-label">
-                <span><span className="text-emerald-400 font-bold">◆</span> SEC 08 — Direct Client Gateway</span>
+                <span><span className="text-emerald-400 font-bold">◆</span> SEC 08 — Commission Your System</span>
               </div>
 
               <h2 className="cerbo-title text-white">
                 <span className="cerbo-line">
                   <span className="cerbo-line__in">
-                    Enter the
+                    Build your
                   </span>
                 </span>
                 <span className="cerbo-line">
@@ -679,25 +686,34 @@ export default function LandingPage() {
               </h2>
 
               <p className="text-neutral-300 max-w-xl text-base font-light leading-relaxed bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
-                Direct statutory gateway. Login to access the balanced live general ledgers for Sukhpreet Kaur Legacy Wealth Limited and Mercian Wealth Automation.
+                Tell us which accounting software you pay for today and how many UK entities you operate. We design sovereign statutory systems with zero per-seat licensing rent.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-4 w-full sm:w-auto">
                 <Link
-                  href="/login"
+                  href="/contact"
                   className="cerbo-pill cerbo-pill--solid !text-black !bg-white justify-center hover:!bg-neutral-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]"
                 >
-                  <span className="!text-black font-semibold">Access Client Portal</span>
+                  <span className="!text-black font-semibold">Write to Us</span>
                   <span className="cerbo-pill__dot !bg-emerald-500 shadow-[0_0_8px_#10b981]" />
                 </Link>
 
                 <Link
-                  href="/dashboard"
+                  href="/simulator"
                   className="cerbo-pill justify-center border-white/20 hover:border-emerald-400 hover:text-emerald-300 transition-all"
                 >
-                  <span>Practice Dashboard</span>
+                  <span>Try Section 24 Simulator</span>
                   <span className="cerbo-pill__dot !bg-emerald-400 shadow-[0_0_8px_#10b981]" />
                 </Link>
+              </div>
+
+              <div className="pt-2">
+                <a
+                  href="mailto:office@mercianwealth.com"
+                  className="font-mono text-xs uppercase tracking-[0.16em] text-neutral-400 hover:text-emerald-400 transition-colors"
+                >
+                  office@mercianwealth.com &rarr;
+                </a>
               </div>
             </div>
 

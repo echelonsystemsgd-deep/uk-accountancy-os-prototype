@@ -3,6 +3,13 @@
 import React, { useState } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
+import PublicSiteHeader from "@/components/shared/PublicSiteHeader";
+import PublicSiteFooter from "@/components/shared/PublicSiteFooter";
+import Header from "@/components/shared/Header";
+import Sidebar from "@/components/shared/Sidebar";
+import MobileBottomDock from "@/components/mobile/MobileBottomDock";
+import MobileSlideMenu from "@/components/mobile/MobileSlideMenu";
+import ToastContainer from "@/components/shared/ToastContainer";
 import {
   Calculator,
   Building,
@@ -19,7 +26,7 @@ import {
 } from "lucide-react";
 
 export default function SimulatorPage() {
-  const { activeEntity } = useAccounting();
+  const { activeEntity, isAuthenticated } = useAccounting();
 
   // Active Simulator Tab
   const [activeTab, setActiveTab] = useState<"s24" | "ct600" | "extraction">("s24");
@@ -117,10 +124,10 @@ export default function SimulatorPage() {
   const incomeTaxAndEeNi = extractionAmount * 0.48; // combined approx 48% higher rate + NI
   const salaryNet = Math.max(0, extractionAmount - incomeTaxAndEeNi);
 
-  return (
+  const simulatorContent = (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Top Banner with HUD Branding */}
-      <div className="relative p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
+      <div className="relative p-5 sm:p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
         <span className="hud-bracket hud-bracket-tl" />
         <span className="hud-bracket hud-bracket-tr" />
         <span className="hud-bracket hud-bracket-bl" />
@@ -128,12 +135,12 @@ export default function SimulatorPage() {
 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
                 Institutional Financial Modeling
               </span>
               <span className="text-xs text-neutral-400 font-mono">
-                Active Entity: {activeEntity.name}
+                {isAuthenticated ? `Active Entity: ${activeEntity.name}` : "HMRC 2026/27 Statutory Engine"}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
@@ -702,6 +709,33 @@ export default function SimulatorPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+
+  if (isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-black text-neutral-100 flex flex-col font-sans selection:bg-white/20 selection:text-white">
+        <Header />
+        <div className="flex flex-1 w-full max-w-[1600px] mx-auto">
+          <Sidebar />
+          <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 pb-32 lg:pb-12 overflow-x-hidden">
+            {simulatorContent}
+          </main>
+        </div>
+        <MobileBottomDock />
+        <MobileSlideMenu />
+        <ToastContainer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-black text-neutral-100 flex flex-col font-sans selection:bg-white/20 selection:text-white overflow-x-hidden">
+      <PublicSiteHeader />
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-24 sm:pt-28 pb-16">
+        {simulatorContent}
+      </main>
+      <PublicSiteFooter />
     </div>
   );
 }

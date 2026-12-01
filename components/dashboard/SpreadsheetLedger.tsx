@@ -53,40 +53,104 @@ export default function SpreadsheetLedger() {
   const entityBanks = bankAccounts.filter((b) => b.entityId === activeEntity.id);
   const primaryBank = entityBanks.find((b) => b.type === "current") || entityBanks[0];
 
-  // Handle file drop / upload
-  const handleFileUpload = (file: File) => {
+  // Handle file drop / upload (PDF invoices, receipts, bank statements, CSV/TXT, Images)
+  const handleFileUpload = async (file: File) => {
     setIsProcessing(true);
-    const reader = new FileReader();
+    const lowerName = file.name.toLowerCase();
+    const isPlainText =
+      lowerName.endsWith(".csv") ||
+      lowerName.endsWith(".txt") ||
+      lowerName.endsWith(".tsv");
 
-    reader.onload = (e) => {
-      try {
-        const text = e.target?.result as string;
-        if (!text) {
+    try {
+      if (isPlainText) {
+        const text = await file.text();
+        if (!text.trim()) {
           showToast("Uploaded file was empty.", "error");
-          setIsProcessing(false);
           return;
         }
-
         const parsedRows = parseStatementText(text, activeEntity.id, file.name);
-        if (parsedRows.length === 0) {
-          showToast("No valid transaction rows found in file. Supported: CSV/TXT.", "error");
-        } else {
-          setRows(parsedRows);
-          setSelectedRowIds(new Set(parsedRows.map((r) => r.id)));
+        if (parsedRows.length > 0) {
+          setRows((prev) => [...parsedRows, ...prev]);
+          setSelectedRowIds((prev) => {
+            const next = new Set(prev);
+            parsedRows.forEach((r) => next.add(r.id));
+            return next;
+          });
           showToast(
             `Autonomous Agent parsed ${parsedRows.length} transactions from ${file.name}.`,
             "success"
           );
+          return;
         }
-      } catch (err) {
-        console.error("Statement parsing error:", err);
-        showToast("Error parsing statement file.", "error");
-      } finally {
-        setIsProcessing(false);
       }
-    };
 
-    reader.readAsText(file);
+      // Send PDF, images, or non-standard files to the server-side Document Parsing API
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("entityId", activeEntity.id);
+      formData.append("docType", "statement");
+      formData.append("vatRegistered", String(activeEntity.vatRegistered));
+
+      const response = await fetch("/api/documents/parse", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data?.ok) {
+        showToast(data?.error || `Could not parse ${file.name}.`, "error");
+        return;
+      }
+
+      const parsed = data.parsed;
+      const extractedRows: IngestionStatementRow[] =
+        Array.isArray(parsed?.statementRows) && parsed.statementRows.length > 0
+          ? parsed.statementRows
+          : [
+              {
+                id: `doc_row_${Date.now()}`,
+                date: parsed?.issueDate || new Date().toISOString().split("T")[0],
+                description: `${parsed?.counterpartyName || file.name} (${parsed?.referenceNumber || "DOC"})`,
+                counterparty: parsed?.counterpartyName || file.name,
+                amount: -(Math.abs(parsed?.totalAmount || 0)),
+                type: "debit",
+                accountCode: parsed?.suggestedAccountCode || "7020",
+                accountName: parsed?.suggestedAccountName || "General Operating Expense",
+                taxType: parsed?.taxType || "NONE",
+                confidence: parsed?.confidence || 0.78,
+                reasoning:
+                  parsed?.extractedTextPreview ||
+                  `Attached document ${file.name}. Confirm amount and nominal code before committing.`,
+                status: "pending",
+                sourceFile: file.name,
+              },
+            ];
+
+      setRows((prev) => [...extractedRows, ...prev]);
+      setSelectedRowIds((prev) => {
+        const next = new Set(prev);
+        extractedRows.forEach((r) => next.add(r.id));
+        return next;
+      });
+
+      if (parsed?.hasSelectableText) {
+        showToast(
+          `Extracted ${extractedRows.length} ledger ${extractedRows.length === 1 ? "entry" : "entries"} from ${file.name}. Review & commit below.`,
+          "success"
+        );
+      } else {
+        showToast(
+          `Uploaded ${file.name}. Scanned/image document attached — confirm amount & category before committing.`,
+          "info"
+        );
+      }
+    } catch (err) {
+      console.error("Document ingestion error:", err);
+      showToast("Error uploading document. Please verify the file and retry.", "error");
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   // Load Demonstration Batch
@@ -228,20 +292,21 @@ export default function SpreadsheetLedger() {
             type="file"
             ref={fileInputRef}
             className="hidden"
-            accept=".csv,.txt,.tsv"
+            accept=".pdf,.csv,.txt,.tsv,.png,.jpg,.jpeg,.webp,application/pdf,text/csv,image/*"
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) handleFileUpload(file);
+              e.target.value = "";
             }}
           />
 
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={isProcessing}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-200 text-black text-xs font-semibold transition-all shadow-md disabled:opacity-50 min-h-[38px]"
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-200 text-black text-xs font-semibold transition-all shadow-md disabled:opacity-50 min-h-[42px]"
           >
             <UploadCloud className="w-4 h-4 text-black" />
-            <span>Upload Statement (CSV)</span>
+            <span>{isProcessing ? "Parsing Document..." : "Upload PDF / Invoice / CSV"}</span>
           </button>
 
           <button
@@ -328,15 +393,15 @@ export default function SpreadsheetLedger() {
           </div>
           <div>
             <div className="text-sm font-semibold text-white">
-              Drop bank statement files here or click to browse
+              Drop PDF invoices, receipts, or bank statements here — or tap to browse
             </div>
             <p className="text-xs text-neutral-400 mt-1 max-w-md mx-auto">
-              Automated parser supports Tide Banking CSV, Starling Bank CSV, Barclays, Monzo, Revolut, HSBC, and standard UK bank exports.
+              Supports PDF Invoices &amp; Supplier Bills, JPG/PNG Receipts, plus Tide, Starling, Barclays, Monzo, Revolut &amp; HSBC CSV/PDF statements.
             </p>
           </div>
           <div className="pt-2 flex items-center space-x-2 text-[11px] font-mono text-neutral-500">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>100% Client-Side Private Extraction &bull; FRS 102 Compliant</span>
+            <span>PDF &amp; CSV Intelligent Extraction &bull; FRS 102 Compliant</span>
           </div>
         </div>
       ) : (

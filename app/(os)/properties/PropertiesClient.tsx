@@ -154,7 +154,7 @@ export default function PropertiesPage() {
             {formatGBP(netEquity)}
           </div>
           <span className="text-[10px] text-emerald-500 font-mono">
-            {((netEquity / totalValuation) * 100).toFixed(1)}% Equity Ratio
+            {totalValuation > 0 ? ((netEquity / totalValuation) * 100).toFixed(1) : "0.0"}% Equity Ratio
           </span>
         </div>
         <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">

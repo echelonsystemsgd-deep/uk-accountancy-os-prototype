@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
-import { UKTaxType } from "@/lib/types/accounting";
+import { SupplierBill, UKTaxType } from "@/lib/types/accounting";
 import {
   CreditCard,
   Plus,
@@ -13,24 +13,38 @@ import {
   X,
   Building,
   UploadCloud,
+  FileText,
+  Eye,
+  Sparkles,
+  Download,
 } from "lucide-react";
 
 export default function ExpensesPage() {
-  const { activeEntity, bills, createBill, markBillPaid, accounts, properties } =
+  const { activeEntity, bills, createBill, markBillPaid, accounts, properties, showToast } =
     useAccounting();
 
   const [activeTab, setActiveTab] = useState<"all" | "approved" | "paid">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [previewBill, setPreviewBill] = useState<SupplierBill | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const quickUploadRef = useRef<HTMLInputElement>(null);
+  const [isParsingPdf, setIsParsingPdf] = useState(false);
+  const [uploadedReceiptName, setUploadedReceiptName] = useState("");
+  const [uploadedReceiptDataUrl, setUploadedReceiptDataUrl] = useState<string | undefined>(undefined);
+  const [uploadedReceiptMime, setUploadedReceiptMime] = useState<string | undefined>(undefined);
+  const [uploadedReceiptSize, setUploadedReceiptSize] = useState<number | undefined>(undefined);
+  const [extractionNote, setExtractionNote] = useState("");
 
   useEffect(() => {
-    if (isModalOpen) {
+    if (isModalOpen || previewBill) {
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = "";
       };
     }
-  }, [isModalOpen]);
+  }, [isModalOpen, previewBill]);
 
   // New Bill Form State
   const [supplierName, setSupplierName] = useState("");
@@ -42,6 +56,57 @@ export default function ExpensesPage() {
   const [taxType, setTaxType] = useState<UKTaxType>("INPUT2");
   const [propertyId, setPropertyId] = useState("");
   const [description, setDescription] = useState("");
+
+  const handleReceiptFileUpload = async (file: File) => {
+    setIsParsingPdf(true);
+    setExtractionNote("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("entityId", activeEntity.id);
+      formData.append("docType", "bill");
+      formData.append("vatRegistered", String(activeEntity.vatRegistered));
+
+      const res = await fetch("/api/documents/parse", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        showToast(data?.error || "Failed to upload receipt/PDF.", "error");
+        return;
+      }
+
+      const parsed = data.parsed;
+      setUploadedReceiptName(file.name);
+      setUploadedReceiptDataUrl(data.previewDataUrl);
+      setUploadedReceiptMime(file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg"));
+      setUploadedReceiptSize(file.size);
+
+      if (parsed?.counterpartyName) setSupplierName(parsed.counterpartyName);
+      if (parsed?.referenceNumber) setBillNumber(parsed.referenceNumber);
+      if (parsed?.subtotal && parsed.subtotal > 0) setAmount(parsed.subtotal);
+      else if (parsed?.totalAmount && parsed.totalAmount > 0) setAmount(parsed.totalAmount);
+      if (parsed?.taxType) setTaxType(parsed.taxType);
+      if (parsed?.description) setDescription(parsed.description);
+      if (parsed?.suggestedAccountCode) {
+        const exists = accounts.some((a) => a.code === parsed.suggestedAccountCode);
+        if (exists) setAccountCode(parsed.suggestedAccountCode);
+      }
+
+      setExtractionNote(
+        parsed?.hasSelectableText
+          ? `Extracted fields from ${file.name}. Verify figures below before posting.`
+          : `Attached ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB). Enter or confirm net amount below.`
+      );
+      showToast(`Uploaded ${file.name} and auto-populated bill details.`, "success");
+    } catch (err) {
+      console.error("Receipt upload failed:", err);
+      showToast("Error uploading file. Please try again.", "error");
+    } finally {
+      setIsParsingPdf(false);
+    }
+  };
 
   const isSpv = activeEntity.entityType === "spv_property";
   const entityBills = bills.filter((b) => b.entityId === activeEntity.id);
@@ -95,7 +160,10 @@ export default function ExpensesPage() {
       totalAmount,
       amountPaid: 0,
       balanceDue: totalAmount,
-      receiptName: "verified_receipt.pdf",
+      receiptName: uploadedReceiptName || undefined,
+      receiptDataUrl: uploadedReceiptDataUrl,
+      receiptMimeType: uploadedReceiptMime,
+      receiptSize: uploadedReceiptSize,
     });
 
     setIsModalOpen(false);
@@ -103,47 +171,77 @@ export default function ExpensesPage() {
     setBillNumber("");
     setAmount(0);
     setDescription("");
+    setUploadedReceiptName("");
+    setUploadedReceiptDataUrl(undefined);
+    setUploadedReceiptMime(undefined);
+    setUploadedReceiptSize(undefined);
+    setExtractionNote("");
   };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
+      {/* Hidden Quick PDF Upload Input */}
+      <input
+        type="file"
+        ref={quickUploadRef}
+        className="hidden"
+        accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            setIsModalOpen(true);
+            handleReceiptFileUpload(file);
+          }
+          e.target.value = "";
+        }}
+      />
+
       {/* Top Banner */}
-      <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
+      <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 hud-panel">
         <span className="hud-bracket hud-bracket-tl" />
         <span className="hud-bracket hud-bracket-tr" />
         <span className="hud-bracket hud-bracket-bl" />
         <span className="hud-bracket hud-bracket-br" />
         <div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              Purchase Ledger & Accounts Payable
+              Purchase Ledger &amp; Accounts Payable
             </span>
             <span className="text-xs text-neutral-400 font-mono">
-              VAT Box 4 & 7
+              VAT Box 4 &amp; 7
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
-            Supplier Bills & Expenses
+          <h1 className="text-xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-2">
+            Supplier Bills &amp; Expenses
           </h1>
-          <p className="text-xs text-neutral-400 mt-0.5 font-sans">
-            Operational expenses, contractor costs & receipt tracking for {activeEntity.name}
+          <p className="text-xs text-neutral-400 mt-1 font-sans">
+            Upload PDF supplier invoices/receipts, track contractor costs &amp; claim VAT for {activeEntity.name}
           </p>
         </div>
 
-        <div className="flex items-center space-x-4">
-          <div className="text-right">
-            <span className="text-xs text-neutral-400 font-mono">Outstanding AP</span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 pt-3 lg:pt-0 border-t border-white/10 lg:border-t-0 w-full lg:w-auto">
+          <div className="flex items-baseline justify-between sm:flex-col sm:items-end gap-1">
+            <span className="text-xs text-neutral-400 font-mono uppercase tracking-wider">Outstanding AP</span>
             <div className="text-xl sm:text-2xl font-bold text-white font-mono">
               {formatGBP(totalPayable)}
             </div>
           </div>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Record Bill</span>
-          </button>
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <button
+              onClick={() => quickUploadRef.current?.click()}
+              className="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 font-medium text-xs transition-colors shadow-sm whitespace-nowrap min-h-[44px]"
+            >
+              <UploadCloud className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              <span>Upload PDF</span>
+            </button>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm whitespace-nowrap min-h-[44px]"
+            >
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span>Record Bill</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -252,16 +350,25 @@ export default function ExpensesPage() {
                 </div>
               </div>
 
-              {bill.status !== "paid" && (
-                <div className="pt-2">
+              <div className="pt-2 flex items-center gap-2">
+                {bill.receiptName && (
+                  <button
+                    onClick={() => setPreviewBill(bill)}
+                    className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/10 text-xs font-mono transition-colors min-h-[44px] flex items-center justify-center space-x-1.5"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="truncate max-w-[110px]">View PDF</span>
+                  </button>
+                )}
+                {bill.status !== "paid" && (
                   <button
                     onClick={() => markBillPaid(bill.id)}
-                    className="w-full py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium transition-colors min-h-[44px] flex items-center justify-center shadow-sm"
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium transition-colors min-h-[44px] flex items-center justify-center shadow-sm"
                   >
-                    Settle & Clear Bill
+                    Settle &amp; Clear Bill
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ))
         )}
@@ -328,13 +435,22 @@ export default function ExpensesPage() {
                       {bill.status.toUpperCase()}
                     </span>
                   </td>
-                  <td className="p-3.5 text-right whitespace-nowrap">
+                  <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
+                    {bill.receiptName && (
+                      <button
+                        onClick={() => setPreviewBill(bill)}
+                        title={`View attached receipt: ${bill.receiptName}`}
+                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-400 border border-white/10 transition-colors inline-flex items-center min-h-[36px] min-w-[36px] justify-center"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     {bill.status !== "paid" ? (
                       <button
                         onClick={() => markBillPaid(bill.id)}
                         className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium transition-colors min-h-[36px]"
                       >
-                        Settle & Clear
+                        Settle &amp; Clear
                       </button>
                     ) : (
                       <span className="text-neutral-500 text-xs font-mono">Cleared</span>
@@ -368,6 +484,45 @@ export default function ExpensesPage() {
             </div>
 
             <form onSubmit={handleCreateBill} className="space-y-4 mt-4">
+              {/* Interactive PDF / Receipt Upload Dropzone */}
+              <div>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  className="hidden"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleReceiptFileUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleReceiptFileUpload(file);
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border border-dashed border-emerald-500/40 hover:border-emerald-400 bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08] rounded-xl p-4 text-center cursor-pointer transition-all"
+                >
+                  <div className="flex flex-col items-center space-y-1.5">
+                    <UploadCloud className="w-6 h-6 text-emerald-400" />
+                    <span className="text-xs font-semibold text-white">
+                      {isParsingPdf
+                        ? "Extracting invoice fields from PDF..."
+                        : uploadedReceiptName
+                        ? `Attached: ${uploadedReceiptName}`
+                        : "Upload Supplier Invoice / Receipt (PDF, PNG, JPG)"}
+                    </span>
+                    <span className="text-[11px] text-neutral-400">
+                      {extractionNote || "Drop file here or tap to browse — auto-extracts supplier, ref & amount"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-mono text-neutral-400 mb-1">
                   Supplier Name *
@@ -382,7 +537,7 @@ export default function ExpensesPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 items-end">
                 <div>
                   <label className="block text-xs font-mono text-neutral-400 mb-1">
                     Invoice/Bill Reference
@@ -457,6 +612,22 @@ export default function ExpensesPage() {
 
               <div>
                 <label className="block text-xs font-mono text-neutral-400 mb-1">
+                  VAT Treatment (UK MTD)
+                </label>
+                <select
+                  value={taxType}
+                  onChange={(e) => setTaxType(e.target.value as UKTaxType)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none"
+                >
+                  <option value="INPUT2" className="bg-[#0c0c0c]">20% Standard Rate Input VAT (Reclaimable)</option>
+                  <option value="ZERORATEDINPUT" className="bg-[#0c0c0c]">0% Zero Rated Input</option>
+                  <option value="EXEMPTEXPENSES" className="bg-[#0c0c0c]">VAT Exempt (Insurance / Bank Fees)</option>
+                  <option value="NONE" className="bg-[#0c0c0c]">No VAT / Out of Scope</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono text-neutral-400 mb-1">
                   Description / Item Breakdown
                 </label>
                 <input
@@ -484,6 +655,69 @@ export default function ExpensesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Attached PDF / Receipt Preview Modal */}
+      {previewBill && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-[#0c0c0c] border border-white/15 p-4 sm:p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 gap-2">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-white truncate">
+                  {previewBill.receiptName || "Attached Receipt"}
+                </h3>
+                <p className="text-xs text-neutral-400 font-mono truncate">
+                  {previewBill.billNumber} &bull; {previewBill.supplierName} &bull; {formatGBP(previewBill.totalAmount)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {previewBill.receiptDataUrl && (
+                  <a
+                    href={previewBill.receiptDataUrl}
+                    download={previewBill.receiptName || `${previewBill.billNumber}.pdf`}
+                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
+                <button
+                  onClick={() => setPreviewBill(null)}
+                  className="p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+                  aria-label="Close preview"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 flex-1 overflow-auto rounded-xl bg-black border border-white/10 min-h-[320px] flex items-center justify-center">
+              {previewBill.receiptDataUrl ? (
+                previewBill.receiptMimeType?.startsWith("image/") ? (
+                  <img
+                    src={previewBill.receiptDataUrl}
+                    alt={previewBill.receiptName || "Receipt"}
+                    className="max-w-full max-h-[65vh] object-contain"
+                  />
+                ) : (
+                  <iframe
+                    src={previewBill.receiptDataUrl}
+                    title={previewBill.receiptName || "PDF Preview"}
+                    className="w-full h-[65vh] rounded-xl bg-white"
+                  />
+                )
+              ) : (
+                <div className="p-8 text-center space-y-2">
+                  <FileText className="w-10 h-10 text-emerald-400 mx-auto" />
+                  <p className="text-sm text-white font-semibold">{previewBill.receiptName}</p>
+                  <p className="text-xs text-neutral-400 max-w-sm">
+                    File metadata verified and archived on this bill record (files larger than 2.5 MB store metadata only in browser local storage).
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

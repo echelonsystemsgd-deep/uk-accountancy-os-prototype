@@ -66,28 +66,28 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-black/95 backdrop-blur-md border-b border-white/[0.08] transition-all">
-        <div className="w-full px-4 lg:px-6 h-16 flex items-center justify-between">
+      <header className="sticky top-0 z-40 w-full bg-black border-b border-white/[0.08] transition-all">
+        <div className="w-full px-3 sm:px-4 lg:px-6 h-16 flex items-center justify-between gap-2">
           {/* Left: Brand & Sister Identity */}
-          <div className="flex items-center space-x-2 sm:space-x-3 lg:space-x-4 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-w-0">
             <button
               onClick={toggleMobileMenu}
-              className="lg:hidden p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors flex-shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="lg:hidden p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors flex-shrink-0 h-10 w-10 flex items-center justify-center"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <Link href="/dashboard" className="flex items-center space-x-2.5 sm:space-x-3 group min-w-0">
-              <div className="relative w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center text-white font-cinzel font-bold text-sm tracking-wider group-hover:border-white/40 transition-all shadow-[0_0_12px_rgba(255,255,255,0.1)] flex-shrink-0">
+            <Link href="/dashboard" className="flex items-center gap-2 sm:gap-3 group min-w-0">
+              <div className="relative w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center text-white font-cinzel font-bold text-xs sm:text-sm tracking-wider group-hover:border-white/40 transition-all shadow-[0_0_12px_rgba(255,255,255,0.1)] flex-shrink-0">
                 <span className="hud-bracket hud-bracket-tl !w-1.5 !h-1.5" />
                 <span className="hud-bracket hud-bracket-br !w-1.5 !h-1.5" />
                 MW
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-xs sm:text-sm font-cinzel font-bold tracking-wider text-white flex items-center space-x-1.5 sm:space-x-2">
+                <span className="text-xs sm:text-sm font-cinzel font-bold tracking-wider text-white flex items-center gap-1.5 sm:gap-2">
                   <span className="hidden sm:inline">MERCIAN WEALTH</span>
-                  <span className="sm:hidden font-cinzel text-xs font-bold">MERCIAN</span>
+                  <span className="sm:hidden font-cinzel text-[11px] font-bold tracking-widest">MERCIAN</span>
                   <span className="hidden sm:inline-block text-[9px] uppercase tracking-widest text-neutral-300 font-mono font-medium px-1.5 py-0.5 rounded bg-white/10 border border-white/20">
                     OS
                   </span>
@@ -100,7 +100,7 @@ export default function Header() {
           </div>
 
           {/* Center: Command Palette Trigger & Entity Switcher */}
-          <div className="flex items-center space-x-2 sm:space-x-2.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
             {/* Quick Search / Command Trigger - Desktop */}
             <button
               onClick={() => setCommandPaletteOpen(true)}
@@ -116,7 +116,7 @@ export default function Header() {
             {/* Quick Search Trigger - Mobile */}
             <button
               onClick={() => setCommandPaletteOpen(true)}
-              className="md:hidden p-2 rounded-xl bg-white/[0.04] border border-white/10 text-neutral-400 hover:text-white min-h-[38px] min-w-[38px] flex items-center justify-center transition-colors"
+              className="md:hidden p-2 rounded-xl bg-white/[0.04] border border-white/10 text-neutral-400 hover:text-white h-9 w-9 flex items-center justify-center transition-colors flex-shrink-0"
               aria-label="Search ledger"
             >
               <Search className="w-4 h-4 text-neutral-300" />
@@ -125,8 +125,9 @@ export default function Header() {
             {/* Mobile Public Website Shortcut */}
             <Link
               href="/"
-              className="lg:hidden flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-400 text-xs font-mono min-h-[38px]"
+              className="lg:hidden flex items-center justify-center gap-1 px-2 sm:px-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-400 text-xs font-mono h-9 min-w-[36px] flex-shrink-0"
               title="Return to Public Website"
+              aria-label="Return to Public Website"
             >
               <Globe className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Site</span>
@@ -136,20 +137,22 @@ export default function Header() {
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center space-x-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0c0c0c] border border-white/10 hover:border-white/30 text-neutral-200 hover:text-white text-xs transition-all shadow-sm group max-w-[135px] sm:max-w-none min-h-[38px]"
+                className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-[#0c0c0c] border border-white/15 hover:border-white/30 text-neutral-200 hover:text-white text-xs transition-all shadow-sm group max-w-[128px] sm:max-w-none h-9 sm:h-10"
+                aria-expanded={dropdownOpen}
+                aria-haspopup="menu"
               >
-                <div className="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-white border border-white/20 flex-shrink-0">
+                <div className="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-emerald-400 border border-white/20 flex-shrink-0">
                   {activeEntity.entityType === "spv_property" ? (
-                    <Building2 className="w-3.5 h-3.5" />
+                    <Building2 className="w-3 h-3" />
                   ) : (
-                    <Cpu className="w-3.5 h-3.5" />
+                    <Cpu className="w-3 h-3" />
                   )}
                 </div>
                 <div className="flex flex-col text-left min-w-0">
-                  <span className="text-[9px] uppercase font-mono text-neutral-400 hidden sm:block">
+                  <span className="text-[9px] uppercase font-mono text-neutral-400 hidden sm:block leading-none mb-0.5">
                     Active Entity
                   </span>
-                  <span className="font-medium text-xs text-white max-w-[70px] sm:max-w-[160px] md:max-w-[220px] truncate">
+                  <span className="font-medium text-[11px] sm:text-xs text-white max-w-[66px] sm:max-w-[160px] md:max-w-[220px] truncate leading-tight">
                     {activeEntity.name}
                   </span>
                 </div>
@@ -160,9 +163,18 @@ export default function Header() {
                 />
               </button>
 
-              {/* Switcher Dropdown */}
+              {/* Mobile Backdrop Scrim */}
               {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-xs sm:w-80 rounded-xl bg-[#0c0c0c] border border-white/15 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150 hud-panel">
+                <div
+                  onClick={() => setDropdownOpen(false)}
+                  className="sm:hidden fixed inset-0 top-16 bg-black/70 backdrop-blur-sm z-40"
+                  aria-hidden="true"
+                />
+              )}
+
+              {/* Switcher Dropdown — Fixed directly below header on mobile, absolute on sm+ */}
+              {dropdownOpen && (
+                <div className="fixed top-[72px] left-3 right-3 sm:absolute sm:top-full sm:left-auto sm:right-0 sm:mt-2 sm:w-80 rounded-xl bg-[#0b0b0c] border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.95)] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                   <span className="hud-bracket hud-bracket-tl" />
                   <span className="hud-bracket hud-bracket-tr" />
                   <span className="hud-bracket hud-bracket-bl" />

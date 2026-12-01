@@ -22,7 +22,7 @@ import {
   getAccountByCode,
 } from "./accounting/chartOfAccounts";
 import { ENTITY_PROFILES } from "./accounting/entities";
-import { AUTHORIZED_DIRECTORS, clearAuthCookie } from "./auth";
+import { AUTHORIZED_DIRECTORS, clearAuthCookie, generateSessionToken, setAuthCookie, verifySessionToken } from "./auth";
 export { ENTITY_PROFILES };
 
 // Initial Data (Clean Zero Slate for live data entry across both clients)
@@ -219,9 +219,10 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
   const [isDataLoaded, setIsDataLoaded] = useState(false);
 
-  // Hydrate auth session and entity from localStorage
+  // Hydrate auth session and entity from localStorage or verified cookie
   useEffect(() => {
     if (typeof window !== "undefined") {
+      let hydrated = false;
       const storedAuth = localStorage.getItem("mw_auth_user");
       if (storedAuth) {
         try {
@@ -229,16 +230,22 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           const normalizedEmail = (parsed?.email || "").toLowerCase().trim();
           const authorized = AUTHORIZED_DIRECTORS[normalizedEmail];
 
-          // Strict Security Check: Verify director email and entity cannot be spoofed
-          if (authorized && parsed.entityId === authorized.entityId) {
+          // Verify authorized director email (dual-context directors can switch between both entities)
+          if (authorized) {
+            const validEntity: EntityId =
+              parsed?.entityId === "legacy_wealth" || parsed?.entityId === "mercian_automation"
+                ? parsed.entityId
+                : authorized.entityId;
             setCurrentUser({
               email: normalizedEmail,
               name: authorized.name,
-              entityId: authorized.entityId,
+              entityId: validEntity,
             });
-            setActiveEntityId(authorized.entityId);
+            setActiveEntityId(validEntity);
+            // Keep cookie synced with valid director session
+            setAuthCookie(generateSessionToken(normalizedEmail, validEntity));
+            hydrated = true;
           } else {
-            // Tampered or unauthorized user in localStorage: wipe out immediately!
             localStorage.removeItem("mw_auth_user");
             clearAuthCookie();
             setCurrentUser(null);
@@ -249,6 +256,25 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           setCurrentUser(null);
         }
       }
+
+      // If localStorage was empty but a valid mw_session cookie exists, hydrate from cookie
+      if (!hydrated && typeof document !== "undefined") {
+        const match = document.cookie.match(/(?:^|;\s*)mw_session=([^;]+)/);
+        if (match?.[1]) {
+          const verification = verifySessionToken(match[1]);
+          if (verification.isValid && verification.email && verification.entityId && verification.name) {
+            const cookieUser: AuthUser = {
+              email: verification.email,
+              name: verification.name,
+              entityId: verification.entityId,
+            };
+            setCurrentUser(cookieUser);
+            setActiveEntityId(verification.entityId);
+            localStorage.setItem("mw_auth_user", JSON.stringify(cookieUser));
+          }
+        }
+      }
+
       setIsAuthLoaded(true);
 
       const savedEntity = localStorage.getItem("mwa_active_entity");
@@ -360,8 +386,12 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     if (typeof window !== "undefined") {
       localStorage.removeItem("mw_auth_user");
       clearAuthCookie();
+      fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     }
     showToast("Signed out of secure session.", "info");
+    if (typeof window !== "undefined") {
+      window.location.assign("/");
+    }
   };
 
   const switchEntity = (id: EntityId) => {
@@ -372,6 +402,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         const updated = { ...currentUser, entityId: id };
         setCurrentUser(updated);
         localStorage.setItem("mw_auth_user", JSON.stringify(updated));
+        setAuthCookie(generateSessionToken(currentUser.email, id));
       }
     }
     setIsMobileMenuOpen(false);

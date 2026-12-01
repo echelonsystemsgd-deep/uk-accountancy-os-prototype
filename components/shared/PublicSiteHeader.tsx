@@ -3,11 +3,14 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAccounting } from "@/lib/store";
 import { ambientSynth } from "@/lib/audioSynth";
 import { Volume2, VolumeX, X, ArrowUpRight, ChevronRight } from "lucide-react";
 
 export default function PublicSiteHeader() {
   const pathname = usePathname();
+  const { isAuthenticated } = useAccounting();
+  const portalHref = isAuthenticated ? "/dashboard" : "/login";
   const [menuOpen, setMenuOpen] = useState(false);
   const [audioActive, setAudioActive] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -52,9 +55,9 @@ export default function PublicSiteHeader() {
     { num: "02", label: "Custom Software", href: "/custom-software" },
     { num: "03", label: "Work & Systems", href: "/work" },
     { num: "04", label: "About", href: "/about" },
-    { num: "05", label: "Contact", href: "/contact" },
-    { num: "06", label: "Accounting OS Console", href: "/dashboard" },
-    { num: "07", label: "Section 24 Simulator", href: "/simulator" },
+    { num: "05", label: "Section 24 Simulator", href: "/simulator" },
+    { num: "06", label: "Contact", href: "/contact" },
+    { num: "07", label: "Client Portal", href: portalHref },
   ];
 
   return (
@@ -125,9 +128,9 @@ export default function PublicSiteHeader() {
             )}
           </button>
 
-          {/* Client Portal Link (Desktop Only) */}
+          {/* Client Portal Link (The Single Portal Access Button on Desktop) */}
           <Link
-            href="/dashboard"
+            href={portalHref}
             className="cerbo-pill !hidden md:!inline-flex"
           >
             <span>Client Portal</span>

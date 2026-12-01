@@ -146,10 +146,10 @@ export default function CustomSoftwareClient() {
                 <span className="cerbo-pill__dot" />
               </a>
               <Link
-                href="/dashboard"
+                href="/simulator"
                 className="inline-flex items-center space-x-2 text-xs font-mono tracking-widest text-neutral-400 hover:text-white uppercase transition-colors px-4 py-2"
               >
-                <span>Explore Live OS</span>
+                <span>Try S24 Tax Simulator</span>
                 <ArrowUpRight className="w-4 h-4 text-emerald-400" />
               </Link>
             </div>
@@ -594,10 +594,10 @@ export default function CustomSoftwareClient() {
               <span className="cerbo-pill__dot" />
             </Link>
             <Link
-              href="/dashboard"
+              href="/work"
               className="inline-flex items-center space-x-2 text-xs font-mono tracking-widest text-neutral-400 hover:text-white uppercase transition-colors px-4 py-2"
             >
-              <span>Launch Live OS</span>
+              <span>See Production Systems</span>
               <ArrowUpRight className="w-4 h-4 text-emerald-400" />
             </Link>
           </div>

@@ -104,6 +104,8 @@ export interface SalesInvoice {
   balanceDue: number;
   notes?: string;
   pdfUrl?: string;
+  uploadedPdfName?: string;
+  uploadedPdfDataUrl?: string;
 }
 
 export interface SupplierBillLineItem {
@@ -132,6 +134,9 @@ export interface SupplierBill {
   amountPaid: number;
   balanceDue: number;
   receiptName?: string;
+  receiptDataUrl?: string;
+  receiptMimeType?: string;
+  receiptSize?: number;
   isCapitalExpense?: boolean;
 }
 
@@ -162,6 +167,8 @@ export interface BankFeedTransaction {
   matchedNominalCode?: string;
   suggestedAccountCode?: string;
   confidenceScore?: number;
+  attachmentName?: string;
+  attachmentDataUrl?: string;
 }
 
 export interface DLAEntry {

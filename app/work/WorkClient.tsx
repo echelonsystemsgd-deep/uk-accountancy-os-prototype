@@ -30,7 +30,7 @@ export default function WorkClient() {
       desc: "Institutional 3D client portal with real-time financial telemetry, procedural Three.js shader landscapes, and instantaneous client context switching.",
       tags: ["Three.js", "WebGL", "TypeScript", "TailwindCSS"],
       status: "LIVE PRODUCTION",
-      href: "/dashboard",
+      href: "/custom-software",
     },
     {
       id: "02",
@@ -40,7 +40,7 @@ export default function WorkClient() {
       desc: "AST tenancy matrix tracking £75,600+ gross annual rental collections, Section 24 corporate interest relief, and deposit protection references.",
       tags: ["Property SPV", "Section 24", "Rent Roll", "FRS 105"],
       status: "ACTIVE CLIENT",
-      href: "/properties",
+      href: "#spv-vehicle",
     },
     {
       id: "03",
@@ -50,7 +50,7 @@ export default function WorkClient() {
       desc: "Live cost-of-sales classifier matching API token usage from OpenAI and Anthropic against client retainer deliverables and MTD VAT Box 4.",
       tags: ["AI Tokens", "Cost of Sales", "MTD VAT", "AWS VPC"],
       status: "ACTIVE CLIENT",
-      href: "/expenses",
+      href: "#trading-agency",
     },
     {
       id: "04",
@@ -70,7 +70,7 @@ export default function WorkClient() {
       desc: "Real-time director equity ledger monitoring loan injections, tax-free capital repayments, and statutory Section 455 tax exposure.",
       tags: ["DLA", "Section 455", "Equity", "Double-Entry"],
       status: "ACTIVE CLIENT",
-      href: "/dla",
+      href: "#s455-monitor",
     },
     {
       id: "06",
@@ -80,46 +80,50 @@ export default function WorkClient() {
       desc: "Synchronous double-entry audit sheet enforcing Debits = Credits equilibrium across FRS 102 (1A) and FRS 105 nominal accounts.",
       tags: ["Trial Balance", "FRS 102", "Audit Sheet", "P&L"],
       status: "ACTIVE CLIENT",
-      href: "/ledger",
+      href: "#statutory-engine",
     },
   ];
 
   const systems = [
     {
       id: "01",
+      anchor: "statutory-engine",
       title: "Unified Multi-Entity Accounting OS",
       subtitle: "Custom Software · Multi-Client Practice",
       desc: "One system for both property investment vehicles and commercial software agencies: sales ledger, accounts payable, banking feeds, and tax engines communicate in real time.",
       impact: "Zero monthly per-user licensing fees. Zero page reloads when switching operating entities.",
       badge: "Flagship OS",
-      href: "/dashboard",
+      href: "/custom-software",
     },
     {
       id: "02",
+      anchor: "spv-vehicle",
       title: "Sukhpreet Kaur Legacy Wealth Limited",
       subtitle: "SPV Property Engine · Berkshire UK",
       desc: "Specialized vehicle architecture engineered for UK property investors. 100% corporate mortgage interest deduction automatically posted to statutory CT600 Corporation Tax records.",
       impact: "Saves £13,800+ annually in Section 24 income tax restrictions compared to personal ownership.",
       badge: "Property SPV",
-      href: "/properties",
+      href: "/simulator",
     },
     {
       id: "03",
+      anchor: "trading-agency",
       title: "Mercian Wealth Automation Limited",
       subtitle: "Trading Agency Engine · West Midlands UK",
       desc: "High-throughput commercial agency software managing client retainer invoicing, automated supplier expense matching, and quarterly HMRC Making Tax Digital (MTD) VAT returns.",
       impact: "Cuts weekly manual bookkeeping time from 6 hours down to sub-5 minutes.",
       badge: "Commercial Agency",
-      href: "/sales",
+      href: "/custom-software#calculator",
     },
     {
       id: "04",
+      anchor: "s455-monitor",
       title: "Director Extraction & S455 Monitor",
       subtitle: "Corporate Treasury & Equity Architecture",
       desc: "Real-time director loan tracking preventing accidental 33.75% Section 455 HMRC penalty charges. Models tax-free capital repayments against dividends and salary.",
       impact: "100% statutory compliance with Companies House and HMRC disclosure standards.",
       badge: "Treasury Hub",
-      href: "/dla",
+      href: "/contact",
     },
   ];
 
@@ -253,7 +257,8 @@ export default function WorkClient() {
             {systems.map((sys) => (
               <div
                 key={sys.id}
-                className="border border-white/10 bg-neutral-950/80 rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-white/20 transition-all"
+                id={sys.anchor}
+                className="scroll-mt-28 border border-white/10 bg-neutral-950/80 rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center hover:border-white/20 transition-all"
               >
                 <div className="lg:col-span-8 space-y-4">
                   <div className="flex items-center gap-3">
@@ -317,10 +322,10 @@ export default function WorkClient() {
               <span className="cerbo-pill__dot" />
             </Link>
             <Link
-              href="/dashboard"
+              href="/simulator"
               className="inline-flex items-center space-x-2 text-xs font-mono tracking-widest text-neutral-400 hover:text-white uppercase transition-colors px-4 py-2"
             >
-              <span>Explore Live Practice OS</span>
+              <span>Try Tax Simulator</span>
               <ArrowUpRight className="w-4 h-4 text-emerald-400" />
             </Link>
           </div>
