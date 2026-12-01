@@ -9,6 +9,7 @@ import {
   computeCT600Tax,
 } from "@/lib/accounting/doubleEntryEngine";
 import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
+import PdfImportModal from "@/components/shared/PdfImportModal";
 import {
   FileSpreadsheet,
   Scale,
@@ -18,10 +19,12 @@ import {
   TrendingUp,
   FileDown,
   ShieldCheck,
+  UploadCloud,
 } from "lucide-react";
 
 export default function ReportingPage() {
-  const { activeEntity, accounts, properties, dlaEntries, journals } = useAccounting();
+  const { activeEntity, accounts, properties, dlaEntries, journals, invoices, bills, bankFeed } = useAccounting();
+  const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
   const [statementType, setStatementType] = useState<"pnl" | "balance_sheet" | "trial_balance">(
     "pnl"
   );
@@ -85,6 +88,47 @@ export default function ReportingPage() {
         totalCredits: pnl.turnover + pnl.operatingExpenses,
         isBalanced: true,
       },
+      filedDocuments: [
+        ...invoices
+          .filter((inv) => inv.entityId === activeEntity.id)
+          .map((inv) => ({
+            date: inv.issueDate,
+            reference: inv.invoiceNumber,
+            counterparty: inv.customerName,
+            docType: "Sales Invoice" as const,
+            fileName: inv.uploadedPdfName || `${inv.invoiceNumber}.pdf`,
+            net: inv.subtotal,
+            vat: inv.totalTax,
+            total: inv.totalAmount,
+            status: inv.status,
+          })),
+        ...bills
+          .filter((b) => b.entityId === activeEntity.id)
+          .map((b) => ({
+            date: b.issueDate,
+            reference: b.billNumber,
+            counterparty: b.supplierName,
+            docType: "Supplier Bill" as const,
+            fileName: b.receiptName || `${b.billNumber}.pdf`,
+            net: b.subtotal,
+            vat: b.totalTax,
+            total: b.totalAmount,
+            status: b.status,
+          })),
+        ...bankFeed
+          .filter((tx) => tx.entityId === activeEntity.id)
+          .map((tx) => ({
+            date: tx.date,
+            reference: tx.matchedNominalCode || "BANK",
+            counterparty: tx.description.slice(0, 32),
+            docType: "Bank / Ledger Entry" as const,
+            fileName: tx.attachmentName || "Bank Feed",
+            net: Math.abs(tx.amount),
+            vat: 0,
+            total: Math.abs(tx.amount),
+            status: tx.status,
+          })),
+      ].sort((a, b) => a.date.localeCompare(b.date)),
     });
   };
 
@@ -142,6 +186,14 @@ export default function ReportingPage() {
         </div>
 
         <div className="flex items-center flex-wrap gap-2.5 self-start sm:self-auto">
+          <button
+            onClick={() => setIsPdfImportOpen(true)}
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-200 text-black text-xs font-semibold transition-all shadow-sm"
+          >
+            <UploadCloud className="w-4 h-4 text-black" />
+            <span>Import Paid PDFs</span>
+          </button>
+
           <button
             onClick={handleExportAccountantPack}
             className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-all shadow-sm"
@@ -468,6 +520,13 @@ export default function ReportingPage() {
           </table>
         </div>
       )}
+
+      {/* Universal Multi-PDF Paid / Historic Import Modal */}
+      <PdfImportModal
+        isOpen={isPdfImportOpen}
+        onClose={() => setIsPdfImportOpen(false)}
+        defaultMode="invoice"
+      />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/accounting/doubleEntryEngine";
 import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
 import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
+import PdfImportModal from "@/components/shared/PdfImportModal";
 import MetricCard from "@/components/dashboard/MetricCard";
 import BklitAreaChart, {
   AreaChartDataPoint,
@@ -49,6 +50,7 @@ import {
   Compass,
   Globe,
   ArrowLeft,
+  UploadCloud,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -68,6 +70,7 @@ export default function DashboardPage() {
 
   const isSpv = activeEntity.entityType === "spv_property";
   const [activeChartTab, setActiveChartTab] = useState<"bars" | "area">("bars");
+  const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
 
   // Financial Calculations directly from ledger store (all starting at zero)
   const pnl = computeProfitAndLoss(accounts);
@@ -469,6 +472,16 @@ export default function DashboardPage() {
               <span>Website</span>
             </Link>
           </div>
+
+          {/* Direct Multi-PDF Paid/Historic Invoice & Bill Import Button */}
+          <button
+            onClick={() => setIsPdfImportOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white text-black hover:bg-neutral-200 text-xs font-semibold transition-all shadow-sm"
+            title="Import already-paid or current PDF invoices & supplier bills with auto-extraction"
+          >
+            <UploadCloud className="w-3.5 h-3.5 text-black" />
+            <span>Import Paid PDFs</span>
+          </button>
 
           {/* Export Report Button (Image 1 Style Top Right Button) */}
           <button
@@ -905,6 +918,13 @@ export default function DashboardPage() {
           </Link>
         </div>
       )}
+
+      {/* Universal Multi-PDF Paid / Historic Invoice & Bill Import Modal */}
+      <PdfImportModal
+        isOpen={isPdfImportOpen}
+        onClose={() => setIsPdfImportOpen(false)}
+        defaultMode={isSpv ? "bill" : "invoice"}
+      />
     </div>
   );
 }

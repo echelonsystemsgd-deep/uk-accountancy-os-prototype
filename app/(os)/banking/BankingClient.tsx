@@ -6,6 +6,7 @@ import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { UK_BANKS } from "@/lib/accounting/ingestionAgent";
 import { UKBankCode } from "@/lib/types/accounting";
 import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
+import PdfImportModal from "@/components/shared/PdfImportModal";
 import {
   Landmark,
   CheckCircle2,
@@ -20,6 +21,7 @@ import {
   CreditCard,
   Building2,
   Cpu,
+  UploadCloud,
 } from "lucide-react";
 
 export default function BankingPage() {
@@ -37,6 +39,7 @@ export default function BankingPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAddBankModalOpen, setIsAddBankModalOpen] = useState(false);
+  const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
 
   // New Bank Form State
   const [newBankCode, setNewBankCode] = useState<UKBankCode>(
@@ -155,6 +158,13 @@ export default function BankingPage() {
             </span>
           </div>
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <button
+              onClick={() => setIsPdfImportOpen(true)}
+              className="col-span-2 sm:col-span-1 flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-medium text-xs border border-emerald-500/30 transition-all shadow-sm whitespace-nowrap min-h-[44px]"
+            >
+              <UploadCloud className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              <span>Import Paid PDFs</span>
+            </button>
             <button
               onClick={() => setIsAddBankModalOpen(true)}
               className="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-xs border border-white/15 transition-all shadow-sm whitespace-nowrap min-h-[44px]"
@@ -713,6 +723,13 @@ export default function BankingPage() {
           </div>
         </div>
       )}
+
+      {/* Universal Multi-PDF Paid / Historic Import Modal */}
+      <PdfImportModal
+        isOpen={isPdfImportOpen}
+        onClose={() => setIsPdfImportOpen(false)}
+        defaultMode="bill"
+      />
     </div>
   );
 }

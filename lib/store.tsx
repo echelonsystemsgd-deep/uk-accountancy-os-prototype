@@ -142,9 +142,9 @@ interface AccountingContextType {
   dlaEntries: DLAEntry[];
   properties: PropertyAsset[];
   journals: JournalEntry[];
-  createInvoice: (invoice: Omit<SalesInvoice, "id">) => void;
+  createInvoice: (invoice: Omit<SalesInvoice, "id">, options?: { updateBankBalance?: boolean }) => void;
   markInvoicePaid: (invoiceId: string) => void;
-  createBill: (bill: Omit<SupplierBill, "id">) => void;
+  createBill: (bill: Omit<SupplierBill, "id">, options?: { updateBankBalance?: boolean }) => void;
   markBillPaid: (billId: string) => void;
   reconcileFeedTransaction: (txId: string, matchedNominalCode: string) => void;
   createDLAEntry: (entry: Omit<DLAEntry, "id" | "runningBalance">) => void;
@@ -430,22 +430,33 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     });
   };
 
-  const createInvoice = (invData: Omit<SalesInvoice, "id">) => {
-    const id = `inv_${Date.now()}`;
-    const newInvoice: SalesInvoice = { ...invData, id };
+  const createInvoice = (
+    invData: Omit<SalesInvoice, "id">,
+    options?: { updateBankBalance?: boolean }
+  ) => {
+    const id = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    const isPaid = invData.status === "paid";
+    const newInvoice: SalesInvoice = {
+      ...invData,
+      id,
+      amountPaid: isPaid ? invData.totalAmount : invData.amountPaid,
+      balanceDue: isPaid ? 0 : invData.balanceDue,
+    };
     setInvoices((prev) =>
       [newInvoice, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate))
     );
 
-    // Post synchronous Double-Entry Journal (DR Accounts Receivable / CR Revenue + CR Output VAT)
+    // Post synchronous Double-Entry Journal:
+    // - If already PAID (historic/settled PDF import): DR Bank/Clearing 1200 / CR Sales Revenue + CR Output VAT
+    // - If ISSUED (unpaid): DR Accounts Receivable 1100 / CR Sales Revenue + CR Output VAT
     const revCode = invData.entityId === "legacy_wealth" ? "4000" : "5000";
-    const arCode = "1100";
+    const debitCode = isPaid ? "1200" : "1100";
     const vatCode = "2100";
     const journalLines: JournalEntry["lines"] = [
       {
-        id: `jl_ar_${Date.now()}`,
-        accountCode: arCode,
-        description: `Sales Invoice ${newInvoice.invoiceNumber} — ${newInvoice.customerName}`,
+        id: `jl_dr_${Date.now()}`,
+        accountCode: debitCode,
+        description: `${isPaid ? "Settled Sales Invoice" : "Sales Invoice"} ${newInvoice.invoiceNumber} — ${newInvoice.customerName}`,
         debit: Number(newInvoice.totalAmount.toFixed(2)),
         credit: 0,
         taxType: "NONE",
@@ -472,11 +483,11 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
     const total = Number(newInvoice.totalAmount.toFixed(2));
     const autoJournal: JournalEntry = {
-      id: `jnl_inv_${Date.now()}`,
+      id: `jnl_inv_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
       entityId: invData.entityId,
       docNumber: newInvoice.invoiceNumber,
       date: newInvoice.issueDate,
-      narration: `Sales Invoice ${newInvoice.invoiceNumber} (${newInvoice.customerName})${newInvoice.uploadedPdfName ? ` [PDF: ${newInvoice.uploadedPdfName}]` : ""}`,
+      narration: `${isPaid ? "[PAID] " : ""}Sales Invoice ${newInvoice.invoiceNumber} (${newInvoice.customerName})${newInvoice.uploadedPdfName ? ` [PDF: ${newInvoice.uploadedPdfName}]` : ""}`,
       status: "posted",
       lines: journalLines,
       totalDebit: total,
@@ -486,7 +497,22 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
     setJournals((prev) => [autoJournal, ...prev]);
     applyJournalLinesToAdjustments(invData.entityId, journalLines);
-    showToast(`Invoice ${newInvoice.invoiceNumber} posted to Sales Ledger & Double-Entry General Ledger.`);
+
+    if (isPaid && options?.updateBankBalance) {
+      const entityBanks = bankAccounts.filter((b) => b.entityId === invData.entityId);
+      const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
+      if (primaryBankId) {
+        setBankAccounts((prev) =>
+          prev.map((b) =>
+            b.id === primaryBankId ? { ...b, balance: Number((b.balance + total).toFixed(2)) } : b
+          )
+        );
+      }
+    }
+
+    showToast(
+      `Invoice ${newInvoice.invoiceNumber} (${isPaid ? "PAID" : "ISSUED"}) filed to Sales Ledger & Double-Entry General Ledger.`
+    );
   };
 
   const markInvoicePaid = (invoiceId: string) => {
@@ -522,16 +548,27 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     showToast(`Invoice settled. Bank Current Account credited & Double-Entry balanced.`);
   };
 
-  const createBill = (billData: Omit<SupplierBill, "id">) => {
-    const id = `bill_${Date.now()}`;
-    const newBill: SupplierBill = { ...billData, id };
+  const createBill = (
+    billData: Omit<SupplierBill, "id">,
+    options?: { updateBankBalance?: boolean }
+  ) => {
+    const id = `bill_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    const isPaid = billData.status === "paid";
+    const newBill: SupplierBill = {
+      ...billData,
+      id,
+      amountPaid: isPaid ? billData.totalAmount : billData.amountPaid,
+      balanceDue: isPaid ? 0 : billData.balanceDue,
+    };
     setBills((prev) =>
       [newBill, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate))
     );
 
-    // Post synchronous Double-Entry Journal (DR Expense Nominal + DR Input VAT / CR Accounts Payable)
+    // Post synchronous Double-Entry Journal:
+    // - If PAID (historic/settled PDF bill): DR Expense + DR Input VAT / CR Bank/Clearing 1200
+    // - If APPROVED (unpaid): DR Expense + DR Input VAT / CR Accounts Payable 2000
     const expCode = newBill.lines[0]?.accountCode || "7020";
-    const apCode = "2000";
+    const creditCode = isPaid ? "1200" : "2000";
     const vatCode = "2100";
     const journalLines: JournalEntry["lines"] = [
       {
@@ -543,9 +580,9 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         taxType: newBill.lines[0]?.taxType || "NONE",
       },
       {
-        id: `jl_ap_${Date.now()}`,
-        accountCode: apCode,
-        description: `Accounts Payable ${newBill.billNumber} — ${newBill.supplierName}`,
+        id: `jl_cr_${Date.now()}`,
+        accountCode: creditCode,
+        description: `${isPaid ? "Settled Supplier Bill" : "Accounts Payable"} ${newBill.billNumber} — ${newBill.supplierName}`,
         debit: 0,
         credit: Number(newBill.totalAmount.toFixed(2)),
         taxType: "NONE",
@@ -564,11 +601,11 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
     const total = Number(newBill.totalAmount.toFixed(2));
     const autoJournal: JournalEntry = {
-      id: `jnl_bill_${Date.now()}`,
+      id: `jnl_bill_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
       entityId: billData.entityId,
       docNumber: newBill.billNumber,
       date: newBill.issueDate,
-      narration: `Supplier Bill ${newBill.billNumber} (${newBill.supplierName})${newBill.receiptName ? ` [PDF: ${newBill.receiptName}]` : ""}`,
+      narration: `${isPaid ? "[PAID] " : ""}Supplier Bill ${newBill.billNumber} (${newBill.supplierName})${newBill.receiptName ? ` [PDF: ${newBill.receiptName}]` : ""}`,
       status: "posted",
       lines: journalLines,
       totalDebit: total,
@@ -578,7 +615,22 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
     setJournals((prev) => [autoJournal, ...prev]);
     applyJournalLinesToAdjustments(billData.entityId, journalLines);
-    showToast(`Supplier Bill ${newBill.billNumber} posted to Accounts Payable & General Ledger.`);
+
+    if (isPaid && options?.updateBankBalance) {
+      const entityBanks = bankAccounts.filter((b) => b.entityId === billData.entityId);
+      const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
+      if (primaryBankId) {
+        setBankAccounts((prev) =>
+          prev.map((b) =>
+            b.id === primaryBankId ? { ...b, balance: Number((b.balance - total).toFixed(2)) } : b
+          )
+        );
+      }
+    }
+
+    showToast(
+      `Supplier Bill ${newBill.billNumber} (${isPaid ? "PAID" : "APPROVED"}) filed to Accounts Payable & General Ledger.`
+    );
   };
 
   const markBillPaid = (billId: string) => {

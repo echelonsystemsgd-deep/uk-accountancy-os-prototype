@@ -158,6 +158,60 @@ async function run() {
     `ref=${parseJson.parsed?.referenceNumber}, net=${parseJson.parsed?.subtotal}, vat=${parseJson.parsed?.vatAmount}, total=${parseJson.parsed?.totalAmount}, party=${parseJson.parsed?.counterpartyName}`
   );
 
+  // 3b. Real Two-Column jsPDF Paid Sales Invoice Extraction Check (PDF.js via unpdf)
+  const { jsPDF } = await import("jspdf");
+  const salesDoc = new jsPDF();
+  salesDoc.setFontSize(18);
+  salesDoc.text("ACME DIGITAL LTD", 15, 20);
+  salesDoc.setFontSize(10);
+  salesDoc.text("TAX INVOICE", 150, 20);
+  salesDoc.text("Invoice No: INV-2026-0094", 140, 28);
+  salesDoc.text("Invoice Date: 12/01/2026", 140, 34);
+  salesDoc.text("Status: PAID", 140, 40);
+  salesDoc.text("Bill To:", 15, 40);
+  salesDoc.text("Oakwood Holdings Limited", 15, 46);
+  salesDoc.text("accounts@oakwoodholdings.co.uk", 15, 52);
+  salesDoc.text("42 High Street, Birmingham, B1 1AA", 15, 58);
+  salesDoc.text("AI Automation Retainer - January 2026", 15, 80);
+  salesDoc.text("£2,500.00", 165, 80);
+  salesDoc.text("Subtotal: £2,500.00", 140, 100);
+  salesDoc.text("VAT (20%): £500.00", 140, 106);
+  salesDoc.text("Total Due: £3,000.00", 140, 114);
+  const salesPdfBuf = Buffer.from(salesDoc.output("arraybuffer"));
+  const salesPdfPath = path.join(OUT_DIR, "test_paid_sales_invoice.pdf");
+  fs.writeFileSync(salesPdfPath, salesPdfBuf);
+
+  const sfd = new FormData();
+  sfd.append("file", new Blob([salesPdfBuf], { type: "application/pdf" }), "oakwood_paid_invoice.pdf");
+  sfd.append("entityId", "mercian_automation");
+  sfd.append("docType", "invoice");
+  const sParseRes = await fetch(`${BASE_URL}/api/documents/parse`, { method: "POST", body: sfd });
+  const sParseJson = await sParseRes.json();
+  check(
+    "Real jsPDF Two-Column Paid Sales Invoice extracts Client, Email, Address, Ref, Net, VAT, Total & PAID status",
+    sParseRes.ok &&
+      sParseJson.ok &&
+      sParseJson.parsed?.counterpartyName === "Oakwood Holdings Limited" &&
+      sParseJson.parsed?.counterpartyEmail === "accounts@oakwoodholdings.co.uk" &&
+      sParseJson.parsed?.counterpartyAddress?.includes("B1 1AA") &&
+      sParseJson.parsed?.referenceNumber === "INV-2026-0094" &&
+      sParseJson.parsed?.subtotal === 2500 &&
+      sParseJson.parsed?.vatAmount === 500 &&
+      sParseJson.parsed?.totalAmount === 3000 &&
+      sParseJson.parsed?.detectedPaid === true,
+    JSON.stringify({
+      method: sParseJson.parsed?.extractionMethod,
+      client: sParseJson.parsed?.counterpartyName,
+      email: sParseJson.parsed?.counterpartyEmail,
+      addr: sParseJson.parsed?.counterpartyAddress,
+      ref: sParseJson.parsed?.referenceNumber,
+      net: sParseJson.parsed?.subtotal,
+      vat: sParseJson.parsed?.vatAmount,
+      total: sParseJson.parsed?.totalAmount,
+      paid: sParseJson.parsed?.detectedPaid,
+    })
+  );
+
   // 4. Browser End-to-End Test (Landing routing, Login, Mobile Dropdown, Banking Layout, UI PDF Upload)
   const browser = await puppeteer.launch({
     executablePath: CHROME_PATH,
@@ -256,18 +310,53 @@ async function run() {
   check("Mobile Banking page has zero horizontal overflow", !bankingOverflow);
   await page.screenshot({ path: path.join(OUT_DIR, "fixed_mobile_banking.png") });
 
-  // Navigate to Expenses & Test Real PDF Invoice Upload via UI!
+  // Navigate to Sales & Test Real Paid PDF Import Modal (NOT Create Invoice!)
+  await page.goto(`${BASE_URL}/sales`, { waitUntil: "networkidle2", timeout: 30000 });
+  await new Promise((r) => setTimeout(r, 500));
+  const salesFileInput = await page.$('input[type="file"]');
+  await salesFileInput.uploadFile(salesPdfPath);
+  await new Promise((r) => setTimeout(r, 1800));
+  const salesModalState = await page.evaluate(() => {
+    const heading = document.querySelector("h3")?.innerText || "";
+    const inputs = Array.from(document.querySelectorAll('input[type="text"], input[type="email"], input[type="number"]')).map((i) => i.value);
+    const hasPaidBadge = document.body.innerText.includes("ALREADY PAID");
+    return { heading, inputs, hasPaidBadge };
+  });
+  check(
+    "Sales Import Paid PDF opens dedicated Import Modal (not Create Invoice) & auto-fills Client/Email/Net/PAID",
+    salesModalState.heading.includes("Import Existing PDF") &&
+      salesModalState.hasPaidBadge &&
+      salesModalState.inputs.some((v) => v.includes("Oakwood Holdings")) &&
+      salesModalState.inputs.some((v) => v.includes("accounts@oakwoodholdings.co.uk")) &&
+      salesModalState.inputs.some((v) => v === "2500"),
+    JSON.stringify(salesModalState)
+  );
+  await page.screenshot({ path: path.join(OUT_DIR, "fixed_mobile_sales_paid_pdf_import.png") });
+
+  // Click "Import & File (1) to Ledger" and confirm invoice lands in PAID status!
+  await page.evaluate(() => {
+    const btns = Array.from(document.querySelectorAll("button"));
+    const submitBtn = btns.find((b) => b.innerText.includes("Import & File"));
+    if (submitBtn) submitBtn.click();
+  });
+  await new Promise((r) => setTimeout(r, 600));
+  const filedPaidCheck = await page.evaluate(() => {
+    return document.body.innerText.includes("Oakwood Holdings Limited") && document.body.innerText.includes("PAID");
+  });
+  check("Imported historic PDF invoice files directly to Sales Ledger as PAID", filedPaidCheck);
+
+  // Navigate to Expenses & Test Real PDF Bill Import via UI!
   await page.goto(`${BASE_URL}/expenses`, { waitUntil: "networkidle2", timeout: 30000 });
   await new Promise((r) => setTimeout(r, 500));
   const fileInput = await page.$('input[type="file"]');
   await fileInput.uploadFile(samplePdfPath);
   await new Promise((r) => setTimeout(r, 1500));
   const extractedSupplier = await page.evaluate(() => {
-    const inp = document.querySelector('form input[type="text"]');
-    return inp ? inp.value : "";
+    const inputs = Array.from(document.querySelectorAll('input[type="text"]')).map((i) => i.value);
+    return inputs.find((v) => v.toLowerCase().includes("british gas")) || "";
   });
   check(
-    "Expenses UI PDF upload opens modal and auto-fills Supplier from PDF",
+    "Expenses UI PDF upload opens Import Modal and auto-fills Supplier from PDF",
     extractedSupplier.toLowerCase().includes("british gas"),
     `supplier="${extractedSupplier}"`
   );
@@ -275,6 +364,7 @@ async function run() {
 
   await browser.close();
   fs.unlinkSync(samplePdfPath);
+  fs.unlinkSync(salesPdfPath);
 
   check("Zero unhandled runtime page errors", consoleErrors.length === 0, JSON.stringify(consoleErrors));
 

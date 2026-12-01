@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { SupplierBill, UKTaxType } from "@/lib/types/accounting";
+import PdfImportModal from "@/components/shared/PdfImportModal";
 import {
   CreditCard,
   Plus,
@@ -26,6 +27,8 @@ export default function ExpensesPage() {
   const [activeTab, setActiveTab] = useState<"all" | "approved" | "paid">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
+  const [importInitialFiles, setImportInitialFiles] = useState<File[] | null>(null);
   const [previewBill, setPreviewBill] = useState<SupplierBill | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -180,17 +183,17 @@ export default function ExpensesPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Hidden Quick PDF Upload Input */}
+      {/* Hidden Quick Multi-PDF Bill Import Input */}
       <input
         type="file"
         ref={quickUploadRef}
         className="hidden"
+        multiple
         accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) {
-            setIsModalOpen(true);
-            handleReceiptFileUpload(file);
+          if (e.target.files && e.target.files.length > 0) {
+            setImportInitialFiles(Array.from(e.target.files));
+            setIsPdfImportOpen(true);
           }
           e.target.value = "";
         }}
@@ -228,11 +231,14 @@ export default function ExpensesPage() {
           </div>
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             <button
-              onClick={() => quickUploadRef.current?.click()}
+              onClick={() => {
+                setImportInitialFiles(null);
+                setIsPdfImportOpen(true);
+              }}
               className="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 font-medium text-xs transition-colors shadow-sm whitespace-nowrap min-h-[44px]"
             >
               <UploadCloud className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span>Upload PDF</span>
+              <span>Import Bill PDFs</span>
             </button>
             <button
               onClick={() => setIsModalOpen(true)}
@@ -658,6 +664,17 @@ export default function ExpensesPage() {
           </div>
         </div>
       )}
+
+      {/* Dedicated Multi-PDF Bill Import Modal (Paid / Historic & Unpaid Bills) */}
+      <PdfImportModal
+        isOpen={isPdfImportOpen}
+        onClose={() => {
+          setIsPdfImportOpen(false);
+          setImportInitialFiles(null);
+        }}
+        defaultMode="bill"
+        initialFiles={importInitialFiles}
+      />
 
       {/* Attached PDF / Receipt Preview Modal */}
       {previewBill && (

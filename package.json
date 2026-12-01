@@ -38,7 +38,8 @@
     "react-dom": "^18.3.1",
     "sharp": "^0.35.6",
     "tailwind-merge": "^3.7.0",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "unpdf": "^2.2.3"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",

@@ -5,6 +5,7 @@ import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { generateInvoicePDF } from "@/lib/accounting/pdfEngine";
 import { SalesInvoice, UKTaxType } from "@/lib/types/accounting";
+import PdfImportModal from "@/components/shared/PdfImportModal";
 import {
   Receipt,
   Plus,
@@ -26,6 +27,8 @@ export default function SalesPage() {
   const [activeTab, setActiveTab] = useState<"all" | "issued" | "paid">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
+  const [importInitialFiles, setImportInitialFiles] = useState<File[] | null>(null);
   const [previewInvoice, setPreviewInvoice] = useState<SalesInvoice | null>(null);
 
   const pdfInputRef = useRef<HTMLInputElement>(null);
@@ -124,26 +127,32 @@ export default function SalesPage() {
       setUploadedPdfDataUrl(data.previewDataUrl);
 
       if (parsed?.counterpartyName) setCustomerName(parsed.counterpartyName);
+      if (parsed?.counterpartyEmail) setCustomerEmail(parsed.counterpartyEmail);
+      if (parsed?.counterpartyAddress) setCustomerAddress(parsed.counterpartyAddress);
       if (parsed?.referenceNumber) setCustomInvoiceNumber(parsed.referenceNumber);
       if (parsed?.issueDate) setIssueDate(parsed.issueDate);
       if (parsed?.dueDate) setDueDate(parsed.dueDate);
 
-      const extractedUnit =
-        parsed?.subtotal && parsed.subtotal > 0
-          ? parsed.subtotal
-          : parsed?.totalAmount && parsed.totalAmount > 0
-          ? parsed.totalAmount
-          : 0;
+      if (Array.isArray(parsed?.lineItems) && parsed.lineItems.length > 0) {
+        setLines(parsed.lineItems);
+      } else {
+        const extractedUnit =
+          parsed?.subtotal && parsed.subtotal > 0
+            ? parsed.subtotal
+            : parsed?.totalAmount && parsed.totalAmount > 0
+            ? parsed.totalAmount
+            : 0;
 
-      if (extractedUnit > 0 || parsed?.description) {
-        setLines([
-          {
-            description: parsed?.description || `Imported from ${file.name}`,
-            quantity: 1,
-            unitAmount: extractedUnit,
-            taxType: parsed?.taxType || (activeEntity.vatRegistered ? "OUTPUT2" : "NONE"),
-          },
-        ]);
+        if (extractedUnit > 0 || parsed?.description) {
+          setLines([
+            {
+              description: parsed?.description || `Imported from ${file.name}`,
+              quantity: 1,
+              unitAmount: extractedUnit,
+              taxType: parsed?.taxType || (activeEntity.vatRegistered ? "OUTPUT2" : "NONE"),
+            },
+          ]);
+        }
       }
 
       setExtractionNote(
@@ -221,17 +230,17 @@ export default function SalesPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Hidden Quick PDF Upload Input */}
+      {/* Hidden Quick Multi-PDF Import Input (Opens Paid/Historic Import Modal — NOT Create Invoice!) */}
       <input
         type="file"
         ref={quickPdfRef}
         className="hidden"
+        multiple
         accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) {
-            setIsModalOpen(true);
-            handleInvoicePdfUpload(file);
+          if (e.target.files && e.target.files.length > 0) {
+            setImportInitialFiles(Array.from(e.target.files));
+            setIsPdfImportOpen(true);
           }
           e.target.value = "";
         }}
@@ -269,11 +278,14 @@ export default function SalesPage() {
           </div>
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             <button
-              onClick={() => quickPdfRef.current?.click()}
+              onClick={() => {
+                setImportInitialFiles(null);
+                setIsPdfImportOpen(true);
+              }}
               className="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 font-medium text-xs transition-colors shadow-sm whitespace-nowrap min-h-[44px]"
             >
               <UploadCloud className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span>Upload PDF</span>
+              <span>Import Paid PDFs</span>
             </button>
             <button
               onClick={() => setIsModalOpen(true)}
@@ -769,6 +781,17 @@ export default function SalesPage() {
           </div>
         </div>
       )}
+
+      {/* Dedicated Multi-PDF Import Modal (Paid / Historic & Unpaid Invoices) */}
+      <PdfImportModal
+        isOpen={isPdfImportOpen}
+        onClose={() => {
+          setIsPdfImportOpen(false);
+          setImportInitialFiles(null);
+        }}
+        defaultMode="invoice"
+        initialFiles={importInitialFiles}
+      />
 
       {/* Uploaded Invoice PDF Preview Modal */}
       {previewInvoice && (

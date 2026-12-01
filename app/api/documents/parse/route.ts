@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const parsed = parseAccountingDocument({
+    const parsed = await parseAccountingDocument({
       buffer,
       fileName: file.name,
       mimeType: file.type,
