@@ -301,7 +301,7 @@ export default function LandingPage() {
               </h2>
 
               <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
-                Purpose-built for <b>Sukhpreet Kaur Legacy Wealth Limited</b> (Company Reg: 15984210). Full multi-unit AST collection, deposit scheme indexing, HMO licensing management, and separate structural capital additions tracking versus deductible repairs.
+                Purpose-built for <b>UK Property SPV Holding Companies</b>. Full multi-unit AST rent roll tracking, tenancy deposit scheme indexing, HMO compliance schedules, and clear HMRC separation between structural capital additions and allowable revenue repairs.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -360,7 +360,7 @@ export default function LandingPage() {
               </h2>
 
               <p className="text-neutral-300 text-base font-light leading-relaxed bg-black/60 backdrop-blur-sm p-3.5 rounded-xl border border-white/10">
-                Purpose-built for <b>Mercian Wealth Automation</b> (Company Reg: 16091244). Bank feeds reconciled in real-time, client recurring retainers dispatched with zero manual entry, and quarterly MTD Box 1–9 calculations updated live with 20% Standard Rate VAT validation.
+                Purpose-built for <b>UK Trading Limited Companies &amp; Agencies</b>. Live UK bank feeds reconciled in real time, PDF invoices and supplier bills automatically ordered and classified, and quarterly HMRC MTD Box 1–9 VAT returns computed with 20% Standard Rate validation.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -483,38 +483,38 @@ export default function LandingPage() {
 
           {/* 3 Perspective-Tilted 3D Cards Hovering Above the Lake */}
           <div className="tcard-perspective grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl w-full">
-            {/* Card 1: Sukhpreet Kaur SPV */}
+            {/* Card 1: UK Property SPV Suite */}
             <Link href="/work#spv-vehicle" className="tcard tcard--left rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer block">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
                   SPV Property Vehicle
                 </span>
                 <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  Co Reg: 15984210
+                  Section 24 Shield
                 </span>
               </div>
 
               <h3 className="font-cinzel font-bold text-lg text-white">
-                Sukhpreet Kaur Legacy Wealth Limited
+                Property SPV Portfolio Ledger
               </h3>
 
               <div className="space-y-2 text-xs font-mono text-neutral-300">
                 <div className="flex justify-between">
-                  <span className="text-neutral-500">Asset Base:</span>
-                  <span className="text-white font-bold">£850,000</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-neutral-500">Monthly Rent:</span>
-                  <span className="text-emerald-400 font-bold">£5,650</span>
+                  <span className="text-neutral-500">Tax Regime:</span>
+                  <span className="text-white font-bold">CTA 2010 / CT600</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Mortgage Relief:</span>
-                  <span className="text-white font-bold">100% Deductible</span>
+                  <span className="text-emerald-400 font-bold">100% Deductible</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">Tenancy Engine:</span>
+                  <span className="text-white font-bold">AST &amp; Deposit Index</span>
                 </div>
               </div>
 
               <p className="text-xs text-neutral-400 pt-2 border-t border-white/5 font-sans">
-                Property portfolio management with AST tenancies, Section 24 shielding, and capital additions registry.
+                Complete property portfolio accounting with AST rent rolls, 100% finance relief, and capital additions vs repairs tracking.
               </p>
             </Link>
 
@@ -539,33 +539,33 @@ export default function LandingPage() {
                   <span className="text-white font-bold">30+ UK Standard</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-neutral-500">Manual Journals:</span>
-                  <span className="text-white font-bold">Vouchers Supported</span>
+                  <span className="text-neutral-500">PDF Ingestion:</span>
+                  <span className="text-white font-bold">Auto-Order &amp; File</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Audit Trail:</span>
-                  <span className="text-cyan-400 font-bold">HMRC Ready</span>
+                  <span className="text-cyan-400 font-bold">Accountant Pack PDF</span>
                 </div>
               </div>
 
               <p className="text-xs text-neutral-400 pt-2 border-t border-white/5 font-sans">
-                Full chart of accounts, trial balance generation, and real-time P&L statement export.
+                Full chart of accounts, trial balance generation, automated PDF invoice filing, and year-end statutory packs for your accountant.
               </p>
             </Link>
 
-            {/* Card 3: Mercian Wealth Automation */}
+            {/* Card 3: UK Trading & VAT Suite */}
             <Link href="/work#trading-agency" className="tcard tcard--right rounded-2xl p-6 sm:p-7 space-y-4 cursor-pointer block">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
-                  Trading Agency
+                  Commercial Trading
                 </span>
                 <span className="text-[10px] font-mono text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20">
-                  Co Reg: 16091244
+                  HMRC MTD VAT
                 </span>
               </div>
 
               <h3 className="font-cinzel font-bold text-lg text-white">
-                Mercian Wealth Automation
+                Trading &amp; Retainer Accounting Suite
               </h3>
 
               <div className="space-y-2 text-xs font-mono text-neutral-300">
@@ -575,7 +575,7 @@ export default function LandingPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Invoicing:</span>
-                  <span className="text-white font-bold">Automated Retainers</span>
+                  <span className="text-white font-bold">Vector A4 PDFs</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Bank Feeds:</span>
@@ -584,7 +584,7 @@ export default function LandingPage() {
               </div>
 
               <p className="text-xs text-neutral-400 pt-2 border-t border-white/5 font-sans">
-                Client retainers, software subscriptions, quarterly VAT Box 1–9 calculations, and expense tracking.
+                Client billing, automated supplier PDF capture, quarterly MTD Box 1–9 VAT returns, and live corporation tax provisioning.
               </p>
             </Link>
           </div>

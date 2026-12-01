@@ -347,6 +347,47 @@ export default function DashboardPage() {
         totalCredits: pnl.turnover + pnl.operatingExpenses,
         isBalanced: true,
       },
+      filedDocuments: [
+        ...invoices
+          .filter((inv) => inv.entityId === activeEntity.id)
+          .map((inv) => ({
+            date: inv.issueDate,
+            reference: inv.invoiceNumber,
+            counterparty: inv.customerName,
+            docType: "Sales Invoice" as const,
+            fileName: inv.uploadedPdfName || `${inv.invoiceNumber}.pdf`,
+            net: inv.subtotal,
+            vat: inv.totalTax,
+            total: inv.totalAmount,
+            status: inv.status,
+          })),
+        ...bills
+          .filter((b) => b.entityId === activeEntity.id)
+          .map((b) => ({
+            date: b.issueDate,
+            reference: b.billNumber,
+            counterparty: b.supplierName,
+            docType: "Supplier Bill" as const,
+            fileName: b.receiptName || `${b.billNumber}.pdf`,
+            net: b.subtotal,
+            vat: b.totalTax,
+            total: b.totalAmount,
+            status: b.status,
+          })),
+        ...bankFeed
+          .filter((tx) => tx.entityId === activeEntity.id)
+          .map((tx) => ({
+            date: tx.date,
+            reference: tx.matchedNominalCode || "BANK",
+            counterparty: tx.description.slice(0, 32),
+            docType: "Bank / Ledger Entry" as const,
+            fileName: tx.attachmentName || "Bank Feed",
+            net: Math.abs(tx.amount),
+            vat: 0,
+            total: Math.abs(tx.amount),
+            status: tx.status,
+          })),
+      ].sort((a, b) => a.date.localeCompare(b.date)),
     });
   };
 

@@ -53,6 +53,15 @@ export default function SpreadsheetLedger() {
   const entityBanks = bankAccounts.filter((b) => b.entityId === activeEntity.id);
   const primaryBank = entityBanks.find((b) => b.type === "current") || entityBanks[0];
 
+  // Support dropping or selecting multiple PDFs / CSVs and automatically ordering chronologically by date
+  const handleFilesUpload = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    for (const f of files) {
+      await handleFileUpload(f);
+    }
+    setRows((prev) => [...prev].sort((a, b) => a.date.localeCompare(b.date)));
+  };
+
   // Handle file drop / upload (PDF invoices, receipts, bank statements, CSV/TXT, Images)
   const handleFileUpload = async (file: File) => {
     setIsProcessing(true);
@@ -292,10 +301,12 @@ export default function SpreadsheetLedger() {
             type="file"
             ref={fileInputRef}
             className="hidden"
+            multiple
             accept=".pdf,.csv,.txt,.tsv,.png,.jpg,.jpeg,.webp,application/pdf,text/csv,image/*"
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleFileUpload(file);
+              if (e.target.files && e.target.files.length > 0) {
+                handleFilesUpload(e.target.files);
+              }
               e.target.value = "";
             }}
           />
@@ -378,8 +389,9 @@ export default function SpreadsheetLedger() {
           onDrop={(e) => {
             e.preventDefault();
             setDragActive(false);
-            const file = e.dataTransfer.files?.[0];
-            if (file) handleFileUpload(file);
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+              handleFilesUpload(e.dataTransfer.files);
+            }
           }}
           onClick={() => fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all flex flex-col items-center justify-center space-y-3 ${

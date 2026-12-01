@@ -50,73 +50,28 @@ export default function LoginPage() {
     const destination = getRedirectDestination();
 
     try {
-      // 1. Primary Server-Side Sovereign Authentication (Sets verified HTTP cookie for Edge Middleware)
-      try {
-        const res = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: trimmedEmail, password: cleanPassword }),
-        });
+      // 1. Server-Side Sovereign Authentication (Sets verified HTTP cookie for Edge Middleware)
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail, password: cleanPassword }),
+      });
 
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.authenticated && data?.user && data?.token) {
-            setAuthCookie(data.token);
-            loginUser(data.user.email, data.user.entityId, data.user.name);
-            showToast(
-              `Authenticated. Welcome back, ${data.user.name} · Sovereign OS unlocked.`,
-              "success"
-            );
-            window.location.assign(destination);
-            return;
-          }
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.authenticated && data?.user && data?.token) {
+          setAuthCookie(data.token);
+          loginUser(data.user.email, data.user.entityId, data.user.name);
+          showToast(
+            `Authenticated. Welcome back, ${data.user.name} · Sovereign OS unlocked.`,
+            "success"
+          );
+          window.location.assign(destination);
+          return;
         }
-      } catch (apiErr) {
-        console.warn("Primary auth API fallback:", apiErr);
       }
 
-      // 2. Client-Side Authorized Credentials Fallback
-      if (
-        trimmedEmail === "kaur.sukhpreet14@hotmail.co.uk" &&
-        cleanPassword === "WAHEguru1#!!"
-      ) {
-        const token = generateSessionToken("kaur.sukhpreet14@hotmail.co.uk", "legacy_wealth");
-        setAuthCookie(token);
-
-        loginUser(
-          "kaur.sukhpreet14@hotmail.co.uk",
-          "legacy_wealth",
-          "Sukhpreet Kaur"
-        );
-        showToast(
-          "Authenticated. Welcome back, Sukhpreet Kaur · SPV Property Ledger unlocked.",
-          "success"
-        );
-        window.location.assign(destination);
-        return;
-      }
-
-      if (
-        trimmedEmail === "mercianwealthgs@gmail.com" &&
-        cleanPassword === "Gurtej@2008#"
-      ) {
-        const token = generateSessionToken("mercianwealthgs@gmail.com", "mercian_automation");
-        setAuthCookie(token);
-
-        loginUser(
-          "mercianwealthgs@gmail.com",
-          "mercian_automation",
-          "Commercial Practice Director"
-        );
-        showToast(
-          "Authenticated. Welcome back, Mercian Wealth · Agency Operating Console unlocked.",
-          "success"
-        );
-        window.location.assign(destination);
-        return;
-      }
-
-      // 3. Fallback: Check Supabase Auth
+      // 2. Fallback: Check Supabase Auth
       try {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: trimmedEmail,
@@ -124,9 +79,10 @@ export default function LoginPage() {
         });
 
         if (!error && data?.user) {
-          const userEntity: EntityId = trimmedEmail.includes("sukhpreet")
-            ? "legacy_wealth"
-            : "mercian_automation";
+          const userEntity: EntityId =
+            data.user.user_metadata?.entity_id === "legacy_wealth"
+              ? "legacy_wealth"
+              : "mercian_automation";
           const token = generateSessionToken(trimmedEmail, userEntity);
           setAuthCookie(token);
           loginUser(
@@ -134,7 +90,7 @@ export default function LoginPage() {
             userEntity,
             data.user.user_metadata?.full_name || "Authorized Director"
           );
-          showToast("Authenticated via Supabase Gateway.", "success");
+          showToast("Authenticated via Sovereign Gateway.", "success");
           window.location.assign(destination);
           return;
         }
@@ -142,9 +98,9 @@ export default function LoginPage() {
         console.warn("Supabase auth check completed:", sbErr);
       }
 
-      // If credentials do not match authorized users, reject access
+      // Reject unauthorized credentials with clean generic message
       setErrorMsg(
-        "Access Denied: Invalid email or password. Only registered directors (Sukhpreet Kaur / Mercian Wealth) are authorized to access sovereign ledgers."
+        "Access Denied: Invalid email or password. Please verify your authorized client portal credentials."
       );
     } catch (err: any) {
       console.error("Login authentication error:", err);

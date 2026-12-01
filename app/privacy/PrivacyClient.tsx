@@ -36,9 +36,8 @@ export default function PrivacyClient() {
               1. WHO THE DATA CONTROLLER IS
             </h2>
             <p>
-              The data controllers for this platform are{" "}
-              <strong className="text-white font-medium">Sukhpreet Kaur Legacy Wealth Limited</strong> (Company Registration No: 15984210) and{" "}
-              <strong className="text-white font-medium">Mercian Wealth Automation Limited</strong> (Company Registration No: 16029415), registered in England & Wales.
+              The data controller for this accountancy software platform is{" "}
+              <strong className="text-white font-medium">Mercian Wealth Accounting</strong> (United Kingdom), operated under strict UK GDPR and Data Protection Act 2018 safeguards.
             </p>
             <p className="mt-2 text-neutral-400">
               For any questions regarding your data or to exercise your statutory rights:{" "}
@@ -57,7 +56,7 @@ export default function PrivacyClient() {
               This website uses <strong className="text-white font-medium">zero tracking cookies</strong> and zero third-party marketing or profiling pixels (no Google Analytics, no Facebook Pixels, no Hotjar scripts).
             </p>
             <p className="mt-2 text-neutral-400">
-              During your visit, your browser only utilizes local storage memory (`localStorage`) to remember your authenticated session, your active client context (switching between Legacy Wealth SPV and Mercian Wealth Automation), and your audio preference. No consent banner is required under UK PECR because these storage elements are strictly necessary for the operation of the software.
+              During your visit, your browser only utilizes local storage memory (`localStorage`) to remember your authenticated director session, active entity ledger context, and audio preference. No consent banner is required under UK PECR because these storage elements are strictly necessary for the operation of the software.
             </p>
           </div>
 
@@ -106,10 +105,10 @@ export default function PrivacyClient() {
             ← Return to Homepage
           </Link>
           <Link
-            href="/dashboard"
+            href="/contact"
             className="cerbo-pill"
           >
-            <span>Launch Accounting OS</span>
+            <span>Contact Practice Desk</span>
             <span className="cerbo-pill__dot" />
           </Link>
         </div>

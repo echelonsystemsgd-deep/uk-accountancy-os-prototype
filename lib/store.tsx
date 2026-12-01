@@ -412,14 +412,85 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     );
   };
 
+  const applyJournalLinesToAdjustments = (
+    entityId: EntityId,
+    lines: Array<{ accountCode: string; debit: number; credit: number }>
+  ) => {
+    setAccountAdjustments((prev) => {
+      const next = { ...prev };
+      for (const line of lines) {
+        const acct = getAccountByCode(line.accountCode, entityId);
+        const creditNormal = acct ? isCreditNormal(acct.classification) : false;
+        const net = creditNormal
+          ? (line.credit || 0) - (line.debit || 0)
+          : (line.debit || 0) - (line.credit || 0);
+        next[line.accountCode] = Number(((next[line.accountCode] || 0) + net).toFixed(2));
+      }
+      return next;
+    });
+  };
+
   const createInvoice = (invData: Omit<SalesInvoice, "id">) => {
     const id = `inv_${Date.now()}`;
     const newInvoice: SalesInvoice = { ...invData, id };
-    setInvoices((prev) => [newInvoice, ...prev]);
-    showToast(`Invoice ${newInvoice.invoiceNumber} created and posted to Sales Ledger.`);
+    setInvoices((prev) =>
+      [newInvoice, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate))
+    );
+
+    // Post synchronous Double-Entry Journal (DR Accounts Receivable / CR Revenue + CR Output VAT)
+    const revCode = invData.entityId === "legacy_wealth" ? "4000" : "5000";
+    const arCode = "1100";
+    const vatCode = "2100";
+    const journalLines: JournalEntry["lines"] = [
+      {
+        id: `jl_ar_${Date.now()}`,
+        accountCode: arCode,
+        description: `Sales Invoice ${newInvoice.invoiceNumber} — ${newInvoice.customerName}`,
+        debit: Number(newInvoice.totalAmount.toFixed(2)),
+        credit: 0,
+        taxType: "NONE",
+      },
+      {
+        id: `jl_rev_${Date.now()}`,
+        accountCode: revCode,
+        description: newInvoice.lines[0]?.description || `Sales Revenue — ${newInvoice.customerName}`,
+        debit: 0,
+        credit: Number(newInvoice.subtotal.toFixed(2)),
+        taxType: newInvoice.totalTax > 0 ? "OUTPUT2" : "NONE",
+      },
+    ];
+    if (newInvoice.totalTax > 0) {
+      journalLines.push({
+        id: `jl_vat_${Date.now()}`,
+        accountCode: vatCode,
+        description: `Output VAT 20% — ${newInvoice.invoiceNumber}`,
+        debit: 0,
+        credit: Number(newInvoice.totalTax.toFixed(2)),
+        taxType: "OUTPUT2",
+      });
+    }
+
+    const total = Number(newInvoice.totalAmount.toFixed(2));
+    const autoJournal: JournalEntry = {
+      id: `jnl_inv_${Date.now()}`,
+      entityId: invData.entityId,
+      docNumber: newInvoice.invoiceNumber,
+      date: newInvoice.issueDate,
+      narration: `Sales Invoice ${newInvoice.invoiceNumber} (${newInvoice.customerName})${newInvoice.uploadedPdfName ? ` [PDF: ${newInvoice.uploadedPdfName}]` : ""}`,
+      status: "posted",
+      lines: journalLines,
+      totalDebit: total,
+      totalCredit: total,
+      createdAt: new Date().toISOString(),
+    };
+
+    setJournals((prev) => [autoJournal, ...prev]);
+    applyJournalLinesToAdjustments(invData.entityId, journalLines);
+    showToast(`Invoice ${newInvoice.invoiceNumber} posted to Sales Ledger & Double-Entry General Ledger.`);
   };
 
   const markInvoicePaid = (invoiceId: string) => {
+    const target = invoices.find((i) => i.id === invoiceId);
     setInvoices((prev) =>
       prev.map((inv) =>
         inv.id === invoiceId
@@ -432,17 +503,86 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           : inv
       )
     );
-    showToast(`Invoice settled. Bank Current Account credited.`);
+    if (target && target.status !== "paid") {
+      const entityBanks = bankAccounts.filter((b) => b.entityId === target.entityId);
+      const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
+      if (primaryBankId) {
+        setBankAccounts((prev) =>
+          prev.map((b) =>
+            b.id === primaryBankId ? { ...b, balance: Number((b.balance + target.totalAmount).toFixed(2)) } : b
+          )
+        );
+      }
+      const settleLines = [
+        { accountCode: "1200", debit: target.totalAmount, credit: 0 },
+        { accountCode: "1100", debit: 0, credit: target.totalAmount },
+      ];
+      applyJournalLinesToAdjustments(target.entityId, settleLines);
+    }
+    showToast(`Invoice settled. Bank Current Account credited & Double-Entry balanced.`);
   };
 
   const createBill = (billData: Omit<SupplierBill, "id">) => {
     const id = `bill_${Date.now()}`;
     const newBill: SupplierBill = { ...billData, id };
-    setBills((prev) => [newBill, ...prev]);
-    showToast(`Supplier Bill ${newBill.billNumber} posted to Accounts Payable.`);
+    setBills((prev) =>
+      [newBill, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate))
+    );
+
+    // Post synchronous Double-Entry Journal (DR Expense Nominal + DR Input VAT / CR Accounts Payable)
+    const expCode = newBill.lines[0]?.accountCode || "7020";
+    const apCode = "2000";
+    const vatCode = "2100";
+    const journalLines: JournalEntry["lines"] = [
+      {
+        id: `jl_exp_${Date.now()}`,
+        accountCode: expCode,
+        description: newBill.lines[0]?.description || `Supplier Bill — ${newBill.supplierName}`,
+        debit: Number(newBill.subtotal.toFixed(2)),
+        credit: 0,
+        taxType: newBill.lines[0]?.taxType || "NONE",
+      },
+      {
+        id: `jl_ap_${Date.now()}`,
+        accountCode: apCode,
+        description: `Accounts Payable ${newBill.billNumber} — ${newBill.supplierName}`,
+        debit: 0,
+        credit: Number(newBill.totalAmount.toFixed(2)),
+        taxType: "NONE",
+      },
+    ];
+    if (newBill.totalTax > 0) {
+      journalLines.push({
+        id: `jl_ivat_${Date.now()}`,
+        accountCode: vatCode,
+        description: `Input VAT Reclaim 20% — ${newBill.billNumber}`,
+        debit: Number(newBill.totalTax.toFixed(2)),
+        credit: 0,
+        taxType: "INPUT2",
+      });
+    }
+
+    const total = Number(newBill.totalAmount.toFixed(2));
+    const autoJournal: JournalEntry = {
+      id: `jnl_bill_${Date.now()}`,
+      entityId: billData.entityId,
+      docNumber: newBill.billNumber,
+      date: newBill.issueDate,
+      narration: `Supplier Bill ${newBill.billNumber} (${newBill.supplierName})${newBill.receiptName ? ` [PDF: ${newBill.receiptName}]` : ""}`,
+      status: "posted",
+      lines: journalLines,
+      totalDebit: total,
+      totalCredit: total,
+      createdAt: new Date().toISOString(),
+    };
+
+    setJournals((prev) => [autoJournal, ...prev]);
+    applyJournalLinesToAdjustments(billData.entityId, journalLines);
+    showToast(`Supplier Bill ${newBill.billNumber} posted to Accounts Payable & General Ledger.`);
   };
 
   const markBillPaid = (billId: string) => {
+    const target = bills.find((b) => b.id === billId);
     setBills((prev) =>
       prev.map((b) =>
         b.id === billId
@@ -450,6 +590,22 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           : b
       )
     );
+    if (target && target.status !== "paid") {
+      const entityBanks = bankAccounts.filter((b) => b.entityId === target.entityId);
+      const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
+      if (primaryBankId) {
+        setBankAccounts((prev) =>
+          prev.map((b) =>
+            b.id === primaryBankId ? { ...b, balance: Number((b.balance - target.totalAmount).toFixed(2)) } : b
+          )
+        );
+      }
+      const settleLines = [
+        { accountCode: "2000", debit: target.totalAmount, credit: 0 },
+        { accountCode: "1200", debit: 0, credit: target.totalAmount },
+      ];
+      applyJournalLinesToAdjustments(target.entityId, settleLines);
+    }
     showToast(`Supplier bill paid and cleared from Accounts Payable.`);
   };
 
@@ -604,7 +760,11 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     // Track adjustments to nominal accounts
     const adjustmentsDelta: Record<string, number> = {};
 
-    approvedRows.forEach((row, idx) => {
+    // Sort batch chronologically before posting to feed & journals
+    const orderedRows = [...approvedRows].sort((a, b) => a.date.localeCompare(b.date));
+    const batchJournals: JournalEntry[] = [];
+
+    orderedRows.forEach((row, idx) => {
       const isCredit = row.type === "credit";
       const absAmt = Math.abs(row.amount);
 
@@ -626,6 +786,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         matchedNominalCode: row.accountCode,
         suggestedAccountCode: row.accountCode,
         confidenceScore: row.confidence,
+        attachmentName: row.sourceFile,
       });
 
       const targetCode = row.accountCode || (isCredit ? "4000" : "7010");
@@ -641,6 +802,27 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         const netDelta = isTargetCreditNormal ? -absAmt : absAmt;
         adjustmentsDelta[targetCode] = (adjustmentsDelta[targetCode] || 0) + netDelta;
       }
+
+      batchJournals.push({
+        id: `jnl_ing_${Date.now()}_${idx}`,
+        entityId: activeEntityId,
+        docNumber: row.rawReference || `ING-${row.date.replace(/-/g, "")}-${idx + 1}`,
+        date: row.date,
+        narration: `${row.description}${row.sourceFile ? ` [${row.sourceFile}]` : ""}`,
+        status: "posted",
+        totalDebit: absAmt,
+        totalCredit: absAmt,
+        createdAt: new Date().toISOString(),
+        lines: isCredit
+          ? [
+              { id: `jl_d_${Date.now()}_${idx}`, accountCode: "1200", description: row.description, debit: absAmt, credit: 0, taxType: "NONE" },
+              { id: `jl_c_${Date.now()}_${idx}`, accountCode: targetCode, description: row.description, debit: 0, credit: absAmt, taxType: row.taxType },
+            ]
+          : [
+              { id: `jl_d_${Date.now()}_${idx}`, accountCode: targetCode, description: row.description, debit: absAmt, credit: 0, taxType: row.taxType },
+              { id: `jl_c_${Date.now()}_${idx}`, accountCode: "1200", description: row.description, debit: 0, credit: absAmt, taxType: "NONE" },
+            ],
+      });
     });
 
     const netCashChange = totalInflow - totalOutflow;
@@ -650,7 +832,10 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       )
     );
 
-    setBankFeed((prev) => [...newFeedTxs, ...prev]);
+    setBankFeed((prev) =>
+      [...newFeedTxs, ...prev].sort((a, b) => b.date.localeCompare(a.date))
+    );
+    setJournals((prev) => [...batchJournals, ...prev]);
 
     setAccountAdjustments((prev) => {
       const next = { ...prev };

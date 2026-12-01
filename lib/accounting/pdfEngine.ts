@@ -239,7 +239,9 @@ export function generateDLAStatementPDF(entries: DLAEntry[], entity: AccountingE
  * Designed specifically for UK Chartered Accountants (ICAEW / ACCA) to review, verify, and file CT600 & Annual Accounts.
  */
 export function generateAccountantPackPDF(data: AccountantVerificationPackData): void {
-  const { entity, reportingPeriod, generatedAt, pnl, balanceSheet, ct600, vatReturn, propertySchedule, dlaSummary, auditTrail } = data;
+  const { entity, reportingPeriod, generatedAt, pnl, balanceSheet, ct600, vatReturn, propertySchedule, dlaSummary, auditTrail, filedDocuments } = data;
+  const hasFiledDocs = Array.isArray(filedDocuments) && filedDocuments.length > 0;
+  const totalPages = hasFiledDocs ? 5 : 4;
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -293,7 +295,7 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   // ==========================================
   // PAGE 1: EXECUTIVE STATUTORY OVERVIEW
   // ==========================================
-  addHeader('Executive Statutory Overview', 1, 4);
+  addHeader('Executive Statutory Overview', 1, totalPages);
 
   // Corporate Profile Box
   doc.setFillColor(248, 250, 248);
@@ -387,7 +389,7 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   // PAGE 2: PROFIT & LOSS STATEMENT (FRS 102/105)
   // ==========================================
   doc.addPage();
-  addHeader('Statutory Profit & Loss Account', 2, 4);
+  addHeader('Statutory Profit & Loss Account', 2, totalPages);
 
   const pnlTableRows: Array<[string, string, string]> = [
     ['TURNOVER / GROSS REVENUE', '', formatGBP(pnl.turnover)],
@@ -436,7 +438,7 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   // PAGE 3: STATUTORY BALANCE SHEET
   // ==========================================
   doc.addPage();
-  addHeader('Statutory Balance Sheet (Statement of Financial Position)', 3, 4);
+  addHeader('Statutory Balance Sheet (Statement of Financial Position)', 3, totalPages);
 
   const bsTableRows = [
     ['FIXED ASSETS', '', formatGBP(balanceSheet.fixedAssets)],
@@ -502,7 +504,7 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   // PAGE 4: ENTITY TAX & STATUTORY SCHEDULE
   // ==========================================
   doc.addPage();
-  addHeader(isSpv ? 'Section 24 & Property Portfolio Schedule' : 'VAT & Technology R&D Schedule', 4, 4);
+  addHeader(isSpv ? 'Section 24 & Property Portfolio Schedule' : 'VAT & Technology R&D Schedule', 4, totalPages);
 
   if (isSpv) {
     // Property SPV Schedule
@@ -618,6 +620,57 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   doc.text(`Ledger Hash: SHA256-${Date.now().toString(16)}-${entity.id.toUpperCase()}`, 115, auditY + 33);
 
   addFooter();
+
+  // ==========================================
+  // PAGE 5 (WHEN DOCUMENTS UPLOADED): ORDERED SOURCE DOCUMENTS & VOUCHERS REGISTER
+  // ==========================================
+  if (hasFiledDocs && filedDocuments) {
+    doc.addPage();
+    addHeader('Ordered Source Documents & Receipts Register', 5, totalPages);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 19);
+    doc.text('CHRONOLOGICALLY ORDERED INVOICES, BILLS & UPLOADED PDF REGISTER', 14, 36);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(90, 90, 90);
+    doc.text(
+      `All uploaded PDFs and posted source vouchers ordered by date for HMRC digital link verification (${filedDocuments.length} records).`,
+      14,
+      42
+    );
+
+    const orderedDocs = [...filedDocuments].sort((a, b) => a.date.localeCompare(b.date));
+    autoTable(doc, {
+      startY: 48,
+      head: [['Date', 'Ref #', 'Type', 'Counterparty', 'Source File', 'Net', 'VAT', 'Gross', 'Status']],
+      body: orderedDocs.map((d) => [
+        d.date,
+        d.reference,
+        d.docType,
+        d.counterparty,
+        d.fileName,
+        formatGBP(d.net),
+        formatGBP(d.vat),
+        formatGBP(d.total),
+        d.status.toUpperCase(),
+      ]),
+      theme: 'grid',
+      headStyles: {
+        fillColor: [15, 23, 19],
+        textColor: [255, 255, 255],
+        fontSize: 7,
+      },
+      bodyStyles: {
+        fontSize: 7,
+      },
+      margin: { left: 14, right: 14 },
+    });
+
+    addFooter();
+  }
 
   // Save the PDF
   doc.save(`Accountant_Verification_Pack_${entity.id}_${new Date().getFullYear()}.pdf`);

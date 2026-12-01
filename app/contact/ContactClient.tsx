@@ -138,7 +138,7 @@ export default function ContactClient() {
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Sukhpreet Kaur"
+                      placeholder="e.g. Alexander Sterling"
                       className="w-full bg-black/60 border border-white/10 rounded-lg px-4 py-3 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-emerald-500 font-sans"
                     />
                   </div>

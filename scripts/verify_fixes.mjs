@@ -79,11 +79,63 @@ async function run() {
     `status=${dashRes.status} location=${dashRes.headers.get("location")}`
   );
 
-  // 2. Public Simulator & Subpages Check
-  for (const route of ["/", "/simulator", "/custom-software", "/work", "/about", "/contact"]) {
+  // 2. Public Simulator, Subpages & Zero Private Client Leak Check
+  const forbiddenPublicStrings = [
+    "sukhpreet",
+    "legacy wealth",
+    "15984210",
+    "16091244",
+    "16029415",
+    "mercian wealth automation",
+  ];
+  for (const route of ["/", "/simulator", "/custom-software", "/work", "/about", "/contact", "/privacy", "/login"]) {
     const r = await fetch(`${BASE_URL}${route}`, { redirect: "manual" });
-    check(`Public route ${route} accessible without login`, r.status === 200, `status=${r.status}`);
+    const html = (await r.text()).toLowerCase();
+    const leaked = forbiddenPublicStrings.filter((s) => html.includes(s));
+    check(
+      `Public route ${route} accessible (200) with 0 private client entity leaks`,
+      r.status === 200 && leaked.length === 0,
+      `status=${r.status}, leaked=${JSON.stringify(leaked)}`
+    );
+    if (route === "/") {
+      check(
+        "Public footer includes mercianwealth.com attribution button",
+        html.includes("https://mercianwealth.com") && html.includes("designed"),
+        "checked mercianwealth.com link"
+      );
+    }
   }
+
+  // 2b. Verify BOTH Client Director Logins via /api/auth/login
+  const loginA = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: "mercianwealthgs@gmail.com",
+      password: "Gurtej@2008#!!",
+    }),
+  });
+  const loginAJson = await loginA.json();
+  check(
+    "Client Login #1 (mercianwealthgs@gmail.com / Gurtej@2008#!!) authenticates cleanly",
+    loginA.ok && loginAJson.authenticated === true && loginAJson.user?.entityId === "mercian_automation",
+    `status=${loginA.status}, entity=${loginAJson.user?.entityId}`
+  );
+
+  const loginB = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: "kaur.sukhpreet14@hotmail.co.uk",
+      password: "WAHEguru1#!!",
+    }),
+  });
+  const loginBJson = await loginB.json();
+  check(
+    "Client Login #2 (kaur.sukhpreet14@hotmail.co.uk / WAHEguru1#!!) authenticates cleanly",
+    loginB.ok && loginBJson.authenticated === true && loginBJson.user?.entityId === "legacy_wealth",
+    `status=${loginB.status}, entity=${loginBJson.user?.entityId}`
+  );
 
   // 3. Server-Side PDF Upload & Parsing API Check
   const samplePdfBuf = buildSampleInvoicePdf();

@@ -64,7 +64,7 @@ export default function SimulatorPage() {
   const finalPersonalTax = Math.max(0, grossPersonalTax - s24TaxCredit);
   const personalNetCashRetained = netRentalCashflow - finalPersonalTax;
 
-  // 2. SPV Corporate Ownership Calculation (Sukhpreet Kaur Legacy Wealth Limited):
+  // 2. SPV Corporate Ownership Calculation (UK Property SPV Limited Company):
   // 100% Mortgage interest is deductible as a corporate financing cost
   const spvTaxableProfit = Math.max(0, annualRent - allowableExpenses - annualMortgageInterest);
   // Corporation Tax rate (19% if <= 50k, 25% if >= 250k, marginal relief in between)

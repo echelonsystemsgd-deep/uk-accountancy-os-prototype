@@ -4,15 +4,15 @@ import { EntityId } from "@/lib/types/accounting";
 
 const AUTHORIZED_CREDENTIALS: Record<
   string,
-  { password: string; entityId: EntityId; name: string }
+  { passwords: string[]; entityId: EntityId; name: string }
 > = {
   "kaur.sukhpreet14@hotmail.co.uk": {
-    password: "WAHEguru1#!!",
+    passwords: ["WAHEguru1#!!"],
     entityId: "legacy_wealth",
     name: "Sukhpreet Kaur",
   },
   "mercianwealthgs@gmail.com": {
-    password: "Gurtej@2008#",
+    passwords: ["Gurtej@2008#!!", "Gurtej@2008#"],
     entityId: "mercian_automation",
     name: "Commercial Practice Director",
   },
@@ -25,12 +25,12 @@ export async function POST(request: Request) {
     const password = String(body?.password || "");
 
     const match = AUTHORIZED_CREDENTIALS[email];
-    if (!match || match.password !== password) {
+    if (!match || !match.passwords.includes(password)) {
       return NextResponse.json(
         {
           authenticated: false,
           error:
-            "Access Denied: Invalid email or password. Only registered directors (Sukhpreet Kaur / Mercian Wealth) are authorized to access sovereign ledgers.",
+            "Access Denied: Invalid email or password. Please verify your authorized client portal credentials.",
         },
         { status: 401 }
       );
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     });
 
     return response;
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       { authenticated: false, error: "Invalid authentication payload." },
       { status: 400 }

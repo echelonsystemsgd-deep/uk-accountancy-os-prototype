@@ -321,4 +321,15 @@ export interface AccountantVerificationPackData {
     totalCredits: number;
     isBalanced: boolean;
   };
+  filedDocuments?: Array<{
+    date: string;
+    reference: string;
+    counterparty: string;
+    docType: 'Sales Invoice' | 'Supplier Bill' | 'Bank / Ledger Entry';
+    fileName: string;
+    net: number;
+    vat: number;
+    total: number;
+    status: string;
+  }>;
 }
