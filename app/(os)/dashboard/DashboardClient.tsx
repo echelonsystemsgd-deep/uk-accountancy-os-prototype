@@ -15,6 +15,7 @@ import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
 import PdfImportModal from "@/components/shared/PdfImportModal";
 import EntityFormModal from "@/components/shared/EntityFormModal";
 import GeneratedPdfPreviewModal, { PreviewPdfPayload } from "@/components/shared/GeneratedPdfPreviewModal";
+import VaultAccordion from "@/components/vault/VaultAccordion";
 import MetricCard from "@/components/dashboard/MetricCard";
 import BklitAreaChart, {
   AreaChartDataPoint,
@@ -56,6 +57,10 @@ import {
   UploadCloud,
   Trash2,
   Pencil,
+  FolderLock,
+  ChevronDown,
+  Copy,
+  X,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -78,6 +83,7 @@ export default function DashboardPage() {
     deleteBankTransaction,
     clearEntityData,
     resetEntitySampleData,
+    showToast,
   } = useAccounting();
 
   const isSpv = activeEntity.entityType === "spv_property";
@@ -87,6 +93,8 @@ export default function DashboardPage() {
   const [isEditEntityOpen, setIsEditEntityOpen] = useState(false);
   const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
   const [generatedPdfPreview, setGeneratedPdfPreview] = useState<PreviewPdfPayload | null>(null);
+  const [isDashboardVaultOpen, setIsDashboardVaultOpen] = useState(true);
+  const [selectedDashTx, setSelectedDashTx] = useState<(typeof bankFeed)[number] | null>(null);
 
   const entityInvoices = invoices.filter((i) => i.entityId === activeEntity.id);
   const entityProperties = properties.filter((p) => p.entityId === activeEntity.id);
@@ -1180,7 +1188,8 @@ export default function DashboardPage() {
               return (
                 <div
                   key={tx.id}
-                  className="p-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] text-xs"
+                  onClick={() => setSelectedDashTx(tx)}
+                  className="p-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.04] cursor-pointer text-xs transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1199,7 +1208,10 @@ export default function DashboardPage() {
                     </div>
                     <div className="font-medium text-white truncate mt-1">{tx.description}</div>
                   </div>
-                  <div className="flex items-center gap-2.5 flex-shrink-0">
+                  <div
+                    className="flex items-center gap-2.5 flex-shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <span
                       className={`font-mono font-bold ${
                         isCredit ? "text-emerald-400" : "text-white"
@@ -1223,6 +1235,45 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* 5B. PRIVATE DOCUMENT VAULT (Embedded Accordion Dropdowns Inside Every Dashboard) */}
+      <div className="rounded-2xl bg-[#111726]/80 border border-white/[0.08] overflow-hidden shadow-lg">
+        <button
+          type="button"
+          onClick={() => setIsDashboardVaultOpen((prev) => !prev)}
+          aria-expanded={isDashboardVaultOpen}
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 bg-white/[0.02] hover:bg-white/[0.04] transition-colors text-left"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 flex-shrink-0">
+              <FolderLock className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-semibold text-white tracking-wide">
+                  Private Document Vault
+                </h3>
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Supabase Encrypted
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
+                Click any numbered folder dropdown (01–99) to preview, upload, or manage {activeEntity.name}&apos;s statutory files
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={`w-5 h-5 text-slate-400 flex-shrink-0 transition-transform duration-200 ${
+              isDashboardVaultOpen ? "rotate-180 text-emerald-400" : ""
+            }`}
+          />
+        </button>
+        {isDashboardVaultOpen && (
+          <div className="p-4 sm:p-5 border-t border-white/[0.06]">
+            <VaultAccordion embedded />
+          </div>
+        )}
+      </div>
 
       {/* 6. BANK RECONCILIATION ALERT BANNER (Only when unreconciled items exist) */}
       {pendingReconciliations > 0 && (
@@ -1274,6 +1325,108 @@ export default function DashboardPage() {
         pdf={generatedPdfPreview}
         onClose={() => setGeneratedPdfPreview(null)}
       />
+
+      {/* Clickable Bank Transaction Inspector Modal */}
+      {selectedDashTx && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setSelectedDashTx(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+              <div className="min-w-0">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded">
+                  Bank Feed Transaction
+                </span>
+                <h3 className="text-sm font-bold text-white mt-1.5 break-words">
+                  {selectedDashTx.description}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDashTx(null)}
+                className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="text-[10px] font-mono uppercase text-neutral-400">Amount</div>
+                <div
+                  className={`text-base font-mono font-bold mt-0.5 ${
+                    selectedDashTx.type === "credit" || selectedDashTx.amount > 0
+                      ? "text-emerald-400"
+                      : "text-white"
+                  }`}
+                >
+                  {selectedDashTx.type === "credit" || selectedDashTx.amount > 0 ? "+" : "-"}
+                  {formatGBP(Math.abs(selectedDashTx.amount))}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="text-[10px] font-mono uppercase text-neutral-400">Date</div>
+                <div className="text-sm font-mono font-semibold text-white mt-1">
+                  {selectedDashTx.date}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 col-span-2">
+                <div className="text-[10px] font-mono uppercase text-neutral-400">
+                  HMRC Nominal Code
+                </div>
+                <div className="text-xs font-mono text-emerald-300 mt-1">
+                  {selectedDashTx.matchedNominalCode || selectedDashTx.suggestedAccountCode || "Uncategorised"}{" "}
+                  &bull;{" "}
+                  {accounts.find(
+                    (a) =>
+                      a.code ===
+                      (selectedDashTx.matchedNominalCode || selectedDashTx.suggestedAccountCode)
+                  )?.name || "General Ledger"}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    `${selectedDashTx.date} | ${selectedDashTx.description} | ${formatGBP(Math.abs(selectedDashTx.amount))}`
+                  );
+                  showToast("Copied transaction summary to clipboard.", "info");
+                }}
+                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/banking"
+                  className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-medium text-emerald-300"
+                >
+                  Open Banking
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteBankTransaction(selectedDashTx.id);
+                    setSelectedDashTx(null);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-300 inline-flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

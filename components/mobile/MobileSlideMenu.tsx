@@ -15,6 +15,7 @@ import {
   UserCheck,
   Building,
   FileSpreadsheet,
+  FolderLock,
   Calculator,
   Building2,
   Cpu,
@@ -73,17 +74,13 @@ export default function MobileSlideMenu() {
       icon: UserCheck,
     },
     { title: "WFH & Mileage Trackers", href: "/allowances", icon: Calculator },
+    { title: "Document Vault", href: "/vault", icon: FolderLock },
     ...(isSpv
       ? [
           {
             title: "Property Portfolio",
             href: "/properties",
             icon: Building,
-          },
-          {
-            title: "Document Vault",
-            href: "/vault",
-            icon: FileSpreadsheet,
           },
         ]
       : []),

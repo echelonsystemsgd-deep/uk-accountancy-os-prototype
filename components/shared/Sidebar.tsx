@@ -13,6 +13,7 @@ import {
   UserCheck,
   Building,
   FileSpreadsheet,
+  FolderLock,
   Scale,
   Calculator,
   Globe,
@@ -61,6 +62,12 @@ export default function Sidebar() {
       icon: Calculator,
       badge: "55p",
     },
+    {
+      title: "Document Vault",
+      href: "/vault",
+      icon: FolderLock,
+      badge: "Private",
+    },
     ...(isSpv
       ? [
           {
@@ -68,12 +75,6 @@ export default function Sidebar() {
             href: "/properties",
             icon: Building,
             badge: "SPV Hub",
-          },
-          {
-            title: "Document Vault",
-            href: "/vault",
-            icon: FileSpreadsheet,
-            badge: "Private",
           },
         ]
       : []),

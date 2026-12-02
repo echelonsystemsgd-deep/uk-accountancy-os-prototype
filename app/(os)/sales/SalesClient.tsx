@@ -21,6 +21,7 @@ import {
   UploadCloud,
   FileText,
   Eye,
+  Copy,
 } from "lucide-react";
 
 export default function SalesPage() {
@@ -42,6 +43,7 @@ export default function SalesPage() {
   };
   const [importInitialFiles, setImportInitialFiles] = useState<File[] | null>(null);
   const [previewInvoice, setPreviewInvoice] = useState<SalesInvoice | null>(null);
+  const [detailInvoice, setDetailInvoice] = useState<SalesInvoice | null>(null);
 
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const quickPdfRef = useRef<HTMLInputElement>(null);
@@ -509,7 +511,11 @@ export default function SalesPage() {
               </tr>
             ) : (
               filteredInvoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
+                <tr
+                  key={inv.id}
+                  onClick={() => setDetailInvoice(inv)}
+                  className="hover:bg-white/[0.04] cursor-pointer transition-colors"
+                >
                   <td className="p-3.5 font-mono font-medium text-emerald-400 whitespace-nowrap">
                     {inv.invoiceNumber}
                   </td>
@@ -543,7 +549,10 @@ export default function SalesPage() {
                       {inv.status.toUpperCase()}
                     </span>
                   </td>
-                  <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
+                  <td
+                    className="p-3.5 text-right whitespace-nowrap space-x-1.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {inv.uploadedPdfName && (
                       <button
                         onClick={() => setPreviewInvoice(inv)}
@@ -895,6 +904,137 @@ export default function SalesPage() {
         pdf={generatedPdfPreview}
         onClose={() => setGeneratedPdfPreview(null)}
       />
+
+      {/* Clickable Sales Invoice Detail Modal */}
+      {detailInvoice && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setDetailInvoice(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold text-emerald-400">
+                    {detailInvoice.invoiceNumber}
+                  </span>
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                      detailInvoice.status === "paid"
+                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                        : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                    }`}
+                  >
+                    {detailInvoice.status.toUpperCase()}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white mt-1">
+                  {detailInvoice.customerName}
+                </h3>
+                {detailInvoice.customerEmail && (
+                  <p className="text-xs text-neutral-400">{detailInvoice.customerEmail}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailInvoice(null)}
+                className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="text-[10px] font-mono uppercase text-neutral-400">Net</div>
+                <div className="font-mono font-semibold text-white mt-1">
+                  {formatGBP(detailInvoice.subtotal)}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="text-[10px] font-mono uppercase text-neutral-400">VAT</div>
+                <div className="font-mono font-semibold text-white mt-1">
+                  {formatGBP(detailInvoice.totalTax)}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                <div className="text-[10px] font-mono uppercase text-emerald-300">Gross Total</div>
+                <div className="font-mono font-bold text-emerald-400 mt-1">
+                  {formatGBP(detailInvoice.totalAmount)}
+                </div>
+              </div>
+            </div>
+
+            <div className="text-xs space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/10">
+              <div className="flex justify-between font-mono text-neutral-400">
+                <span>Issue Date: {detailInvoice.issueDate}</span>
+                <span>Due Date: {detailInvoice.dueDate}</span>
+              </div>
+              {detailInvoice.lines.map((ln, idx) => (
+                <div key={idx} className="flex justify-between text-neutral-200 pt-1 border-t border-white/5">
+                  <span className="truncate pr-2">{ln.description}</span>
+                  <span className="font-mono flex-shrink-0">{formatGBP(ln.quantity * ln.unitAmount)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    `${detailInvoice.invoiceNumber} — ${detailInvoice.customerName} — ${formatGBP(detailInvoice.totalAmount)}`
+                  );
+                  showToast(`Copied invoice ${detailInvoice.invoiceNumber} summary.`, "info");
+                }}
+                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy Ref</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    openInvoicePdfPreview(detailInvoice);
+                    showToast(`Opened A4 PDF preview for ${detailInvoice.invoiceNumber}.`, "info");
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white inline-flex items-center gap-1.5"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Preview PDF</span>
+                </button>
+                {detailInvoice.status !== "paid" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markInvoicePaid(detailInvoice.id);
+                      setDetailInvoice(null);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
+                  >
+                    Mark Paid
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteInvoice(detailInvoice.id);
+                    setDetailInvoice(null);
+                  }}
+                  className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30"
+                  title="Delete invoice"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@ import {
   Sparkles,
   Download,
   Trash2,
+  Copy,
 } from "lucide-react";
 
 export default function ExpensesPage() {
@@ -32,6 +33,7 @@ export default function ExpensesPage() {
   const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
   const [importInitialFiles, setImportInitialFiles] = useState<File[] | null>(null);
   const [previewBill, setPreviewBill] = useState<SupplierBill | null>(null);
+  const [detailBill, setDetailBill] = useState<SupplierBill | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const quickUploadRef = useRef<HTMLInputElement>(null);
@@ -441,7 +443,11 @@ export default function ExpensesPage() {
               </tr>
             ) : (
               filteredBills.map((bill) => (
-                <tr key={bill.id} className="hover:bg-white/[0.02] transition-colors">
+                <tr
+                  key={bill.id}
+                  onClick={() => setDetailBill(bill)}
+                  className="hover:bg-white/[0.04] cursor-pointer transition-colors"
+                >
                   <td className="p-3.5 font-mono font-medium text-emerald-400 whitespace-nowrap">
                     {bill.billNumber}
                   </td>
@@ -472,7 +478,10 @@ export default function ExpensesPage() {
                       {bill.status.toUpperCase()}
                     </span>
                   </td>
-                  <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
+                  <td
+                    className="p-3.5 text-right whitespace-nowrap space-x-1.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {bill.receiptName && (
                       <button
                         onClick={() => setPreviewBill(bill)}
@@ -757,6 +766,124 @@ export default function ExpensesPage() {
                 subtitle={`${previewBill.billNumber} • ${previewBill.supplierName} • ${formatGBP(previewBill.totalAmount)}`}
                 emptyMessage="File metadata verified and archived on this bill record (files larger than 2.5 MB store metadata only in browser local storage)."
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clickable Supplier Bill Detail Modal */}
+      {detailBill && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setDetailBill(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold text-emerald-400">
+                    {detailBill.billNumber}
+                  </span>
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                      detailBill.status === "paid"
+                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                        : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                    }`}
+                  >
+                    {detailBill.status.toUpperCase()}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white mt-1">{detailBill.supplierName}</h3>
+                <p className="text-xs text-neutral-400">
+                  {detailBill.lines[0]?.description || "Operating Expense"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailBill(null)}
+                className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="text-[10px] font-mono uppercase text-neutral-400">Net</div>
+                <div className="font-mono font-semibold text-white mt-1">
+                  {formatGBP(detailBill.subtotal)}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                <div className="text-[10px] font-mono uppercase text-neutral-400">VAT Reclaim</div>
+                <div className="font-mono font-semibold text-white mt-1">
+                  {formatGBP(detailBill.totalTax)}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                <div className="text-[10px] font-mono uppercase text-emerald-300">Total Payable</div>
+                <div className="font-mono font-bold text-emerald-400 mt-1">
+                  {formatGBP(detailBill.totalAmount)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    `${detailBill.billNumber} — ${detailBill.supplierName} — ${formatGBP(detailBill.totalAmount)}`
+                  );
+                  showToast(`Copied supplier bill ${detailBill.billNumber} reference.`, "info");
+                }}
+                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy Ref</span>
+              </button>
+              <div className="flex items-center gap-2">
+                {detailBill.receiptName && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewBill(detailBill);
+                      setDetailBill(null);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white inline-flex items-center gap-1.5"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Receipt</span>
+                  </button>
+                )}
+                {detailBill.status !== "paid" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markBillPaid(detailBill.id);
+                      setDetailBill(null);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
+                  >
+                    Settle &amp; Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteBill(detailBill.id);
+                    setDetailBill(null);
+                  }}
+                  className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30"
+                  title="Delete bill"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

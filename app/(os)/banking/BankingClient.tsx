@@ -25,6 +25,7 @@ import {
   Trash2,
   Pencil,
   Check,
+  Copy,
 } from "lucide-react";
 
 export default function BankingPage() {
@@ -42,6 +43,9 @@ export default function BankingPage() {
     createBankTransaction,
     accounts,
   } = useAccounting();
+
+  const [detailTx, setDetailTx] = useState<(typeof bankFeed)[number] | null>(null);
+  const [detailNominalCode, setDetailNominalCode] = useState("7030");
 
   const [activeTab, setActiveTab] = useState<"all" | "unreconciled" | "reconciled">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -541,7 +545,16 @@ export default function BankingPage() {
                 );
 
                 return (
-                  <tr key={tx.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr
+                    key={tx.id}
+                    onClick={() => {
+                      setDetailTx(tx);
+                      setDetailNominalCode(
+                        tx.matchedNominalCode || tx.suggestedAccountCode || (isCredit ? "5000" : "7030")
+                      );
+                    }}
+                    className="hover:bg-white/[0.04] cursor-pointer transition-colors"
+                  >
                     <td className="p-3.5 font-mono text-neutral-400 whitespace-nowrap">
                       {tx.date}
                     </td>
@@ -981,6 +994,108 @@ export default function BankingPage() {
                 <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
                 <span>{isSyncing ? "Syncing..." : "Sync Now"}</span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clickable Bank Transaction Inspector & Re-Categorisation Modal */}
+      {detailTx && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setDetailTx(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded">
+                    {detailTx.status.toUpperCase()}
+                  </span>
+                  <span className="text-[11px] font-mono text-neutral-400">{detailTx.date}</span>
+                </div>
+                <h3 className="text-sm font-bold text-white mt-1.5 break-words">
+                  {detailTx.description}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailTx(null)}
+                className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between">
+              <span className="text-xs font-mono text-neutral-400">Transaction Amount</span>
+              <span
+                className={`text-lg font-mono font-bold ${
+                  detailTx.type === "credit" ? "text-emerald-400" : "text-white"
+                }`}
+              >
+                {detailTx.type === "credit" ? "+" : "-"}
+                {formatGBP(Math.abs(detailTx.amount))}
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-mono uppercase text-neutral-400 mb-1.5">
+                Assign / Reconcile HMRC Nominal Code
+              </label>
+              <select
+                value={detailNominalCode}
+                onChange={(e) => setDetailNominalCode(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+              >
+                {accounts.map((acc) => (
+                  <option key={acc.code} value={acc.code}>
+                    {acc.code} — {acc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    `${detailTx.date} | ${detailTx.description} | ${formatGBP(Math.abs(detailTx.amount))}`
+                  );
+                  showToast("Copied transaction details to clipboard.", "info");
+                }}
+                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    reconcileFeedTransaction(detailTx.id, detailNominalCode);
+                    setDetailTx(null);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
+                >
+                  Save &amp; Reconcile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteBankTransaction(detailTx.id);
+                    setDetailTx(null);
+                  }}
+                  className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30"
+                  title="Delete transaction"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
