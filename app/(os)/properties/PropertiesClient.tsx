@@ -44,11 +44,12 @@ export default function PropertiesPage() {
   const [tenantName, setTenantName] = useState("");
   const [depositSchemeRef, setDepositSchemeRef] = useState("");
 
-  const totalValuation = properties.reduce((s, p) => s + p.currentValuation, 0);
-  const totalMortgages = properties.reduce((s, p) => s + p.mortgageBalance, 0);
+  const entityProperties = properties.filter((p) => p.entityId === activeEntity.id);
+  const totalValuation = entityProperties.reduce((s, p) => s + p.currentValuation, 0);
+  const totalMortgages = entityProperties.reduce((s, p) => s + p.mortgageBalance, 0);
   const netEquity = totalValuation - totalMortgages;
-  const totalMonthlyRent = properties.reduce((s, p) => s + p.monthlyRent, 0);
-  const totalAllowableInterest = properties.reduce((s, p) => s + p.monthlyMortgageInterest, 0);
+  const totalMonthlyRent = entityProperties.reduce((s, p) => s + p.monthlyRent, 0);
+  const totalAllowableInterest = entityProperties.reduce((s, p) => s + p.monthlyMortgageInterest, 0);
 
   const averageLtv = totalValuation > 0 ? (totalMortgages / totalValuation) * 100 : 0;
 
@@ -135,7 +136,7 @@ export default function PropertiesPage() {
             {formatGBP(totalValuation)}
           </div>
           <span className="text-[10px] text-neutral-500">
-            {properties.length} Registered {properties.length === 1 ? "Title" : "Titles"}
+            {entityProperties.length} Registered {entityProperties.length === 1 ? "Title" : "Titles"}
           </span>
         </div>
         <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
@@ -186,7 +187,7 @@ export default function PropertiesPage() {
 
       {/* Property Cards */}
       <div className="space-y-4">
-        {properties.length === 0 ? (
+        {entityProperties.length === 0 ? (
           <div className="p-12 text-center rounded-2xl bg-[#0c0c0c] border border-white/10 space-y-3">
             <Building className="w-8 h-8 text-neutral-500 mx-auto" />
             <h3 className="font-cinzel text-base font-bold text-white">No Properties Registered Yet</h3>
@@ -202,7 +203,7 @@ export default function PropertiesPage() {
             </button>
           </div>
         ) : (
-          properties.map((prop) => (
+          entityProperties.map((prop) => (
           <div
             key={prop.id}
             className="p-5 rounded-2xl bg-[#0c0c0c] border border-white/10 hover:border-emerald-500/30 transition-all flex flex-col lg:flex-row justify-between gap-6"

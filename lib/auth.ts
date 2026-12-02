@@ -63,9 +63,12 @@ export function verifySessionToken(rawToken: string | undefined | null): {
   const [email, entityId, , signature] = parts;
   const normalizedEmail = email.toLowerCase().trim();
 
-  // Check if email is an authorized director and entity is valid
+  // Check if email is an authorized director and entityId is a safe non-empty slug
   const director = AUTHORIZED_DIRECTORS[normalizedEmail];
-  if (!director || !VALID_ENTITIES.includes(entityId as EntityId)) {
+  const isValidEntitySlug =
+    VALID_ENTITIES.includes(entityId as EntityId) ||
+    /^[a-z0-9_-]{3,48}$/.test(entityId);
+  if (!director || !isValidEntitySlug) {
     return { isValid: false };
   }
 

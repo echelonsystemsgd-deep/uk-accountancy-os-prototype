@@ -43,7 +43,7 @@ export default function BankingPage() {
     accounts,
   } = useAccounting();
 
-  const [activeTab, setActiveTab] = useState<"all" | "unreconciled" | "reconciled">("unreconciled");
+  const [activeTab, setActiveTab] = useState<"all" | "unreconciled" | "reconciled">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAddBankModalOpen, setIsAddBankModalOpen] = useState(false);
@@ -131,7 +131,7 @@ export default function BankingPage() {
       syncStarlingAccounts(data.accounts);
       setStarlingToken("");
       setIsStarlingOpen(false);
-      setActiveTab("unreconciled");
+      setActiveTab("all");
     } catch (err: any) {
       setStarlingError(err?.message || "Could not reach Starling Bank.");
       showToast("Starling sync failed.", "error");

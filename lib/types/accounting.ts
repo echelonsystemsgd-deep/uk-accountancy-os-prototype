@@ -1,4 +1,4 @@
-export type EntityId = 'legacy_wealth' | 'mercian_automation';
+export type EntityId = string;
 
 export interface AccountingEntity {
   id: EntityId;

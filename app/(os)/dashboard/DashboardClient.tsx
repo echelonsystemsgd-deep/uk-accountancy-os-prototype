@@ -12,6 +12,7 @@ import {
 import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
 import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
 import PdfImportModal from "@/components/shared/PdfImportModal";
+import EntityFormModal from "@/components/shared/EntityFormModal";
 import MetricCard from "@/components/dashboard/MetricCard";
 import BklitAreaChart, {
   AreaChartDataPoint,
@@ -52,6 +53,7 @@ import {
   ArrowLeft,
   UploadCloud,
   Trash2,
+  Pencil,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -65,6 +67,8 @@ export default function DashboardPage() {
     properties,
     dlaEntries,
     journals,
+    deleteInvoice,
+    deleteProperty,
     clearEntityData,
     resetEntitySampleData,
   } = useAccounting();
@@ -73,6 +77,11 @@ export default function DashboardPage() {
   const [activeChartTab, setActiveChartTab] = useState<"bars" | "area">("bars");
   const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
   const [confirmClearEntity, setConfirmClearEntity] = useState(false);
+  const [isEditEntityOpen, setIsEditEntityOpen] = useState(false);
+  const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
+
+  const entityInvoices = invoices.filter((i) => i.entityId === activeEntity.id);
+  const entityProperties = properties.filter((p) => p.entityId === activeEntity.id);
 
   // Financial Calculations directly from ledger store (all starting at zero)
   const pnl = computeProfitAndLoss(accounts);
@@ -503,6 +512,26 @@ export default function DashboardPage() {
             <span>Import Paid PDFs</span>
           </button>
 
+          {/* Edit Current Dashboard Details */}
+          <button
+            onClick={() => setIsEditEntityOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-200 border border-white/15 text-xs font-medium transition-all"
+            title="Edit this dashboard's company name, director, VAT or type"
+          >
+            <Pencil className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Edit Dashboard</span>
+          </button>
+
+          {/* Create New Client Dashboard */}
+          <button
+            onClick={() => setIsNewEntityOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-all"
+            title="Create a new client company or SPV dashboard"
+          >
+            <Plus className="w-3.5 h-3.5 text-emerald-400" />
+            <span>New Dashboard</span>
+          </button>
+
           {/* Export Report Button (Image 1 Style Top Right Button) */}
           <button
             onClick={handleExportAccountantPack}
@@ -591,13 +620,13 @@ export default function DashboardPage() {
             isSpv
               ? formatGBP(currentDla)
               : formatGBP(
-                  invoices.reduce((sum, inv) => sum + inv.balanceDue, 0)
+                  entityInvoices.reduce((sum, inv) => sum + inv.balanceDue, 0)
                 )
           }
           trend={{
             value: isSpv
               ? "Credit Due"
-              : `${invoices.filter((i) => i.status !== "paid").length} Pending`,
+              : `${entityInvoices.filter((i) => i.status !== "paid").length} Pending`,
             isPositive: true,
             period: isSpv ? "Tax-Free" : "20% UK VAT",
           }}
@@ -770,21 +799,31 @@ export default function DashboardPage() {
         {/* Mobile View (< md): Touch-Optimized Cards */}
         <div className="md:hidden space-y-3">
           {isSpv ? (
-            properties.length === 0 ? (
+            entityProperties.length === 0 ? (
               <div className="p-6 text-center text-slate-500 font-mono text-xs rounded-xl border border-white/[0.06] bg-[#0b0f19]">
                 Zero properties registered. Click "+ New AST Record" to add real property assets.
               </div>
             ) : (
-              properties.map((prop) => (
+              entityProperties.map((prop) => (
                 <div
                   key={prop.id}
                   className="p-4 rounded-xl border border-white/[0.06] bg-[#0b0f19] space-y-2.5 shadow-sm"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm text-white">{prop.addressLine1}</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-                      ACTIVE
-                    </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-sm text-white truncate">{prop.addressLine1}</span>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                        ACTIVE
+                      </span>
+                      <button
+                        onClick={() => deleteProperty(prop.id)}
+                        title={`Delete property ${prop.addressLine1}`}
+                        aria-label={`Delete dashboard property ${prop.addressLine1}`}
+                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <div className="text-xs text-slate-400 font-mono">
                     {prop.city}, {prop.postcode} &bull; Tenant: {prop.tenantName}
@@ -802,20 +841,19 @@ export default function DashboardPage() {
                 </div>
               ))
             )
-          ) : invoices.length === 0 ? (
+          ) : entityInvoices.length === 0 ? (
             <div className="p-6 text-center text-slate-500 font-mono text-xs rounded-xl border border-white/[0.06] bg-[#0b0f19]">
               Zero invoices registered. Click "+ New Invoice" to generate an institutional sales invoice.
             </div>
           ) : (
-            invoices
-              .filter((inv) => inv.entityId === activeEntity.id)
-              .map((inv) => (
-                <div
-                  key={inv.id}
-                  className="p-4 rounded-xl border border-white/[0.06] bg-[#0b0f19] space-y-2.5 shadow-sm"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-emerald-400 text-xs">{inv.invoiceNumber}</span>
+            entityInvoices.map((inv) => (
+              <div
+                key={inv.id}
+                className="p-4 rounded-xl border border-white/[0.06] bg-[#0b0f19] space-y-2.5 shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-emerald-400 text-xs">{inv.invoiceNumber}</span>
+                  <div className="flex items-center gap-1.5">
                     <span
                       className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
                         inv.status === "paid"
@@ -825,14 +863,23 @@ export default function DashboardPage() {
                     >
                       {inv.status.toUpperCase()}
                     </span>
-                  </div>
-                  <div className="font-semibold text-sm text-white">{inv.customerName}</div>
-                  <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-1">
-                    <span>Due: {inv.dueDate}</span>
-                    <span className="font-bold text-white text-sm">{formatGBP(inv.totalAmount)}</span>
+                    <button
+                      onClick={() => deleteInvoice(inv.id)}
+                      title={`Delete invoice ${inv.invoiceNumber}`}
+                      aria-label={`Delete dashboard invoice ${inv.invoiceNumber}`}
+                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-              ))
+                <div className="font-semibold text-sm text-white">{inv.customerName}</div>
+                <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-1">
+                  <span>Due: {inv.dueDate}</span>
+                  <span className="font-bold text-white text-sm">{formatGBP(inv.totalAmount)}</span>
+                </div>
+              </div>
+            ))
           )}
         </div>
 
@@ -849,6 +896,7 @@ export default function DashboardPage() {
                   <th className="p-3.5 text-right">Mortgage Interest</th>
                   <th className="p-3.5 text-right">Valuation</th>
                   <th className="p-3.5 text-center">Status</th>
+                  <th className="p-3.5 text-right">Actions</th>
                 </tr>
               ) : (
                 <tr>
@@ -860,19 +908,20 @@ export default function DashboardPage() {
                   <th className="p-3.5 text-right">VAT (20%)</th>
                   <th className="p-3.5 text-right">Total</th>
                   <th className="p-3.5 text-center">Status</th>
+                  <th className="p-3.5 text-right">Actions</th>
                 </tr>
               )}
             </thead>
             <tbody className="divide-y divide-white/[0.04]">
               {isSpv ? (
-                properties.length === 0 ? (
+                entityProperties.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-500 font-mono text-xs">
+                    <td colSpan={8} className="p-8 text-center text-slate-500 font-mono text-xs">
                       Zero properties registered. Click "+ New AST Record" to add real property assets.
                     </td>
                   </tr>
                 ) : (
-                  properties.map((prop) => (
+                  entityProperties.map((prop) => (
                     <tr key={prop.id} className="hover:bg-white/[0.02] transition-colors">
                       <td className="p-3.5 font-semibold text-white">{prop.addressLine1}</td>
                       <td className="p-3.5 text-slate-400 font-mono">
@@ -893,48 +942,66 @@ export default function DashboardPage() {
                           ACTIVE
                         </span>
                       </td>
+                      <td className="p-3.5 text-right">
+                        <button
+                          onClick={() => deleteProperty(prop.id)}
+                          title={`Delete property ${prop.addressLine1}`}
+                          aria-label={`Delete dashboard property ${prop.addressLine1}`}
+                          className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 inline-flex items-center justify-center"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )
-              ) : invoices.length === 0 ? (
+              ) : entityInvoices.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-500 font-mono text-xs">
+                  <td colSpan={9} className="p-8 text-center text-slate-500 font-mono text-xs">
                     Zero invoices registered. Click "+ New Invoice" to generate an institutional sales invoice.
                   </td>
                 </tr>
               ) : (
-                invoices
-                  .filter((inv) => inv.entityId === activeEntity.id)
-                  .map((inv) => (
-                    <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="p-3.5 font-mono font-bold text-emerald-400">
-                        {inv.invoiceNumber}
-                      </td>
-                      <td className="p-3.5 font-medium text-white">{inv.customerName}</td>
-                      <td className="p-3.5 text-slate-400 font-mono">{inv.issueDate}</td>
-                      <td className="p-3.5 text-slate-400 font-mono">{inv.dueDate}</td>
-                      <td className="p-3.5 text-right font-mono text-slate-300">
-                        {formatGBP(inv.subtotal)}
-                      </td>
-                      <td className="p-3.5 text-right font-mono text-slate-300">
-                        {formatGBP(inv.totalTax)}
-                      </td>
-                      <td className="p-3.5 text-right font-mono font-bold text-white">
-                        {formatGBP(inv.totalAmount)}
-                      </td>
-                      <td className="p-3.5 text-center">
-                        <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                            inv.status === "paid"
-                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
-                              : "bg-amber-500/15 text-amber-300 border border-amber-500/25"
-                          }`}
-                        >
-                          {inv.status.toUpperCase()}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                entityInvoices.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="p-3.5 font-mono font-bold text-emerald-400">
+                      {inv.invoiceNumber}
+                    </td>
+                    <td className="p-3.5 font-medium text-white">{inv.customerName}</td>
+                    <td className="p-3.5 text-slate-400 font-mono">{inv.issueDate}</td>
+                    <td className="p-3.5 text-slate-400 font-mono">{inv.dueDate}</td>
+                    <td className="p-3.5 text-right font-mono text-slate-300">
+                      {formatGBP(inv.subtotal)}
+                    </td>
+                    <td className="p-3.5 text-right font-mono text-slate-300">
+                      {formatGBP(inv.totalTax)}
+                    </td>
+                    <td className="p-3.5 text-right font-mono font-bold text-white">
+                      {formatGBP(inv.totalAmount)}
+                    </td>
+                    <td className="p-3.5 text-center">
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                          inv.status === "paid"
+                            ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+                            : "bg-amber-500/15 text-amber-300 border border-amber-500/25"
+                        }`}
+                      >
+                        {inv.status.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="p-3.5 text-right">
+                      <button
+                        onClick={() => deleteInvoice(inv.id)}
+                        title={`Delete invoice ${inv.invoiceNumber}`}
+                        aria-label={`Delete dashboard invoice ${inv.invoiceNumber}`}
+                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 inline-flex items-center justify-center"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
@@ -971,6 +1038,19 @@ export default function DashboardPage() {
         isOpen={isPdfImportOpen}
         onClose={() => setIsPdfImportOpen(false)}
         defaultMode={isSpv ? "bill" : "invoice"}
+      />
+
+      {/* Edit Current Dashboard Modal */}
+      <EntityFormModal
+        isOpen={isEditEntityOpen}
+        onClose={() => setIsEditEntityOpen(false)}
+        editingEntity={activeEntity}
+      />
+
+      {/* Create New Client Dashboard Modal */}
+      <EntityFormModal
+        isOpen={isNewEntityOpen}
+        onClose={() => setIsNewEntityOpen(false)}
       />
     </div>
   );

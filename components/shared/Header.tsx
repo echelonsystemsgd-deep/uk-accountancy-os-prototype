@@ -2,9 +2,10 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useAccounting, ENTITY_PROFILES } from "@/lib/store";
+import { useAccounting } from "@/lib/store";
 import { EntityId } from "@/lib/types/accounting";
 import CommandPalette from "@/components/ui/CommandPalette";
+import EntityFormModal from "@/components/shared/EntityFormModal";
 import {
   ChevronDown,
   Building2,
@@ -19,12 +20,15 @@ import {
   Globe,
   ArrowUpRight,
   LogOut,
+  Plus,
+  Trash2,
 } from "lucide-react";
 
 export default function Header() {
-  const { activeEntityId, activeEntity, switchEntity, toggleMobileMenu, currentUser, logoutUser } = useAccounting();
+  const { entities, activeEntityId, activeEntity, switchEntity, deleteEntity, toggleMobileMenu, currentUser, logoutUser } = useAccounting();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
   const [utcTime, setUtcTime] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -181,59 +185,93 @@ export default function Header() {
                   <span className="hud-bracket hud-bracket-br" />
 
                   <div className="px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-neutral-400 border-b border-white/10 mb-1 flex items-center justify-between">
-                    <span>Select Client Entity</span>
-                    <span className="text-emerald-400">Dual Context</span>
+                    <span>Client Dashboards</span>
+                    <span className="text-emerald-400">{Object.keys(entities).length} Active</span>
                   </div>
 
-                  {(Object.keys(ENTITY_PROFILES) as EntityId[]).map((id) => {
-                    const entity = ENTITY_PROFILES[id];
-                    const isSelected = id === activeEntityId;
+                  <div className="max-h-60 overflow-y-auto space-y-1">
+                    {Object.values(entities).map((entity) => {
+                      const id = entity.id;
+                      const isSelected = id === activeEntityId;
+                      const canDelete = Object.keys(entities).length > 1;
 
-                    return (
-                      <button
-                        key={id}
-                        onClick={() => {
-                          switchEntity(id);
-                          setDropdownOpen(false);
-                        }}
-                        className={`w-full text-left p-2.5 rounded-lg flex items-start justify-between space-x-3 transition-colors ${
-                          isSelected
-                            ? "bg-emerald-500/10 border border-emerald-500/30 text-white"
-                            : "hover:bg-white/5 text-neutral-300 hover:text-white"
-                        }`}
-                      >
-                        <div className="flex items-start space-x-2.5">
-                          <div
-                            className={`w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                              isSelected
-                                ? "bg-emerald-500/20 text-emerald-400"
-                                : "bg-white/5 text-neutral-400"
-                            }`}
+                      return (
+                        <div
+                          key={id}
+                          className={`w-full rounded-lg flex items-center justify-between gap-1 transition-colors ${
+                            isSelected
+                              ? "bg-emerald-500/10 border border-emerald-500/30 text-white"
+                              : "hover:bg-white/5 text-neutral-300 hover:text-white border border-transparent"
+                          }`}
+                        >
+                          <button
+                            onClick={() => {
+                              switchEntity(id);
+                              setDropdownOpen(false);
+                            }}
+                            className="flex-1 text-left p-2.5 flex items-start space-x-2.5 min-w-0"
                           >
-                            {entity.entityType === "spv_property" ? (
-                              <Building2 className="w-4 h-4" />
-                            ) : (
-                              <Cpu className="w-4 h-4" />
+                            <div
+                              className={`w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                                isSelected
+                                  ? "bg-emerald-500/20 text-emerald-400"
+                                  : "bg-white/5 text-neutral-400"
+                              }`}
+                            >
+                              {entity.entityType === "spv_property" ? (
+                                <Building2 className="w-4 h-4" />
+                              ) : (
+                                <Cpu className="w-4 h-4" />
+                              )}
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-xs font-semibold leading-tight truncate">
+                                {entity.name}
+                              </span>
+                              <span className="text-[10px] text-neutral-400 mt-0.5 font-mono truncate">
+                                Co: {entity.companyNumber} &bull;{" "}
+                                {entity.entityType === "spv_property"
+                                  ? "SPV Property"
+                                  : "Trading"}
+                              </span>
+                            </div>
+                          </button>
+                          <div className="flex items-center gap-1 pr-2 flex-shrink-0">
+                            {isSelected && (
+                              <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                            )}
+                            {canDelete && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteEntity(id);
+                                }}
+                                title={`Delete dashboard: ${entity.name}`}
+                                aria-label={`Delete dashboard ${entity.name}`}
+                                className="p-1.5 rounded-md bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 border border-rose-500/20 transition-colors"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
                             )}
                           </div>
-                          <div className="flex flex-col">
-                            <span className="text-xs font-semibold leading-tight">
-                              {entity.name}
-                            </span>
-                            <span className="text-[10px] text-neutral-400 mt-0.5 font-mono">
-                              Co: {entity.companyNumber} &bull;{" "}
-                              {entity.entityType === "spv_property"
-                                ? "SPV Property"
-                                : "Trading Agency"}
-                            </span>
-                          </div>
                         </div>
-                        {isSelected && (
-                          <Check className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-1" />
-                        )}
-                      </button>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+
+                  {/* Create New Client Dashboard */}
+                  <div className="pt-2 mt-2 border-t border-white/10">
+                    <button
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        setIsNewEntityOpen(true);
+                      }}
+                      className="w-full p-2.5 rounded-lg flex items-center justify-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Create New Dashboard</span>
+                    </button>
+                  </div>
 
                   {/* Return to Public Website */}
                   <div className="pt-2 mt-2 border-t border-white/10 space-y-1">
@@ -292,14 +330,16 @@ export default function Header() {
               <span className="font-semibold">WEBSITE</span>
             </Link>
 
-            {/* Quick Tax & S24 Simulator Link */}
-            <Link
-              href="/simulator"
-              className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 text-neutral-300 hover:text-emerald-400 transition-colors"
-            >
-              <Calculator className="w-3.5 h-3.5" />
-              <span>SIMULATOR</span>
-            </Link>
+            {/* Quick Tax & S24 Simulator Link (SPV Property Entities Only) */}
+            {activeEntity.entityType === "spv_property" && (
+              <Link
+                href="/simulator"
+                className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 text-neutral-300 hover:text-emerald-400 transition-colors"
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                <span>SIMULATOR</span>
+              </Link>
+            )}
 
             {/* Statutory Compliance Badge - show only on xl+ */}
             <div className="hidden xl:flex items-center space-x-1 px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-neutral-400">
@@ -324,6 +364,12 @@ export default function Header() {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
+      />
+
+      {/* Create New Client Dashboard Modal */}
+      <EntityFormModal
+        isOpen={isNewEntityOpen}
+        onClose={() => setIsNewEntityOpen(false)}
       />
     </>
   );

@@ -183,19 +183,19 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
   // 2000 - 2999: Current Assets
   {
     code: '2000',
-    name: 'Barclays Business Operating Account',
+    name: 'Starling Business Operating Account',
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
-    description: 'Primary trading current account for commercial client receipts',
+    description: 'Primary Starling Bank trading current account for client receipts & payments',
     balance: 0.0,
     isSystem: true,
   },
   {
     code: '2010',
-    name: 'Stripe Settlement & Escrow Clearing',
+    name: 'Business Reserve & Savings Account',
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
-    description: 'In-transit client card payments and retainer settlements',
+    description: 'Secondary savings space or ring-fenced operating reserve',
     balance: 0.0,
   },
   {
@@ -237,10 +237,10 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
   },
   {
     code: '3200',
-    name: 'Director Loan Account (DLA)',
+    name: 'Owner / Director Capital & Drawings (DLA)',
     classification: 'CurrentLiability',
     defaultTaxType: 'NONE',
-    description: 'Director funds injected or business expenses settled personally',
+    description: 'Personal funds injected, owner transfers, and cash/ATM drawings (non-taxable)',
     balance: 0.0,
     isSystem: true,
   },
@@ -293,6 +293,14 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     balance: 0.0,
     isSystem: true,
   },
+  {
+    code: '5020',
+    name: 'Bank Interest & Cashback Income',
+    classification: 'Revenue',
+    defaultTaxType: 'NONE',
+    description: 'Starling Bank interest, round-ups, and promotional rebates',
+    balance: 0.0,
+  },
 
   // 6000 - 6999: Cost of Sales
   {
@@ -305,10 +313,10 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
   },
   {
     code: '6010',
-    name: 'Stripe & Banking Merchant Processing Fees',
+    name: 'Bank & Payment Processing Fees',
     classification: 'CostOfSales',
     defaultTaxType: 'EXEMPTEXPENSES',
-    description: 'Merchant interchange and gateway settlement fees',
+    description: 'Bank transfer charges and payment gateway settlement fees',
     balance: 0.0,
   },
 
@@ -343,6 +351,30 @@ export const MERCIAN_AUTOMATION_ACCOUNTS: NominalAccount[] = [
     classification: 'OperatingExpense',
     defaultTaxType: 'INPUT2',
     description: 'Annual corporate accounts and tax compliance preparation',
+    balance: 0.0,
+  },
+  {
+    code: '7050',
+    name: 'Motor, Fuel & Business Travel',
+    classification: 'OperatingExpense',
+    defaultTaxType: 'NONE',
+    description: 'Allowable business fuel, mileage (45p/mile HMRC rate), rail, and parking',
+    balance: 0.0,
+  },
+  {
+    code: '7060',
+    name: 'Office Supplies & Subsistence',
+    classification: 'OperatingExpense',
+    defaultTaxType: 'NONE',
+    description: 'Stationery, working subsistence, and general office consumables',
+    balance: 0.0,
+  },
+  {
+    code: '7070',
+    name: 'Charitable Donations & Gift Aid',
+    classification: 'OperatingExpense',
+    defaultTaxType: 'NONE',
+    description: 'Registered UK charity donations eligible for Gift Aid / CT relief',
     balance: 0.0,
   },
 ];

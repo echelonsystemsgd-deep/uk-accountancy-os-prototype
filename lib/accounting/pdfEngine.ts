@@ -265,9 +265,10 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
     doc.setFontSize(8);
     doc.setTextColor(164, 244, 207);
     doc.text(
-      `STATUTORY YEAR-END ACCOUNTANT VERIFICATION PACK • ${pageTitle.toUpperCase()}`,
+      `ACCOUNTANT VERIFICATION PACK • ${pageTitle.toUpperCase()}`,
       14,
-      18
+      18,
+      { maxWidth: 145 }
     );
 
     doc.setFontSize(8);
@@ -316,17 +317,38 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   doc.text(`Registered Office: ${entity.registeredOffice}`, 18, 61);
   doc.text(`Incorporation Date: ${entity.incorporationDate}`, 18, 67);
 
-  doc.text(`Primary Director: ${entity.primaryDirector}`, 115, 49);
-  doc.text(`Entity Classification: ${isSpv ? 'Property SPV (SIC 68209)' : 'AI Automation & IT Consultancy (SIC 62020)'}`, 115, 55);
-  doc.text(`VAT Scheme: ${entity.vatRegistered ? `Registered (${entity.vatNumber})` : 'Exempt / Non-Registered'}`, 115, 61);
-  doc.text(`Statutory Accounting Standard: FRS 102 Section 1A / FRS 105`, 115, 67);
+  doc.text(`Primary Director / Owner: ${entity.primaryDirector}`, 112, 49, { maxWidth: 80 });
+  doc.text(`Classification: ${isSpv ? 'Property SPV (SIC 68209)' : 'AI & IT Consultancy (SIC 62020)'}`, 112, 55, { maxWidth: 80 });
+  doc.text(
+    `VAT Status: ${entity.vatRegistered ? `Registered (${entity.vatNumber || 'UK VAT'})` : 'Not Registered (<£90k Threshold)'}`,
+    112,
+    61,
+    { maxWidth: 80 }
+  );
+  doc.text(`Accounting Standard: UK GAAP / FRS 105`, 112, 67, { maxWidth: 80 });
+
+  const isSoleTraderEntity =
+    !isSpv &&
+    (entity.companyNumber.toUpperCase().includes('SOLE') ||
+      (!entity.legalName.toUpperCase().includes('LIMITED') &&
+        !entity.legalName.toUpperCase().includes('LTD')));
+  const page1TaxDue = isSoleTraderEntity
+    ? pnl.netProfitBeforeTax > 12570
+      ? Number(((pnl.netProfitBeforeTax - 12570) * 0.26).toFixed(2))
+      : 0
+    : ct600.corporationTaxDue;
 
   // Key Ledger Figures Summary Table
   const summaryRows = [
     ['Gross Revenue / Turnover', formatGBP(pnl.turnover), 'Cost of Direct Sales', formatGBP(pnl.costOfSales)],
-    ['Gross Profit', formatGBP(pnl.grossProfit), 'Operating & Admin Expenses', formatGBP(pnl.operatingExpenses)],
-    ['Net Profit Before Taxation', formatGBP(pnl.netProfitBeforeTax), 'Corporation Tax Provision (CT600)', formatGBP(ct600.corporationTaxDue)],
-    ['Cash at Bank & In Hand', formatGBP(balanceSheet.currentAssets), 'Director Loan Account (DLA)', formatGBP(dlaSummary.closingBalance)],
+    ['Gross Profit', formatGBP(pnl.grossProfit), 'Allowable Operating Expenses', formatGBP(pnl.operatingExpenses)],
+    [
+      'Net Profit Before Taxation',
+      formatGBP(pnl.netProfitBeforeTax),
+      isSoleTraderEntity ? 'Est. Self Assessment Tax (2026/27)' : 'Corporation Tax Provision (CT600)',
+      formatGBP(page1TaxDue),
+    ],
+    ['Cash at Bank & In Hand', formatGBP(balanceSheet.currentAssets), 'Owner / Director Account (3200)', formatGBP(dlaSummary.closingBalance)],
   ];
 
   autoTable(doc, {
@@ -373,15 +395,16 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
     { maxWidth: 174 }
   );
 
-  // Signature Fields
+  // Signature Fields (strictly contained inside 14mm..196mm box)
   doc.setFont('helvetica', 'bold');
-  doc.text('Chartered Accountant Signature: _________________________________', 18, signOffY + 36);
-  doc.text('Practice Name: ________________________________________________', 18, signOffY + 44);
-  doc.text('Date of Sign-off: ________________________   Firm Reg No: _________', 18, signOffY + 52);
+  doc.setFontSize(7.5);
+  doc.text('Accountant Signature: ________________________', 18, signOffY + 35);
+  doc.text('Practice Name: _______________________________', 18, signOffY + 43);
+  doc.text('Sign-off Date: ____________  Reg No: _________', 18, signOffY + 51);
 
-  doc.text('Director Approval Signature: ____________________________________', 110, signOffY + 36);
-  doc.text(`Director Name: ${entity.primaryDirector}`, 110, signOffY + 44);
-  doc.text(`Companies Act S414 Approval Date: ______________________________`, 110, signOffY + 52);
+  doc.text('Director / Owner Signature: ___________________', 110, signOffY + 35);
+  doc.text(`Director / Owner: ${entity.primaryDirector}`, 110, signOffY + 43, { maxWidth: 82 });
+  doc.text('Approval Date: _______________________________', 110, signOffY + 51);
 
   addFooter();
 
@@ -391,24 +414,55 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   doc.addPage();
   addHeader('Statutory Profit & Loss Account', 2, totalPages);
 
+  const revenueBreakdown = pnl.breakdown.filter((item) => item.code.startsWith('5'));
+  const expenseBreakdown = pnl.breakdown.filter(
+    (item) => item.code.startsWith('6') || item.code.startsWith('7') || item.code.startsWith('8')
+  );
+
   const pnlTableRows: Array<[string, string, string]> = [
     ['TURNOVER / GROSS REVENUE', '', formatGBP(pnl.turnover)],
-    ['Cost of Sales', '', formatGBP(pnl.costOfSales)],
-    ['GROSS PROFIT', '', formatGBP(pnl.grossProfit)],
-    ['', '', ''],
-    ['ADMINISTRATIVE & OPERATING EXPENSES', '', ''],
   ];
-
-  pnl.breakdown.forEach((item) => {
+  revenueBreakdown.forEach((item) => {
     pnlTableRows.push([`  Nominal ${item.code} · ${item.name}`, formatGBP(item.amount), '']);
   });
+  pnlTableRows.push(
+    ['Cost of Direct Sales', '', formatGBP(pnl.costOfSales)],
+    ['GROSS PROFIT', '', formatGBP(pnl.grossProfit)],
+    ['', '', ''],
+    ['ADMINISTRATIVE & ALLOWABLE OPERATING EXPENSES', '', '']
+  );
+
+  if (expenseBreakdown.length === 0) {
+    pnlTableRows.push(['  No allowable operating expenses posted in period', formatGBP(0), '']);
+  } else {
+    expenseBreakdown.forEach((item) => {
+      pnlTableRows.push([`  Nominal ${item.code} · ${item.name}`, formatGBP(item.amount), '']);
+    });
+  }
+
+  const isSoleTrader =
+    !isSpv &&
+    (entity.companyNumber.toUpperCase().includes('SOLE') ||
+      (!entity.legalName.toUpperCase().includes('LIMITED') &&
+        !entity.legalName.toUpperCase().includes('LTD')));
+  const effectiveTaxDue = isSoleTrader
+    ? pnl.netProfitBeforeTax > 12570
+      ? Number(((pnl.netProfitBeforeTax - 12570) * 0.26).toFixed(2))
+      : 0
+    : ct600.corporationTaxDue;
 
   pnlTableRows.push(
-    ['Total Operating Expenses', '', formatGBP(pnl.operatingExpenses)],
+    ['Total Allowable Operating Expenses', '', formatGBP(pnl.operatingExpenses)],
     ['', '', ''],
     ['OPERATING PROFIT BEFORE TAXATION', '', formatGBP(pnl.netProfitBeforeTax)],
-    ['UK Corporation Tax Provision (CT600 Estimation)', '', formatGBP(ct600.corporationTaxDue)],
-    ['PROFIT FOR THE FINANCIAL PERIOD AFTER TAXATION', '', formatGBP(pnl.netProfitBeforeTax - ct600.corporationTaxDue)]
+    [
+      isSoleTrader
+        ? 'Estimated Self Assessment Tax (2026/27, £12,570 PA)'
+        : 'UK Corporation Tax Provision (CT600 Estimation)',
+      '',
+      formatGBP(effectiveTaxDue),
+    ],
+    ['PROFIT FOR THE FINANCIAL PERIOD AFTER TAXATION', '', formatGBP(pnl.netProfitBeforeTax - effectiveTaxDue)]
   );
 
   autoTable(doc, {
@@ -438,27 +492,26 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   // PAGE 3: STATUTORY BALANCE SHEET
   // ==========================================
   doc.addPage();
-  addHeader('Statutory Balance Sheet (Statement of Financial Position)', 3, totalPages);
+  addHeader('Statutory Balance Sheet', 3, totalPages);
 
   const bsTableRows = [
     ['FIXED ASSETS', '', formatGBP(balanceSheet.fixedAssets)],
     ['Tangible Property & Operational Assets', formatGBP(balanceSheet.fixedAssets), ''],
     ['', '', ''],
     ['CURRENT ASSETS', '', ''],
-    ['Cash at Bank and In Hand (Operating & Reserves)', formatGBP(balanceSheet.currentAssets), ''],
+    ['Cash at Bank and In Hand (Live Bank & Reserves)', formatGBP(balanceSheet.currentAssets), ''],
     ['Total Current Assets', '', formatGBP(balanceSheet.currentAssets)],
     ['', '', ''],
     ['CREDITORS: AMOUNTS FALLING DUE WITHIN ONE YEAR', '', ''],
-    ['Trade Creditors, Corporation Tax & Statutory Liabilities', formatGBP(balanceSheet.currentLiabilities), ''],
+    ['Trade Creditors, Owner Capital/DLA & Tax Liabilities', formatGBP(balanceSheet.currentLiabilities), ''],
     ['Total Current Liabilities', '', formatGBP(-Math.abs(balanceSheet.currentLiabilities))],
     ['', '', ''],
     ['NET CURRENT ASSETS / (LIABILITIES)', '', formatGBP(balanceSheet.netCurrentAssets)],
     ['TOTAL ASSETS LESS CURRENT LIABILITIES', '', formatGBP(balanceSheet.totalAssetsLessCurrentLiabilities)],
     ['', '', ''],
     ['CAPITAL AND RESERVES', '', ''],
-    ['Called Up Share Capital', '£100.00', ''],
-    ['Profit and Loss Retained Reserves', formatGBP(balanceSheet.equity - 100), ''],
-    ['TOTAL SHAREHOLDERS’ FUNDS', '', formatGBP(balanceSheet.equity)],
+    ['Profit and Loss Retained Reserves', formatGBP(balanceSheet.equity), ''],
+    [isSoleTrader ? 'TOTAL OWNER CAPITAL & RESERVES' : 'TOTAL SHAREHOLDERS’ FUNDS', '', formatGBP(balanceSheet.equity)],
   ];
 
   autoTable(doc, {
@@ -501,10 +554,18 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   addFooter();
 
   // ==========================================
-  // PAGE 4: ENTITY TAX & STATUTORY SCHEDULE
+  // PAGE 4: ENTITY TAX & OPTIMISATION SCHEDULE
   // ==========================================
   doc.addPage();
-  addHeader(isSpv ? 'Section 24 & Property Portfolio Schedule' : 'VAT & Technology R&D Schedule', 4, totalPages);
+  addHeader(
+    isSpv
+      ? 'Section 24 & Property Schedule'
+      : entity.vatRegistered
+      ? 'HMRC VAT Return Schedule'
+      : 'UK Tax Optimisation Schedule',
+    4,
+    totalPages
+  );
 
   if (isSpv) {
     // Property SPV Schedule
@@ -533,13 +594,10 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
           formatGBP(p.monthlyMortgageInterest * 12),
           p.rentStatus.toUpperCase(),
         ])
-      : [
-          ['14 High Street, Berkshire', 'T Kaur', '£17,400', 'Paragon Mortgages', '£185,000', '£8,160', 'CURRENT'],
-          ['22 Victoria Road, Slough', 'M Davies', '£21,000', 'Shawbrook Bank', '£210,000', '£6,480', 'CURRENT'],
-        ];
+      : [['No properties registered in this reporting period', '-', '£0.00', '-', '£0.00', '£0.00', 'NONE']];
 
     autoTable(doc, {
-      startY: 48,
+      startY: 50,
       head: [['Property Asset', 'Tenant', 'Annual Rent', 'Mortgage Lender', 'Debt Balance', 'Annual Interest (S24)', 'Status']],
       body: propRows,
       theme: 'grid',
@@ -553,19 +611,23 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
       },
       margin: { left: 14, right: 14 },
     });
-  } else {
-    // AI Automation Schedule
+  } else if (entity.vatRegistered) {
+    // Registered UK VAT Return Schedule (Actual Ledger VAT only — zero fabricated estimates)
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(15, 23, 19);
-    doc.text('HMRC VAT RETURN RECONCILIATION (BOXES 1 - 9)', 14, 34);
+    doc.text('HMRC VAT RETURN RECONCILIATION (BOXES 1 - 7)', 14, 34);
+
+    const box1 = vatReturn?.box1VatDueOnSales || 0;
+    const box4 = vatReturn?.box4VatReclaimedOnPurchases || 0;
+    const box5 = vatReturn?.box5NetVatPayable || Number((box1 - box4).toFixed(2));
 
     const vatRows = [
-      ['Box 1', 'VAT due on sales and other outputs (20%)', formatGBP(vatReturn?.box1VatDueOnSales || pnl.turnover * 0.2)],
+      ['Box 1', 'VAT due on sales and other outputs', formatGBP(box1)],
       ['Box 2', 'VAT due on acquisitions from other countries', '£0.00'],
-      ['Box 3', 'Total VAT due (Box 1 + Box 2)', formatGBP(vatReturn?.box3TotalVatDue || pnl.turnover * 0.2)],
-      ['Box 4', 'VAT reclaimed on business purchases & API infrastructure', formatGBP(vatReturn?.box4VatReclaimedOnPurchases || pnl.operatingExpenses * 0.15)],
-      ['Box 5', 'NET VAT TO BE PAID TO HMRC (Box 3 - Box 4)', formatGBP(vatReturn?.box5NetVatPayable || (pnl.turnover * 0.2) - (pnl.operatingExpenses * 0.15))],
+      ['Box 3', 'Total VAT due (Box 1 + Box 2)', formatGBP(box1)],
+      ['Box 4', 'VAT reclaimed on allowable business purchases', formatGBP(box4)],
+      ['Box 5', 'NET VAT TO BE PAID TO HMRC (Box 3 - Box 4)', formatGBP(box5)],
       ['Box 6', 'Total value of sales excluding VAT', formatGBP(pnl.turnover)],
       ['Box 7', 'Total value of purchases excluding VAT', formatGBP(pnl.operatingExpenses)],
     ];
@@ -587,6 +649,75 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
         0: { cellWidth: 25, fontStyle: 'bold' },
         1: { cellWidth: 120 },
         2: { cellWidth: 37, halign: 'right', fontStyle: 'bold' },
+      },
+      margin: { left: 14, right: 14 },
+    });
+  } else {
+    // Non-VAT UK Tax Optimisation & Allowable Reliefs Schedule (2026/27 HMRC Rules)
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 19);
+    doc.text('UK HMRC TAX OPTIMISATION & ALLOWABLE RELIEFS SCHEDULE (2026/27)', 14, 34);
+
+    const vatHeadroom = Math.max(0, 90000 - pnl.turnover);
+    const useTradingAllowance = isSoleTrader && pnl.turnover > 0 && pnl.operatingExpenses < 1000;
+    const optRows = [
+      [
+        'VAT Registration Status',
+        `Not VAT Registered — £${vatHeadroom.toLocaleString(undefined, { minimumFractionDigits: 2 })} below £90,000 UK threshold`,
+        '£0.00 VAT Due',
+      ],
+      [
+        'Trading Allowance (£1,000)',
+        useTradingAllowance
+          ? 'Recommended: £1,000 HMRC Trading Allowance beats actual expenses'
+          : 'Actual allowable expenses deducted against turnover',
+        formatGBP(useTradingAllowance ? Math.min(1000, pnl.turnover) : pnl.operatingExpenses),
+      ],
+      [
+        'Personal Allowance (0% Band)',
+        'First £12,570 of taxable profit sheltered at 0% Income Tax & Class 4 NI',
+        formatGBP(Math.min(12570, Math.max(0, pnl.netProfitBeforeTax))),
+      ],
+      [
+        'Home Office Allowance',
+        'HMRC simplified flat rate (£6/week = £312/yr) or actual household %',
+        '£312.00 / yr',
+      ],
+      [
+        'Approved Business Mileage',
+        'HMRC AMAP 45p/mile (first 10,000 business miles) vs fuel receipts',
+        '45p / mile',
+      ],
+      [
+        'Annual Investment Allowance',
+        '100% Year-1 write-off on laptops, phones, monitors & AI hardware',
+        'Up to £1,000,000',
+      ],
+      [
+        'Estimated Tax Provision',
+        isSoleTrader ? 'Self Assessment Income Tax + Class 4 NI (2026/27)' : 'Corporation Tax CT600 (19%)',
+        formatGBP(effectiveTaxDue),
+      ],
+    ];
+
+    autoTable(doc, {
+      startY: 40,
+      head: [['UK Tax Relief / Rule', 'Live Assessment & Actionable Guidance', 'Figure / Allowance']],
+      body: optRows,
+      theme: 'grid',
+      headStyles: {
+        fillColor: [15, 23, 19],
+        textColor: [255, 255, 255],
+        fontSize: 8,
+      },
+      bodyStyles: {
+        fontSize: 7.5,
+      },
+      columnStyles: {
+        0: { cellWidth: 46, fontStyle: 'bold' },
+        1: { cellWidth: 100 },
+        2: { cellWidth: 36, halign: 'right', fontStyle: 'bold' },
       },
       margin: { left: 14, right: 14 },
     });
@@ -617,7 +748,8 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
 
   doc.setTextColor(100, 100, 100);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Ledger Hash: SHA256-${Date.now().toString(16)}-${entity.id.toUpperCase()}`, 115, auditY + 33);
+  doc.setFontSize(7);
+  doc.text(`Hash: SHA256-${Date.now().toString(16)}-${entity.id.slice(0, 14).toUpperCase()}`, 192, auditY + 33, { align: 'right' });
 
   addFooter();
 

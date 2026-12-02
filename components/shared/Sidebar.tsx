@@ -61,7 +61,9 @@ export default function Sidebar() {
   const statutoryNav: NavItem[] = [
     { title: "Financial Reports", href: "/reporting", icon: FileSpreadsheet },
     { title: "Tax & VAT Engine", href: "/tax", icon: Scale, badge: "MTD" },
-    { title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator, badge: "New" },
+    ...(isSpv
+      ? [{ title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator, badge: "SPV" }]
+      : []),
   ];
 
   const renderSection = (title: string, items: NavItem[]) => (

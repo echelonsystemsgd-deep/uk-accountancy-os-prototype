@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAccounting, ENTITY_PROFILES } from "@/lib/store";
-import { EntityId } from "@/lib/types/accounting";
+import { useAccounting } from "@/lib/store";
+import EntityFormModal from "@/components/shared/EntityFormModal";
 import {
   X,
   LayoutDashboard,
@@ -23,16 +23,21 @@ import {
   Globe,
   ArrowUpRight,
   LogOut,
+  Plus,
+  Trash2,
 } from "lucide-react";
 
 export default function MobileSlideMenu() {
   const pathname = usePathname();
+  const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
   const {
     isMobileMenuOpen,
     closeMobileMenu,
+    entities,
     activeEntityId,
     activeEntity,
     switchEntity,
+    deleteEntity,
     currentUser,
     logoutUser,
   } = useAccounting();
@@ -67,8 +72,10 @@ export default function MobileSlideMenu() {
         ]
       : []),
     { title: "Financial Reports", href: "/reporting", icon: FileSpreadsheet },
-    { title: "UK Tax & VAT (CT600)", href: "/tax", icon: Calculator },
-    { title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator },
+    { title: "UK Tax & Optimiser", href: "/tax", icon: Calculator },
+    ...(isSpv
+      ? [{ title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator }]
+      : []),
   ];
 
   return (
@@ -100,43 +107,71 @@ export default function MobileSlideMenu() {
 
         {/* Entity Switcher Cards on Mobile */}
         <div className="my-5">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-neutral-400 mb-2">
-            Active Operating Entity
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+              Client Dashboards ({Object.keys(entities).length})
+            </div>
+            <button
+              onClick={() => setIsNewEntityOpen(true)}
+              className="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25"
+            >
+              <Plus className="w-3 h-3" />
+              <span>New</span>
+            </button>
           </div>
           <div className="space-y-2">
-            {(Object.keys(ENTITY_PROFILES) as EntityId[]).map((id) => {
-              const ent = ENTITY_PROFILES[id];
+            {Object.values(entities).map((ent) => {
+              const id = ent.id;
               const isSelected = id === activeEntityId;
+              const canDelete = Object.keys(entities).length > 1;
 
               return (
-                <button
+                <div
                   key={id}
-                  onClick={() => switchEntity(id)}
-                  className={`w-full text-left p-3 rounded-xl border flex items-center justify-between transition-colors min-h-[44px] ${
+                  className={`w-full rounded-xl border flex items-center justify-between transition-colors min-h-[44px] ${
                     isSelected
                       ? "bg-white/15 border-white/30 text-white shadow-sm"
                       : "bg-[#0c0c0e] border-white/10 text-neutral-300 hover:bg-white/5"
                   }`}
                 >
-                  <div className="flex items-center space-x-2.5">
+                  <button
+                    onClick={() => switchEntity(id)}
+                    className="flex-1 text-left p-3 flex items-center space-x-2.5 min-w-0"
+                  >
                     {ent.entityType === "spv_property" ? (
-                      <Building2 className="w-4 h-4 text-white" />
+                      <Building2 className="w-4 h-4 text-white flex-shrink-0" />
                     ) : (
-                      <Cpu className="w-4 h-4 text-white" />
+                      <Cpu className="w-4 h-4 text-white flex-shrink-0" />
                     )}
-                    <div className="flex flex-col">
-                      <span className="text-xs font-semibold">{ent.name}</span>
-                      <span className="text-[10px] text-neutral-400">
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-semibold truncate">{ent.name}</span>
+                      <span className="text-[10px] text-neutral-400 truncate">
                         Co: {ent.companyNumber}
                       </span>
                     </div>
+                  </button>
+                  <div className="flex items-center gap-1 pr-2.5 flex-shrink-0">
+                    {isSelected && <Check className="w-4 h-4 text-emerald-400" />}
+                    {canDelete && (
+                      <button
+                        onClick={() => deleteEntity(id)}
+                        title={`Delete dashboard ${ent.name}`}
+                        aria-label={`Delete dashboard ${ent.name}`}
+                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 border border-rose-500/20"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
-                  {isSelected && <Check className="w-4 h-4 text-white" />}
-                </button>
+                </div>
               );
             })}
           </div>
         </div>
+        <EntityFormModal
+          isOpen={isNewEntityOpen}
+          onClose={() => setIsNewEntityOpen(false)}
+        />
 
         {/* Navigation Links */}
         <div className="space-y-1 my-2 flex-1">

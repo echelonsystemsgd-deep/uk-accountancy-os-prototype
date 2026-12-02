@@ -28,77 +28,54 @@ export { ENTITY_PROFILES };
 // Initial Data (Clean Zero Slate for live data entry across both clients)
 const INITIAL_PROPERTIES: PropertyAsset[] = [];
 
-const INITIAL_BANK_ACCOUNTS: BankAccount[] = [
-  // 1. Property SPV (legacy_wealth) -> Primary Bank: Tide Banking
-  {
-    id: "bank_lw_tide",
-    entityId: "legacy_wealth",
-    name: "Tide Business Operating Current Account",
-    bankName: "Tide Banking / ClearBank UK",
-    accountNumber: "10293847",
-    sortCode: "04-06-05",
-    type: "current",
-    balance: 0.0,
-    currency: "GBP",
-  },
-  {
-    id: "bank_lw_reserve",
-    entityId: "legacy_wealth",
-    name: "Property Maintenance & Sinking Reserve",
-    bankName: "Tide Banking / ClearBank UK",
-    accountNumber: "10293855",
-    sortCode: "04-06-05",
-    type: "reserve",
-    balance: 0.0,
-    currency: "GBP",
-  },
-  {
-    id: "bank_lw_deposit",
-    entityId: "legacy_wealth",
-    name: "Tenancy Deposit Scheme Escrow Clearing",
-    bankName: "Tide Banking / ClearBank UK",
-    accountNumber: "10293863",
-    sortCode: "04-06-05",
-    type: "clearing",
-    balance: 0.0,
-    currency: "GBP",
-  },
+// Initial Bank Accounts: Start clean with zero fake placeholder accounts.
+// Real UK bank accounts appear via Live Starling Sync or "Add UK Bank".
+const INITIAL_BANK_ACCOUNTS: BankAccount[] = [];
 
-  // 2. AI Automation Agency (mercian_automation) -> Primary Bank: Starling Bank
-  {
-    id: "bank_mwa_starling",
-    entityId: "mercian_automation",
-    name: "Starling Business Operating Account",
-    bankName: "Starling Bank UK",
-    accountNumber: "93820194",
-    sortCode: "60-83-71",
-    type: "current",
-    balance: 0.0,
-    currency: "GBP",
-  },
-  {
-    id: "bank_mwa_tax",
-    entityId: "mercian_automation",
-    name: "Corporation Tax & VAT Treasury Reserve",
-    bankName: "Starling Bank UK",
-    accountNumber: "93820208",
-    sortCode: "60-83-71",
-    type: "reserve",
-    balance: 0.0,
-    currency: "GBP",
-  },
-  {
-    id: "bank_mwa_stripe",
-    entityId: "mercian_automation",
-    name: "Stripe Settlement Clearing",
-    bankName: "Stripe Payments Europe",
-    accountNumber: "STRIPE-GBP-01",
-    sortCode: "00-00-00",
-    type: "clearing",
-    balance: 0.0,
-    currency: "GBP",
-  },
-];
+function classifyStarlingTransaction(
+  description: string,
+  type: "credit" | "debit"
+): { code: string; confidence: number } {
+  const d = description.toLowerCase();
+
+  // Owner / Director transfers & ATM cash drawings -> 3200 (DLA / Capital — non-taxable!)
+  if (
+    /owed\s*money|gurtej|director|capital\s*inject|owner\s*transfer|personal\s*transfer|cash\s*machine|\batm\b|cash\s*withdrawal|drawings/.test(
+      d
+    )
+  ) {
+    return { code: "3200", confidence: 0.96 };
+  }
+
+  if (type === "credit") {
+    if (/starling\s*bank|interest|cashback|round[\s-]*up|swpe/.test(d)) {
+      return { code: "5020", confidence: 0.95 };
+    }
+    return { code: "5000", confidence: 0.92 };
+  }
+
+  // Allowable UK Business Expense categories
+  if (/wix|vercel|aws|amazon\s*web|cloudflare|github|openai|anthropic|google\s*cloud|digitalocean|heroku|netlify|domain|hosting|godaddy|namecheap/.test(d)) {
+    return { code: "7020", confidence: 0.96 };
+  }
+  if (/shell|bp\b|esso|texaco|jet\b|petrol|fuel|datchet\s*green|service\s*station|services|uber|trainline|\btfl\b|parking|national\s*rail/.test(d)) {
+    return { code: "7050", confidence: 0.94 };
+  }
+  if (/sainsbury|tesco|asda|morrisons|waitrose|lidl|aldi|co-op|costa|starbucks|pret|amazon|post\s*office|whsmith|argos/.test(d)) {
+    return { code: "7060", confidence: 0.9 };
+  }
+  if (/sabha|gurdwara|charity|donation|justgiving|cancer\s*research|red\s*cross|oxfam|unicef/.test(d)) {
+    return { code: "7070", confidence: 0.95 };
+  }
+  if (/hmrc|companies\s*house|accountant|solicitor|legal|insurance/.test(d)) {
+    return { code: "7040", confidence: 0.94 };
+  }
+  if (/adobe|figma|linear|notion|slack|zoom|microsoft|apple|canva|chatgpt|claude/.test(d)) {
+    return { code: "7030", confidence: 0.93 };
+  }
+
+  return { code: "7030", confidence: 0.78 };
+}
 
 const INITIAL_INVOICES: SalesInvoice[] = [];
 const INITIAL_BILLS: SupplierBill[] = [];
@@ -135,9 +112,13 @@ interface ToastNotification {
 }
 
 interface AccountingContextType {
+  entities: Record<EntityId, AccountingEntity>;
   activeEntityId: EntityId;
   activeEntity: AccountingEntity;
   switchEntity: (id: EntityId) => void;
+  createEntity: (entity: Omit<AccountingEntity, "id">) => EntityId;
+  updateEntity: (id: EntityId, updates: Partial<AccountingEntity>) => void;
+  deleteEntity: (id: EntityId) => void;
   isAuthenticated: boolean;
   currentUser: AuthUser | null;
   isAuthLoaded: boolean;
@@ -150,7 +131,10 @@ interface AccountingContextType {
   addBankAccount: (account: Omit<BankAccount, "id">) => void;
   updateBankAccount: (id: string, updates: Partial<BankAccount>) => void;
   deleteBankAccount: (id: string) => void;
-  syncStarlingAccounts: (accounts: StarlingSyncedAccount[]) => {
+  syncStarlingAccounts: (
+    accounts: StarlingSyncedAccount[],
+    options?: { silent?: boolean }
+  ) => {
     accountsAdded: number;
     accountsUpdated: number;
     transactionsAdded: number;
@@ -203,6 +187,7 @@ interface AccountingContextType {
 const AccountingContext = createContext<AccountingContextType | undefined>(undefined);
 
 export function AccountingProvider({ children }: { children: React.ReactNode }) {
+  const [entities, setEntities] = useState<Record<EntityId, AccountingEntity>>(ENTITY_PROFILES);
   const [activeEntityId, setActiveEntityId] = useState<EntityId>("legacy_wealth");
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isAuthLoaded, setIsAuthLoaded] = useState(false);
@@ -217,9 +202,12 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const activeEntity = ENTITY_PROFILES[activeEntityId];
+  const activeEntity =
+    entities[activeEntityId] ||
+    Object.values(entities)[0] ||
+    ENTITY_PROFILES.mercian_automation;
   const baseAccounts =
-    activeEntityId === "legacy_wealth"
+    activeEntity.entityType === "spv_property"
       ? LEGACY_WEALTH_ACCOUNTS
       : MERCIAN_AUTOMATION_ACCOUNTS;
 
@@ -227,7 +215,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   const accounts = useMemo(() => {
     const deltas: Record<string, number> = {};
     const validCodes = new Set(baseAccounts.map((a) => a.code));
-    const vatAccountCode = validCodes.has("3100") && activeEntityId === "mercian_automation" ? "3100" : "3000";
+    const vatAccountCode = validCodes.has("3100") && activeEntity.vatRegistered ? "3100" : "3000";
 
     const postLine = (code: string, debit: number, credit: number) => {
       const acct = baseAccounts.find((a) => a.code === code);
@@ -322,6 +310,19 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   // Hydrate auth session and entity from localStorage or verified cookie
   useEffect(() => {
     if (typeof window !== "undefined") {
+      // Hydrate custom / edited entities first so saved activeEntityId resolves cleanly
+      let hydratedEntities: Record<EntityId, AccountingEntity> = { ...ENTITY_PROFILES };
+      try {
+        const savedEntities = localStorage.getItem("mwa_entities_v1");
+        if (savedEntities) {
+          const parsedEntities = JSON.parse(savedEntities);
+          if (parsedEntities && typeof parsedEntities === "object") {
+            hydratedEntities = { ...ENTITY_PROFILES, ...parsedEntities };
+            setEntities(hydratedEntities);
+          }
+        }
+      } catch {}
+
       let hydrated = false;
       const storedAuth = localStorage.getItem("mw_auth_user");
       if (storedAuth) {
@@ -330,10 +331,10 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           const normalizedEmail = (parsed?.email || "").toLowerCase().trim();
           const authorized = AUTHORIZED_DIRECTORS[normalizedEmail];
 
-          // Verify authorized director email (dual-context directors can switch between both entities)
+          // Verify authorized director email (directors can switch across all built-in and custom entities)
           if (authorized) {
             const validEntity: EntityId =
-              parsed?.entityId === "legacy_wealth" || parsed?.entityId === "mercian_automation"
+              parsed?.entityId && hydratedEntities[parsed.entityId]
                 ? parsed.entityId
                 : authorized.entityId;
             setCurrentUser({
@@ -378,7 +379,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       setIsAuthLoaded(true);
 
       const savedEntity = localStorage.getItem("mwa_active_entity");
-      if (savedEntity === "legacy_wealth" || savedEntity === "mercian_automation") {
+      if (savedEntity && hydratedEntities[savedEntity]) {
         setActiveEntityId(savedEntity as EntityId);
       }
 
@@ -490,6 +491,90 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     } catch {}
   }, [accountAdjustments, isDataLoaded]);
 
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_entities_v1", JSON.stringify(entities));
+    } catch {}
+  }, [entities, isDataLoaded]);
+
+  // Automatic Cross-Device Sync:
+  // 1) Pull shared Postgres cloud state if DATABASE_URL is reachable
+  // 2) Auto-sync live Starling balance & categorised transactions on any device (desktop or mobile)
+  const [hasAutoSyncedCloud, setHasAutoSyncedCloud] = useState(false);
+  const [hasAutoSyncedStarling, setHasAutoSyncedStarling] = useState(false);
+
+  useEffect(() => {
+    if (!isDataLoaded || !currentUser || hasAutoSyncedCloud || typeof window === "undefined") return;
+    setHasAutoSyncedCloud(true);
+    fetch("/api/state", { method: "GET", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (!res?.cloudAvailable || !res?.payload) return;
+        const p = res.payload;
+        if (p.entities && typeof p.entities === "object") setEntities({ ...ENTITY_PROFILES, ...p.entities });
+        if (Array.isArray(p.invoices)) setInvoices(p.invoices);
+        if (Array.isArray(p.bills)) setBills(p.bills);
+        if (Array.isArray(p.bankAccounts)) setBankAccounts(p.bankAccounts);
+        if (Array.isArray(p.bankFeed)) setBankFeed(p.bankFeed);
+        if (Array.isArray(p.dlaEntries)) setDlaEntries(p.dlaEntries);
+        if (Array.isArray(p.properties)) setProperties(p.properties);
+        if (Array.isArray(p.journals)) setJournals(p.journals);
+      })
+      .catch(() => {});
+  }, [isDataLoaded, currentUser, hasAutoSyncedCloud]);
+
+  // Debounced cloud save whenever ledger state changes (silently no-ops if DB is offline)
+  useEffect(() => {
+    if (!isDataLoaded || !currentUser || !hasAutoSyncedCloud || typeof window === "undefined") return;
+    const timer = setTimeout(() => {
+      const compactInvoices = invoices.map((i) => ({ ...i, uploadedPdfDataUrl: undefined }));
+      const compactBills = bills.map((b) => ({ ...b, receiptDataUrl: undefined }));
+      fetch("/api/state", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          entities,
+          invoices: compactInvoices,
+          bills: compactBills,
+          bankAccounts,
+          bankFeed,
+          dlaEntries,
+          properties,
+          journals,
+        }),
+      }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [entities, invoices, bills, bankAccounts, bankFeed, dlaEntries, properties, journals, isDataLoaded, currentUser, hasAutoSyncedCloud]);
+
+  // Auto-sync live Starling Bank balance & transactions on mobile & desktop when server token is configured
+  useEffect(() => {
+    if (!isDataLoaded || !currentUser || hasAutoSyncedStarling || typeof window === "undefined") return;
+    if (activeEntityId !== "mercian_automation") return;
+    setHasAutoSyncedStarling(true);
+    fetch("/api/banking/starling", { method: "GET", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((status) => {
+        if (!status?.serverTokenConfigured) return null;
+        return fetch("/api/banking/starling", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ daysBack: 90 }),
+        });
+      })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.ok && Array.isArray(data.accounts) && data.accounts.length > 0) {
+          syncStarlingAccounts(data.accounts, { silent: true });
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDataLoaded, currentUser, activeEntityId, hasAutoSyncedStarling]);
+
   const loginUser = (email: string, entityId: EntityId, name: string) => {
     const user: AuthUser = { email, entityId, name };
     setCurrentUser(user);
@@ -514,6 +599,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   };
 
   const switchEntity = (id: EntityId) => {
+    if (!entities[id]) return;
     setActiveEntityId(id);
     if (typeof window !== "undefined") {
       localStorage.setItem("mwa_active_entity", id);
@@ -526,9 +612,78 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     }
     setIsMobileMenuOpen(false);
     showToast(
-      `Switched client context to: ${ENTITY_PROFILES[id].name}`,
+      `Switched client context to: ${entities[id].name}`,
       "info"
     );
+  };
+
+  const createEntity = (data: Omit<AccountingEntity, "id">): EntityId => {
+    const slug = data.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "")
+      .slice(0, 24);
+    const id: EntityId = `ent_${slug || "client"}_${Date.now().toString(36).slice(-5)}`;
+    const newEntity: AccountingEntity = { ...data, id };
+    setEntities((prev) => ({ ...prev, [id]: newEntity }));
+    setActiveEntityId(id);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("mwa_active_entity", id);
+      if (currentUser) {
+        const updated = { ...currentUser, entityId: id };
+        setCurrentUser(updated);
+        localStorage.setItem("mw_auth_user", JSON.stringify(updated));
+        setAuthCookie(generateSessionToken(currentUser.email, id));
+      }
+    }
+    setIsMobileMenuOpen(false);
+    showToast(`Created new client dashboard: ${newEntity.name}`);
+    return id;
+  };
+
+  const updateEntity = (id: EntityId, updates: Partial<AccountingEntity>) => {
+    setEntities((prev) => {
+      if (!prev[id]) return prev;
+      return { ...prev, [id]: { ...prev[id], ...updates, id } };
+    });
+    showToast("Dashboard details updated.");
+  };
+
+  const deleteEntity = (id: EntityId) => {
+    const remainingKeys = Object.keys(entities).filter((k) => k !== id);
+    if (remainingKeys.length === 0) {
+      showToast("You must keep at least one active dashboard.", "error");
+      return;
+    }
+    const targetName = entities[id]?.name || id;
+    setEntities((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    // Clean up all records belonging to the deleted dashboard
+    setInvoices((prev) => prev.filter((i) => i.entityId !== id));
+    setBills((prev) => prev.filter((b) => b.entityId !== id));
+    setBankAccounts((prev) => prev.filter((b) => b.entityId !== id));
+    setBankFeed((prev) => prev.filter((tx) => tx.entityId !== id));
+    setDlaEntries((prev) => prev.filter((d) => d.entityId !== id));
+    setProperties((prev) => prev.filter((p) => p.entityId !== id));
+    setJournals((prev) => prev.filter((j) => j.entityId !== id));
+
+    if (activeEntityId === id) {
+      const fallbackId = remainingKeys[0];
+      setActiveEntityId(fallbackId);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("mwa_active_entity", fallbackId);
+        if (currentUser) {
+          const updated = { ...currentUser, entityId: fallbackId };
+          setCurrentUser(updated);
+          localStorage.setItem("mw_auth_user", JSON.stringify(updated));
+          setAuthCookie(generateSessionToken(currentUser.email, fallbackId));
+        }
+      }
+    }
+    showToast(`Deleted dashboard "${targetName}" and all its records.`, "info");
   };
 
   const applyJournalLinesToAdjustments = (
@@ -994,12 +1149,12 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       prev.map((b) => (b.entityId === entityId ? { ...b, balance: 0 } : b))
     );
     setAccountAdjustments({});
-    showToast(`All records cleared for ${ENTITY_PROFILES[entityId].name}. Clean ledger ready.`);
+    showToast(`All records cleared for ${entities[entityId]?.name || entityId}. Clean ledger ready.`);
   };
 
   const resetEntitySampleData = (entityId: EntityId) => {
     clearEntityData(entityId);
-    showToast(`Ledger reset to blank zero-slate for ${ENTITY_PROFILES[entityId].name}. Ready for real data.`);
+    showToast(`Ledger reset to blank zero-slate for ${entities[entityId]?.name || entityId}. Ready for real data.`);
   };
 
   const addBankAccount = (accData: Omit<BankAccount, "id">) => {
@@ -1023,13 +1178,27 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     showToast(`Removed bank account '${target.name}'.`, "info");
   };
 
-  const syncStarlingAccounts = (synced: StarlingSyncedAccount[]) => {
+  const syncStarlingAccounts = (
+    synced: StarlingSyncedAccount[],
+    options?: { silent?: boolean }
+  ) => {
     const normalise = (v: string) => String(v || "").replace(/\D/g, "");
     let accountsAdded = 0;
     let accountsUpdated = 0;
     let transactionsAdded = 0;
 
-    const nextAccounts = [...bankAccounts];
+    // Automatically strip legacy £0 dummy placeholder cards when live Starling sync runs
+    const legacyDummyIds = new Set([
+      "bank_mwa_starling",
+      "bank_mwa_tax",
+      "bank_mwa_stripe",
+      "bank_lw_tide",
+      "bank_lw_reserve",
+      "bank_lw_deposit",
+    ]);
+    const nextAccounts = bankAccounts.filter(
+      (b) => !(legacyDummyIds.has(b.id) && b.balance === 0)
+    );
     const accountIdByUid: Record<string, string> = {};
 
     for (const s of synced) {
@@ -1045,6 +1214,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         const idx = nextAccounts.indexOf(match);
         nextAccounts[idx] = {
           ...match,
+          bankName: "Starling Bank (Live)",
           balance: liveBalance,
           lastReconciledDate: new Date().toISOString().split("T")[0],
         };
@@ -1069,13 +1239,29 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       }
     }
 
-    const existingIds = new Set(bankFeed.map((tx) => tx.id));
+    const existingMap = new Map(bankFeed.map((tx) => [tx.id, tx]));
     const newTxs: BankFeedTransaction[] = [];
     for (const s of synced) {
       for (const t of s.transactions || []) {
         const id = `starling_${t.feedItemUid}`;
-        if (existingIds.has(id)) continue;
-        existingIds.add(id);
+        const cls = classifyStarlingTransaction(t.description, t.type);
+        if (existingMap.has(id)) {
+          // Upgrade legacy generic 5000/7020 classifications on existing Starling items to smart UK categories
+          const existing = existingMap.get(id)!;
+          if (
+            (existing.matchedNominalCode === "5000" || existing.matchedNominalCode === "7020" || !existing.matchedNominalCode) &&
+            cls.code !== existing.matchedNominalCode
+          ) {
+            existingMap.set(id, {
+              ...existing,
+              status: "reconciled",
+              matchedNominalCode: cls.code,
+              suggestedAccountCode: cls.code,
+              confidenceScore: cls.confidence,
+            });
+          }
+          continue;
+        }
         newTxs.push({
           id,
           bankAccountId: accountIdByUid[s.accountUid],
@@ -1084,9 +1270,10 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           description: t.description,
           amount: t.amount,
           type: t.type,
-          status: "unreconciled",
-          suggestedAccountCode: t.type === "credit" ? "5000" : "7020",
-          confidenceScore: 0.6,
+          status: "reconciled",
+          matchedNominalCode: cls.code,
+          suggestedAccountCode: cls.code,
+          confidenceScore: cls.confidence,
           attachmentName: "Starling Live Feed",
         });
       }
@@ -1094,12 +1281,16 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     transactionsAdded = newTxs.length;
 
     setBankAccounts(nextAccounts);
-    if (newTxs.length > 0) {
-      setBankFeed((prev) => [...newTxs, ...prev].sort((a, b) => b.date.localeCompare(a.date)));
-    }
-    showToast(
-      `Starling synced: ${accountsUpdated} updated, ${accountsAdded} added, ${transactionsAdded} new transactions to review.`
+    setBankFeed(
+      [...newTxs, ...Array.from(existingMap.values())].sort((a, b) =>
+        b.date.localeCompare(a.date)
+      )
     );
+    if (!options?.silent) {
+      showToast(
+        `Starling synced: ${accountsUpdated + accountsAdded} live account, ${transactionsAdded} new transactions auto-categorised.`
+      );
+    }
     return { accountsAdded, accountsUpdated, transactionsAdded };
   };
 
@@ -1244,9 +1435,13 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   return (
     <AccountingContext.Provider
       value={{
+        entities,
         activeEntityId,
         activeEntity,
         switchEntity,
+        createEntity,
+        updateEntity,
+        deleteEntity,
         isAuthenticated: !!currentUser,
         currentUser,
         isAuthLoaded,

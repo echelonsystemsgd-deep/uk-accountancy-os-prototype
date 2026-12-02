@@ -9,6 +9,7 @@ import {
   computeCT600Tax,
   computeVatReturn,
 } from "@/lib/accounting/doubleEntryEngine";
+import { computeUKTaxOptimisation } from "@/lib/accounting/ukTaxOptimiser";
 import {
   Calculator,
   ShieldCheck,
@@ -18,6 +19,7 @@ import {
   Clock,
   ArrowUpRight,
   TrendingUp,
+  Sparkles,
 } from "lucide-react";
 
 export default function TaxPage() {
@@ -27,7 +29,9 @@ export default function TaxPage() {
   const pnl = computeProfitAndLoss(accounts);
   const s24MortgageInterest = isSpv
     ? (accounts.find((a) => a.code === "8000")?.balance ||
-       properties.reduce((s, p) => s + (p.monthlyMortgageInterest || 0) * 12, 0))
+       properties
+         .filter((p) => p.entityId === activeEntity.id)
+         .reduce((s, p) => s + (p.monthlyMortgageInterest || 0) * 12, 0))
     : 0;
 
   const ct600 = computeCT600Tax(
@@ -38,6 +42,12 @@ export default function TaxPage() {
     s24MortgageInterest
   );
   const vatReturn = computeVatReturn(invoices, bills, activeEntity.id);
+  const taxOpt = computeUKTaxOptimisation(
+    activeEntity,
+    accounts,
+    pnl.turnover,
+    pnl.costOfSales + pnl.operatingExpenses
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -65,16 +75,18 @@ export default function TaxPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-          <Link
-            href="/simulator"
-            className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-mono transition-colors shadow-sm min-h-[44px]"
-          >
-            <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-            <span>Interactive Simulator</span>
-          </Link>
+          {isSpv && (
+            <Link
+              href="/simulator"
+              className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-mono transition-colors shadow-sm min-h-[44px]"
+            >
+              <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+              <span>S24 Property Simulator</span>
+            </Link>
+          )}
           <div className="flex items-center justify-center space-x-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono min-h-[44px]">
             <ShieldCheck className="w-4 h-4" />
-            <span>HMRC MTD PROTOCOL</span>
+            <span>HMRC 2026/27 RULES</span>
           </div>
         </div>
       </div>
@@ -274,10 +286,14 @@ export default function TaxPage() {
             <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0" />
             <div>
               <div className="text-xs font-semibold text-white">
-                VAT Exempt Entity Profile (Residential Property SPV)
+                {isSpv
+                  ? "VAT Exempt Entity Profile (Residential Property SPV)"
+                  : "Not VAT Registered (Below £90,000 UK Threshold)"}
               </div>
               <div className="text-[11px] text-neutral-400">
-                {activeEntity.name} operates exempt residential property lettings under Item 1, Group 1, Schedule 9 VATA 1994. No quarterly VAT return required.
+                {isSpv
+                  ? `${activeEntity.name} operates exempt residential property lettings under Item 1, Group 1, Schedule 9 VATA 1994. No quarterly VAT return required.`
+                  : `${activeEntity.name} is currently below HMRC's £90,000 rolling 12-month VAT registration threshold (headroom: ${formatGBP(taxOpt.vatThresholdHeadroom)}). Toggle VAT ON anytime in Edit Dashboard.`}
               </div>
             </div>
           </div>
@@ -286,6 +302,76 @@ export default function TaxPage() {
           </span>
         </div>
       )}
+
+      {/* 2B. UK TAX OPTIMISATION & LEGAL RELIEF ENGINE (2026/27 HMRC RULES) */}
+      <div className="p-6 rounded-2xl bg-[#0c0c0c] border border-emerald-500/25 space-y-5">
+        <div className="border-b border-white/10 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-white flex items-center space-x-2">
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+              <span>UK Tax Optimisation &amp; Allowable Reliefs Engine</span>
+            </h2>
+            <p className="text-xs text-neutral-400 mt-0.5">
+              {taxOpt.taxLabel} • Live calculations from your categorised Starling &amp; ledger data
+            </p>
+          </div>
+          <div className="text-left sm:text-right">
+            <span className="text-[10px] font-mono uppercase text-emerald-400 block">
+              Estimated Tax Liability ({taxOpt.isSoleTrader ? "Self Assessment" : "CT600"})
+            </span>
+            <span className="text-xl font-bold font-mono text-white">
+              {formatGBP(taxOpt.estimatedTaxDue)}
+            </span>
+            <span className="text-[10px] font-mono text-emerald-400 block">
+              Potential Relief Identified: {formatGBP(taxOpt.totalEstimatedSavings)}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {taxOpt.strategies.map((s) => (
+            <div
+              key={s.id}
+              className="p-4 rounded-xl bg-[#111916] border border-white/10 flex flex-col justify-between gap-2"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[10px] font-mono uppercase text-neutral-400">
+                    {s.hmrcRule}
+                  </span>
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                      s.status === "active"
+                        ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                        : s.status === "opportunity"
+                        ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                        : "bg-white/5 text-neutral-400 border-white/10"
+                    }`}
+                  >
+                    {s.status === "active"
+                      ? "ACTIVE"
+                      : s.status === "opportunity"
+                      ? "ACTIONABLE RELIEF"
+                      : "MONITORING"}
+                  </span>
+                </div>
+                <div className="text-xs font-bold text-white">{s.title}</div>
+                <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
+                  {s.summary}
+                </p>
+              </div>
+              {s.estimatedTaxSaved > 0 && (
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-mono">
+                  <span className="text-neutral-400">Est. Tax Relief:</span>
+                  <span className="font-bold text-emerald-400">
+                    {formatGBP(s.estimatedTaxSaved)}
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* 3. STATUTORY COMPLIANCE CALENDAR */}
       <div className="p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 space-y-4">
