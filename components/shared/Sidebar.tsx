@@ -69,6 +69,12 @@ export default function Sidebar() {
             icon: Building,
             badge: "SPV Hub",
           },
+          {
+            title: "Document Vault",
+            href: "/vault",
+            icon: FileSpreadsheet,
+            badge: "Private",
+          },
         ]
       : []),
   ];
@@ -81,9 +87,6 @@ export default function Sidebar() {
       icon: Scale,
       badge: isSoleTrader ? "2026/27" : "MTD",
     },
-    ...(isSpv
-      ? [{ title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator, badge: "SPV" }]
-      : []),
   ];
 
   const renderSection = (title: string, items: NavItem[]) => (

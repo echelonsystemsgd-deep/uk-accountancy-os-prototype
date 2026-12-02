@@ -150,22 +150,43 @@ export default function AllowancesClient() {
     setMiles("");
   };
 
-  // Live GOV.UK WFH Calculations (Simplified Flat Rate vs Actual Utility Apportionment)
+  // Live GOV.UK WFH Calculations (Accrued Monthly Tiers + Simplified Flat Rate vs Actual Utility Apportionment)
   const wfhStats = useMemo(() => {
-    const currentMonth = new Date().toISOString().slice(0, 7);
-    const monthHours = entitySessions
-      .filter((s) => s.date.startsWith(currentMonth))
-      .reduce((sum, s) => sum + s.hours, 0);
+    const hoursByMonth: Record<string, number> = {};
+    entitySessions.forEach((s) => {
+      const ym = s.date.slice(0, 7);
+      hoursByMonth[ym] = (hoursByMonth[ym] || 0) + s.hours;
+    });
+    const monthKeys = Object.keys(hoursByMonth).sort();
     const totalLoggedHours = entitySessions.reduce((sum, s) => sum + s.hours, 0);
 
-    // GOV.UK Simplified Flat Rate for Sole Traders (25-50h £10, 51-100h £18, 101+h £26)
-    // Ltd company directors: £6/week = £26/mo (£312/yr)
+    // Sum exact GOV.UK flat rate for every logged month (25-50h £10, 51-100h £18, 101+h £26)
+    let accruedFlatToDate = 0;
+    let qualifyingMonths = 0;
+    for (const ym of monthKeys) {
+      const hrs = hoursByMonth[ym];
+      const tier = isSoleTrader
+        ? hrs >= 101
+          ? 26
+          : hrs >= 51
+          ? 18
+          : hrs >= 25
+          ? 10
+          : 0
+        : 26;
+      if (tier > 0) qualifyingMonths++;
+      accruedFlatToDate += tier;
+    }
+
+    const avgMonthlyHours =
+      monthKeys.length > 0 ? totalLoggedHours / monthKeys.length : 0;
+
     const flatRateMonthly = isSoleTrader
-      ? monthHours >= 101
+      ? avgMonthlyHours >= 101
         ? 26
-        : monthHours >= 51
+        : avgMonthlyHours >= 51
         ? 18
-        : monthHours >= 25
+        : avgMonthlyHours >= 25
         ? 10
         : 0
       : 26;
@@ -205,8 +226,10 @@ export default function AllowancesClient() {
     const bestAnnualClaim = Math.max(simplifiedAnnual, actualAnnual);
 
     return {
-      monthHours: Number(monthHours.toFixed(2)),
-      totalLoggedHours: Number(totalLoggedHours.toFixed(2)),
+      monthHours: Number(avgMonthlyHours.toFixed(1)),
+      totalLoggedHours: Number(totalLoggedHours.toFixed(1)),
+      qualifyingMonths,
+      accruedFlatToDate: Number(accruedFlatToDate.toFixed(2)),
       flatRateMonthly,
       simplifiedAnnual,
       actualAnnual,
@@ -285,8 +308,12 @@ export default function AllowancesClient() {
               </p>
             </div>
             <div className="text-right font-mono">
-              <div className="text-[10px] text-neutral-400 uppercase">This Month</div>
-              <div className="text-base font-bold text-emerald-400">{wfhStats.monthHours} hrs</div>
+              <div className="text-[10px] text-neutral-400 uppercase">
+                {wfhStats.qualifyingMonths} Qualifying Months
+              </div>
+              <div className="text-base font-bold text-emerald-400">
+                {wfhStats.totalLoggedHours.toLocaleString()} hrs ({formatGBP(wfhStats.accruedFlatToDate)} accrued)
+              </div>
             </div>
           </div>
 
@@ -461,7 +488,7 @@ export default function AllowancesClient() {
               { key: "monthlyGas", label: "Gas / Heating (£/mo)" },
               { key: "monthlyWater", label: "Water (£/mo)" },
               { key: "monthlyCouncilTax", label: "Council Tax (£/mo)" },
-              { key: "monthlyRentOrMortgageInterest", label: "Rent / Mortg. Int. (£/mo)" },
+              { key: "monthlyRentOrMortgageInterest", label: "Rent / Mortgage (£/mo)" },
               { key: "monthlyBroadband", label: "Broadband (£/mo)" },
             ].map((field) => (
               <div key={field.key}>

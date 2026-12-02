@@ -28,8 +28,30 @@ import { ENTITY_PROFILES } from "./accounting/entities";
 import { AUTHORIZED_DIRECTORS, clearAuthCookie, generateSessionToken, setAuthCookie, verifySessionToken } from "./auth";
 export { ENTITY_PROFILES };
 
-// Initial Data (Clean Zero Slate for live data entry across both clients)
-const INITIAL_PROPERTIES: PropertyAsset[] = [];
+// Initial Properties: 28 Longwood Avenue (verified from solicitor contract.pdf & TR1 BK390146; editable & deletable)
+const INITIAL_PROPERTIES: PropertyAsset[] = [
+  {
+    id: "prop_28_longwood_ave",
+    entityId: "legacy_wealth",
+    addressLine1: "28 Longwood Avenue (Flat & Parking Space 15)",
+    city: "Slough",
+    postcode: "SL3 8GB",
+    purchaseDate: "2026-07-01",
+    purchasePrice: 210000,
+    currentValuation: 210000,
+    monthlyRent: 0,
+    mortgageLender: "Birmingham Midshires (Roll 60/30015390-3)",
+    mortgageBalance: 0,
+    monthlyMortgagePayment: 0,
+    monthlyMortgageInterest: 0,
+    tenantName: "Oakwood Estates Managed (8% + VAT = 9.6% gross)",
+    tenancyStart: "2026-12-02",
+    tenancyEnd: "2027-12-01",
+    depositSchemeRef: "TITLE-BK390146",
+    rentStatus: "current",
+    capitalAdditionsTotal: 0,
+  },
+];
 
 // Initial Bank Accounts: Start clean with zero fake placeholder accounts.
 // Real UK bank accounts appear via Live Starling Sync or "Add UK Bank".
@@ -86,6 +108,21 @@ const INITIAL_BANK_FEED: BankFeedTransaction[] = [];
 const INITIAL_DLA_ENTRIES: DLAEntry[] = [];
 const INITIAL_JOURNALS: JournalEntry[] = [];
 
+// Pre-populated WFH monthly log for Mercian Wealth Automation (active since March 2026, 12 hrs/day every day = top 101+h GOV.UK tier £26/mo)
+// Every entry can be deleted or edited in /allowances.
+const INITIAL_WFH_SESSIONS: WfhSession[] = [
+  { id: "wfh_mwa_2026_12", entityId: "mercian_automation", date: "2026-12-02", startTime: "08:00", endTime: "20:00", hours: 24, note: "Dec 2026 MTD — Client build & engineering (12 hrs/day)" },
+  { id: "wfh_mwa_2026_11", entityId: "mercian_automation", date: "2026-11-30", startTime: "08:00", endTime: "20:00", hours: 360, note: "Nov 2026 (30 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_10", entityId: "mercian_automation", date: "2026-10-31", startTime: "08:00", endTime: "20:00", hours: 372, note: "Oct 2026 (31 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_09", entityId: "mercian_automation", date: "2026-09-30", startTime: "08:00", endTime: "20:00", hours: 360, note: "Sep 2026 (30 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_08", entityId: "mercian_automation", date: "2026-08-31", startTime: "08:00", endTime: "20:00", hours: 372, note: "Aug 2026 (31 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_07", entityId: "mercian_automation", date: "2026-07-31", startTime: "08:00", endTime: "20:00", hours: 372, note: "Jul 2026 (31 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_06", entityId: "mercian_automation", date: "2026-06-30", startTime: "08:00", endTime: "20:00", hours: 360, note: "Jun 2026 (30 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_05", entityId: "mercian_automation", date: "2026-05-31", startTime: "08:00", endTime: "20:00", hours: 372, note: "May 2026 (31 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_04", entityId: "mercian_automation", date: "2026-04-30", startTime: "08:00", endTime: "20:00", hours: 360, note: "Apr 2026 (30 days × 12 hrs/day) — Client software & automation build" },
+  { id: "wfh_mwa_2026_03", entityId: "mercian_automation", date: "2026-03-31", startTime: "08:00", endTime: "20:00", hours: 372, note: "Mar 2026 (31 days × 12 hrs/day) — Trading start & client build" },
+];
+
 export interface AuthUser {
   email: string;
   name: string;
@@ -116,6 +153,8 @@ interface ToastNotification {
 
 interface AccountingContextType {
   entities: Record<EntityId, AccountingEntity>;
+  visibleEntities: Record<EntityId, AccountingEntity>;
+  isMasterAdmin: boolean;
   activeEntityId: EntityId;
   activeEntity: AccountingEntity;
   switchEntity: (id: EntityId) => void;
@@ -211,7 +250,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   const [dlaEntries, setDlaEntries] = useState<DLAEntry[]>(INITIAL_DLA_ENTRIES);
   const [properties, setProperties] = useState<PropertyAsset[]>(INITIAL_PROPERTIES);
   const [journals, setJournals] = useState<JournalEntry[]>(INITIAL_JOURNALS);
-  const [wfhSessions, setWfhSessions] = useState<WfhSession[]>([]);
+  const [wfhSessions, setWfhSessions] = useState<WfhSession[]>(INITIAL_WFH_SESSIONS);
   const [wfhUtilitiesByEntity, setWfhUtilitiesByEntity] = useState<Record<EntityId, WfhUtilityConfig>>({});
   const [mileageTrips, setMileageTrips] = useState<MileageTrip[]>([]);
   const [accountAdjustments, setAccountAdjustments] = useState<Record<string, number>>({});
@@ -222,6 +261,16 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     entities[activeEntityId] ||
     Object.values(entities)[0] ||
     ENTITY_PROFILES.mercian_automation;
+
+  const isMasterAdmin = Boolean(
+    currentUser?.email && AUTHORIZED_DIRECTORS[currentUser.email.toLowerCase()]?.isMasterAdmin
+  );
+
+  // Strict client portal isolation: only Master Admin can view/switch across multiple client entities.
+  const visibleEntities: Record<EntityId, AccountingEntity> = useMemo(() => {
+    if (isMasterAdmin) return entities;
+    return { [activeEntity.id]: activeEntity };
+  }, [isMasterAdmin, entities, activeEntity]);
   const baseAccounts =
     activeEntity.entityType === "spv_property"
       ? LEGACY_WEALTH_ACCOUNTS
@@ -352,10 +401,10 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           const normalizedEmail = (parsed?.email || "").toLowerCase().trim();
           const authorized = AUTHORIZED_DIRECTORS[normalizedEmail];
 
-          // Verify authorized director email (directors can switch across all built-in and custom entities)
+          // Verify authorized director email — strictly lock client accounts to their own entityId (only Master Admin can switch)
           if (authorized) {
             const validEntity: EntityId =
-              parsed?.entityId && hydratedEntities[parsed.entityId]
+              authorized.isMasterAdmin && parsed?.entityId && hydratedEntities[parsed.entityId]
                 ? parsed.entityId
                 : authorized.entityId;
             setCurrentUser({
@@ -400,7 +449,15 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       setIsAuthLoaded(true);
 
       const savedEntity = localStorage.getItem("mwa_active_entity");
-      if (savedEntity && hydratedEntities[savedEntity]) {
+      const currentAuth = (() => {
+        try {
+          const p = JSON.parse(localStorage.getItem("mw_auth_user") || "null");
+          return p?.email ? AUTHORIZED_DIRECTORS[String(p.email).toLowerCase().trim()] : null;
+        } catch {
+          return null;
+        }
+      })();
+      if (savedEntity && hydratedEntities[savedEntity] && (!currentAuth || currentAuth.isMasterAdmin || savedEntity === currentAuth.entityId)) {
         setActiveEntityId(savedEntity as EntityId);
       }
 
@@ -421,7 +478,12 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         if (savedDla) setDlaEntries(JSON.parse(savedDla));
 
         const savedProps = localStorage.getItem("mwa_properties_v1");
-        if (savedProps) setProperties(JSON.parse(savedProps));
+        if (savedProps) {
+          const parsedProps = JSON.parse(savedProps);
+          if (Array.isArray(parsedProps) && parsedProps.length > 0) {
+            setProperties(parsedProps);
+          }
+        }
 
         const savedJournals = localStorage.getItem("mwa_journals_v1");
         if (savedJournals) setJournals(JSON.parse(savedJournals));
@@ -659,6 +721,10 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
   const switchEntity = (id: EntityId) => {
     if (!entities[id]) return;
+    if (!isMasterAdmin && currentUser && id !== currentUser.entityId) {
+      showToast("Client accounts are strictly isolated to their own portal.", "error");
+      return;
+    }
     setActiveEntityId(id);
     if (typeof window !== "undefined") {
       localStorage.setItem("mwa_active_entity", id);
@@ -1692,6 +1758,8 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     <AccountingContext.Provider
       value={{
         entities,
+        visibleEntities,
+        isMasterAdmin,
         activeEntityId,
         activeEntity,
         switchEntity,

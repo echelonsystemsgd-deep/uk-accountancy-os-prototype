@@ -7,16 +7,21 @@ export interface AuthorizedDirector {
   role: string;
 }
 
-export const AUTHORIZED_DIRECTORS: Record<string, { entityId: EntityId; name: string; role: string }> = {
+export const AUTHORIZED_DIRECTORS: Record<
+  string,
+  { entityId: EntityId; name: string; role: string; isMasterAdmin?: boolean }
+> = {
   "kaur.sukhpreet14@hotmail.co.uk": {
     entityId: "legacy_wealth",
     name: "Sukhpreet Kaur",
     role: "SPV Property Director",
+    isMasterAdmin: false,
   },
   "mercianwealthgs@gmail.com": {
     entityId: "mercian_automation",
-    name: "Commercial Practice Director",
-    role: "Managing Director",
+    name: "Gurtej Deep",
+    role: "Sole Trader Proprietor",
+    isMasterAdmin: false,
   },
 };
 

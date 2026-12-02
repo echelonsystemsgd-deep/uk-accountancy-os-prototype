@@ -40,7 +40,7 @@ export default function CommandPalette({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const { activeEntityId, switchEntity, showToast } = useAccounting();
+  const { activeEntityId, isMasterAdmin, switchEntity, showToast } = useAccounting();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -146,26 +146,30 @@ export default function CommandPalette({
       action: () => router.push("/expenses"),
       shortcut: "EXP",
     },
-    {
-      id: "ent-spv",
-      title: "Switch to Sukhpreet Kaur Legacy Wealth (SPV)",
-      category: "Entities",
-      icon: <Building className="w-4 h-4 text-emerald-400" />,
-      action: () => {
-        switchEntity("legacy_wealth");
-        showToast("Switched context to Sukhpreet Kaur Legacy Wealth Limited", "success");
-      },
-    },
-    {
-      id: "ent-mwa",
-      title: "Switch to Mercian Wealth Automation (Agency)",
-      category: "Entities",
-      icon: <Repeat className="w-4 h-4 text-emerald-400" />,
-      action: () => {
-        switchEntity("mercian_automation");
-        showToast("Switched context to Mercian Wealth Automation", "success");
-      },
-    },
+    ...(isMasterAdmin
+      ? ([
+          {
+            id: "ent-spv",
+            title: "Switch to Sukhpreet Kaur Legacy Wealth (SPV)",
+            category: "Entities",
+            icon: <Building className="w-4 h-4 text-emerald-400" />,
+            action: () => {
+              switchEntity("legacy_wealth");
+              showToast("Switched context to Sukhpreet Kaur Legacy Wealth Limited", "success");
+            },
+          },
+          {
+            id: "ent-mwa",
+            title: "Switch to Mercian Wealth Automation (Sole Trader)",
+            category: "Entities",
+            icon: <Repeat className="w-4 h-4 text-emerald-400" />,
+            action: () => {
+              switchEntity("mercian_automation");
+              showToast("Switched context to Mercian Wealth Automation", "success");
+            },
+          },
+        ] as CommandItem[])
+      : []),
   ];
 
   const filtered = query.trim()

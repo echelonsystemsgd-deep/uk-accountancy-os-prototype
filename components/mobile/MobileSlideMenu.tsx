@@ -33,7 +33,8 @@ export default function MobileSlideMenu() {
   const {
     isMobileMenuOpen,
     closeMobileMenu,
-    entities,
+    visibleEntities,
+    isMasterAdmin,
     activeEntityId,
     activeEntity,
     switchEntity,
@@ -79,6 +80,11 @@ export default function MobileSlideMenu() {
             href: "/properties",
             icon: Building,
           },
+          {
+            title: "Document Vault",
+            href: "/vault",
+            icon: FileSpreadsheet,
+          },
         ]
       : []),
     { title: "Financial Reports", href: "/reporting", icon: FileSpreadsheet },
@@ -87,9 +93,6 @@ export default function MobileSlideMenu() {
       href: "/tax",
       icon: Calculator,
     },
-    ...(isSpv
-      ? [{ title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator }]
-      : []),
   ];
 
   return (
@@ -119,25 +122,29 @@ export default function MobileSlideMenu() {
           </button>
         </div>
 
-        {/* Entity Switcher Cards on Mobile */}
+        {/* Entity Switcher Cards on Mobile (Strictly Isolated for Client Accounts) */}
         <div className="my-5">
           <div className="flex items-center justify-between mb-2">
             <div className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-              Client Dashboards ({Object.keys(entities).length})
+              {isMasterAdmin
+                ? `Client Dashboards (${Object.keys(visibleEntities).length})`
+                : "Active Client Portal"}
             </div>
-            <button
-              onClick={() => setIsNewEntityOpen(true)}
-              className="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25"
-            >
-              <Plus className="w-3 h-3" />
-              <span>New</span>
-            </button>
+            {isMasterAdmin && (
+              <button
+                onClick={() => setIsNewEntityOpen(true)}
+                className="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25"
+              >
+                <Plus className="w-3 h-3" />
+                <span>New</span>
+              </button>
+            )}
           </div>
           <div className="space-y-2">
-            {Object.values(entities).map((ent) => {
+            {Object.values(visibleEntities).map((ent) => {
               const id = ent.id;
               const isSelected = id === activeEntityId;
-              const canDelete = Object.keys(entities).length > 1;
+              const canDelete = isMasterAdmin && Object.keys(visibleEntities).length > 1;
 
               return (
                 <div

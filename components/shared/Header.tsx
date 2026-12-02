@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 export default function Header() {
-  const { entities, activeEntityId, activeEntity, switchEntity, deleteEntity, toggleMobileMenu, currentUser, logoutUser } = useAccounting();
+  const { visibleEntities, isMasterAdmin, activeEntityId, activeEntity, switchEntity, deleteEntity, toggleMobileMenu, currentUser, logoutUser } = useAccounting();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
@@ -185,15 +185,17 @@ export default function Header() {
                   <span className="hud-bracket hud-bracket-br" />
 
                   <div className="px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-neutral-400 border-b border-white/10 mb-1 flex items-center justify-between">
-                    <span>Client Dashboards</span>
-                    <span className="text-emerald-400">{Object.keys(entities).length} Active</span>
+                    <span>{isMasterAdmin ? "Client Dashboards" : "Active Client Portal"}</span>
+                    <span className="text-emerald-400">
+                      {isMasterAdmin ? `${Object.keys(visibleEntities).length} Active` : "Isolated"}
+                    </span>
                   </div>
 
                   <div className="max-h-60 overflow-y-auto space-y-1">
-                    {Object.values(entities).map((entity) => {
+                    {Object.values(visibleEntities).map((entity) => {
                       const id = entity.id;
                       const isSelected = id === activeEntityId;
-                      const canDelete = Object.keys(entities).length > 1;
+                      const canDelete = isMasterAdmin && Object.keys(visibleEntities).length > 1;
 
                       return (
                         <div
@@ -259,19 +261,21 @@ export default function Header() {
                     })}
                   </div>
 
-                  {/* Create New Client Dashboard */}
-                  <div className="pt-2 mt-2 border-t border-white/10">
-                    <button
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        setIsNewEntityOpen(true);
-                      }}
-                      className="w-full p-2.5 rounded-lg flex items-center justify-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-colors"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Create New Dashboard</span>
-                    </button>
-                  </div>
+                  {/* Create New Client Dashboard (Master Admin Only) */}
+                  {isMasterAdmin && (
+                    <div className="pt-2 mt-2 border-t border-white/10">
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          setIsNewEntityOpen(true);
+                        }}
+                        className="w-full p-2.5 rounded-lg flex items-center justify-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Create New Dashboard</span>
+                      </button>
+                    </div>
+                  )}
 
                   {/* Return to Public Website */}
                   <div className="pt-2 mt-2 border-t border-white/10 space-y-1">
@@ -329,17 +333,6 @@ export default function Header() {
               <Globe className="w-3.5 h-3.5 text-sky-400" />
               <span className="font-semibold">WEBSITE</span>
             </Link>
-
-            {/* Quick Tax & S24 Simulator Link (SPV Property Entities Only) */}
-            {activeEntity.entityType === "spv_property" && (
-              <Link
-                href="/simulator"
-                className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 text-neutral-300 hover:text-emerald-400 transition-colors"
-              >
-                <Calculator className="w-3.5 h-3.5" />
-                <span>SIMULATOR</span>
-              </Link>
-            )}
 
             {/* Statutory Compliance Badge - show only on xl+ */}
             <div className="hidden xl:flex items-center space-x-1 px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-neutral-400">

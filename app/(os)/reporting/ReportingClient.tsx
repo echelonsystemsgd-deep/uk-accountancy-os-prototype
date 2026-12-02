@@ -10,6 +10,7 @@ import {
 } from "@/lib/accounting/doubleEntryEngine";
 import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
 import PdfImportModal from "@/components/shared/PdfImportModal";
+import GeneratedPdfPreviewModal, { PreviewPdfPayload } from "@/components/shared/GeneratedPdfPreviewModal";
 import {
   FileSpreadsheet,
   Scale,
@@ -25,6 +26,7 @@ import {
 export default function ReportingPage() {
   const { activeEntity, accounts, properties, dlaEntries, journals, invoices, bills, bankFeed } = useAccounting();
   const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
+  const [generatedPdfPreview, setGeneratedPdfPreview] = useState<PreviewPdfPayload | null>(null);
   const [statementType, setStatementType] = useState<"pnl" | "balance_sheet" | "trial_balance">(
     "pnl"
   );
@@ -45,7 +47,7 @@ export default function ReportingPage() {
       ?.runningBalance || 0;
 
   const handleExportAccountantPack = () => {
-    generateAccountantPackPDF({
+    const res = generateAccountantPackPDF({
       entity: activeEntity,
       reportingPeriod: `${activeEntity.financialYearEndMonth ? String(activeEntity.financialYearEndMonth).padStart(2, "0") : "03"}/2025`,
       generatedAt: new Date().toISOString().replace("T", " ").slice(0, 19),
@@ -129,6 +131,11 @@ export default function ReportingPage() {
             status: tx.status,
           })),
       ].sort((a, b) => a.date.localeCompare(b.date)),
+    }, { previewOnly: true });
+    setGeneratedPdfPreview({
+      blobUrl: res.blobUrl,
+      fileName: res.fileName,
+      subtitle: `${activeEntity.legalName} • Live preview (zero storage used until downloaded)`,
     });
   };
 
@@ -526,6 +533,12 @@ export default function ReportingPage() {
         isOpen={isPdfImportOpen}
         onClose={() => setIsPdfImportOpen(false)}
         defaultMode="invoice"
+      />
+
+      {/* Live In-Browser Generated PDF Preview Modal */}
+      <GeneratedPdfPreviewModal
+        pdf={generatedPdfPreview}
+        onClose={() => setGeneratedPdfPreview(null)}
       />
     </div>
   );

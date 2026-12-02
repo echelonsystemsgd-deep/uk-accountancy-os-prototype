@@ -61,6 +61,7 @@ import {
 export default function DashboardPage() {
   const {
     activeEntity,
+    isMasterAdmin,
     accounts,
     invoices,
     bills,
@@ -606,15 +607,17 @@ export default function DashboardPage() {
             <span>Edit Dashboard</span>
           </button>
 
-          {/* Create New Client Dashboard */}
-          <button
-            onClick={() => setIsNewEntityOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-all"
-            title="Create a new client company or SPV dashboard"
-          >
-            <Plus className="w-3.5 h-3.5 text-emerald-400" />
-            <span>New Dashboard</span>
-          </button>
+          {/* Create New Client Dashboard (Master Admin Only) */}
+          {isMasterAdmin && (
+            <button
+              onClick={() => setIsNewEntityOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-all"
+              title="Create a new client company or SPV dashboard"
+            >
+              <Plus className="w-3.5 h-3.5 text-emerald-400" />
+              <span>New Dashboard</span>
+            </button>
+          )}
 
           {/* Export Report Button (Image 1 Style Top Right Button) */}
           <button
@@ -659,6 +662,33 @@ export default function DashboardPage() {
             </button>
           )}
         </div>
+      </div>
+
+      {/* 1B. AUTOMATIC STATUTORY FILING & ACCOUNTANT PACK REMINDER BANNER */}
+      <div className="p-4 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 text-emerald-400">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-white">
+              {isSoleTrader
+                ? "HMRC Self Assessment Reminder (2026/27 Tax Year: 6 Apr 2026 – 5 Apr 2027)"
+                : `Statutory Filing Reminder (${activeEntity.legalName})`}
+            </div>
+            <div className="text-[11px] text-slate-300 mt-0.5">
+              {isSoleTrader
+                ? `Register by 5 Oct 2027 if new • File & pay online by 31 Jan 2028 • ${activeRecordsCount} live records ready to preview before downloading.`
+                : `CT600 due 9m + 1d post year-end • Companies House accounts due 9m post year-end • ${activeRecordsCount} live records ready to preview.`}
+            </div>
+          </div>
+        </div>
+        <button
+          onClick={handleExportAccountantPack}
+          className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-colors whitespace-nowrap self-start sm:self-auto"
+        >
+          Preview Accountant Pack
+        </button>
       </div>
 
       {/* 2. HERO METRIC CARDS: 4 Essential Columns (Exact Image 1 Cards) */}
