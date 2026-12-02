@@ -35,6 +35,11 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { activeEntity, currentUser, logoutUser } = useAccounting();
   const isSpv = activeEntity.entityType === "spv_property";
+  const isSoleTrader =
+    !isSpv &&
+    (activeEntity.companyNumber.toUpperCase().includes("SOLE") ||
+      (!activeEntity.legalName.toUpperCase().includes("LIMITED") &&
+        !activeEntity.legalName.toUpperCase().includes("LTD")));
 
   const coreNav: NavItem[] = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -45,7 +50,11 @@ export default function Sidebar() {
 
   const assetNav: NavItem[] = [
     { title: "Chart of Accounts", href: "/ledger", icon: BookOpen },
-    { title: "Director Loan (DLA)", href: "/dla", icon: UserCheck },
+    {
+      title: isSoleTrader ? "Owner Capital & Drawings" : "Director Loan (DLA)",
+      href: "/dla",
+      icon: UserCheck,
+    },
     ...(isSpv
       ? [
           {
@@ -60,7 +69,12 @@ export default function Sidebar() {
 
   const statutoryNav: NavItem[] = [
     { title: "Financial Reports", href: "/reporting", icon: FileSpreadsheet },
-    { title: "Tax & VAT Engine", href: "/tax", icon: Scale, badge: "MTD" },
+    {
+      title: isSoleTrader ? "Self Assessment & Tax" : "Tax & VAT Engine",
+      href: "/tax",
+      icon: Scale,
+      badge: isSoleTrader ? "2026/27" : "MTD",
+    },
     ...(isSpv
       ? [{ title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator, badge: "SPV" }]
       : []),

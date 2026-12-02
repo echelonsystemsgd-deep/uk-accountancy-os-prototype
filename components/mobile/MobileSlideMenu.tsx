@@ -54,6 +54,11 @@ export default function MobileSlideMenu() {
   if (!isMobileMenuOpen) return null;
 
   const isSpv = activeEntity.entityType === "spv_property";
+  const isSoleTrader =
+    !isSpv &&
+    (activeEntity.companyNumber.toUpperCase().includes("SOLE") ||
+      (!activeEntity.legalName.toUpperCase().includes("LIMITED") &&
+        !activeEntity.legalName.toUpperCase().includes("LTD")));
 
   const allNav = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -61,7 +66,11 @@ export default function MobileSlideMenu() {
     { title: "Sales Invoices (AR)", href: "/sales", icon: Receipt },
     { title: "Supplier Bills (AP)", href: "/expenses", icon: CreditCard },
     { title: "Chart of Accounts", href: "/ledger", icon: BookOpen },
-    { title: "Director's Loan (DLA)", href: "/dla", icon: UserCheck },
+    {
+      title: isSoleTrader ? "Owner Capital & Drawings" : "Director's Loan (DLA)",
+      href: "/dla",
+      icon: UserCheck,
+    },
     ...(isSpv
       ? [
           {
@@ -72,7 +81,11 @@ export default function MobileSlideMenu() {
         ]
       : []),
     { title: "Financial Reports", href: "/reporting", icon: FileSpreadsheet },
-    { title: "UK Tax & Optimiser", href: "/tax", icon: Calculator },
+    {
+      title: isSoleTrader ? "Self Assessment & Tax" : "UK Tax & Optimiser",
+      href: "/tax",
+      icon: Calculator,
+    },
     ...(isSpv
       ? [{ title: "Tax & S24 Simulator", href: "/simulator", icon: Calculator }]
       : []),

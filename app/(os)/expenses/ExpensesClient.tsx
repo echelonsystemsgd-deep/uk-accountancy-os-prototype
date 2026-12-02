@@ -218,14 +218,16 @@ export default function ExpensesPage() {
               Purchase Ledger &amp; Accounts Payable
             </span>
             <span className="text-xs text-neutral-400 font-mono">
-              VAT Box 4 &amp; 7
+              {activeEntity.vatRegistered ? "VAT Box 4 & 7" : "SA103F Allowable Expenses"}
             </span>
           </div>
           <h1 className="text-xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-2">
             Supplier Bills &amp; Expenses
           </h1>
           <p className="text-xs text-neutral-400 mt-1 font-sans">
-            Upload PDF supplier invoices/receipts, track contractor costs &amp; claim VAT for {activeEntity.name}
+            {activeEntity.vatRegistered
+              ? `Upload PDF supplier invoices/receipts, track contractor costs & claim VAT for ${activeEntity.name}`
+              : `Upload PDF supplier receipts & track HMRC allowable business expenses for ${activeEntity.name}`}
           </p>
         </div>
 

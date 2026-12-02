@@ -9,6 +9,7 @@ import {
   computeBalanceSheet,
   computeCT600Tax,
 } from "@/lib/accounting/doubleEntryEngine";
+import { computeUKTaxOptimisation } from "@/lib/accounting/ukTaxOptimiser";
 import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
 import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
 import PdfImportModal from "@/components/shared/PdfImportModal";
@@ -93,6 +94,13 @@ export default function DashboardPage() {
     pnl.operatingExpenses,
     0
   );
+  const taxOpt = computeUKTaxOptimisation(
+    activeEntity,
+    accounts,
+    pnl.turnover,
+    pnl.costOfSales + pnl.operatingExpenses
+  );
+  const isSoleTrader = taxOpt.isSoleTrader;
 
   const bankAccountsCash = bankAccounts
     .filter((b) => b.entityId === activeEntity.id)
@@ -126,7 +134,7 @@ export default function DashboardPage() {
 
   const turnover = pnl.turnover;
   const netProfit = pnl.netProfitBeforeTax;
-  const taxDue = tax.corporationTaxDue;
+  const taxDue = isSoleTrader ? taxOpt.estimatedTaxDue : tax.corporationTaxDue;
 
   // Monthly Bar Data: dynamically calculated from ledger & transactions
   const monthlyData: MonthlyBarData[] = useMemo(() => {
@@ -440,10 +448,14 @@ export default function DashboardPage() {
             </Link>
             <span className="text-slate-600 font-mono text-[10px]">•</span>
             <span className="text-[11px] font-mono font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-              {isSpv ? "SPV Property Ledger" : "Trading Practice Agency"}
+              {isSpv
+                ? "SPV Property Ledger"
+                : isSoleTrader
+                ? "UK Sole Trader (SA103F)"
+                : "UK Limited Company"}
             </span>
             <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-              Co. Reg: {activeEntity.companyNumber}
+              {isSoleTrader ? "Basis: HMRC Cash Basis" : `Co. Reg: ${activeEntity.companyNumber}`}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2">
@@ -451,7 +463,11 @@ export default function DashboardPage() {
             <span className="text-2xl">👋</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            An institutional overview of customer insights, sales performance, and revenue analytics.
+            {isSpv
+              ? "SPV property rental yields, Section 24 corporate finance relief, and statutory ledger overview."
+              : isSoleTrader
+              ? "Live Starling banking, HMRC Self Assessment (SA103F) profit tracking, and 2026/27 UK tax reliefs."
+              : "Live UK company banking, accounts receivable, CT600 corporation tax, and statutory reporting."}
           </p>
         </div>
 
@@ -591,7 +607,13 @@ export default function DashboardPage() {
           icon={Landmark}
           linkHref="/banking"
           linkLabel="View Accounts"
-          subtitle="NatWest & Starling Balances"
+          subtitle={
+            isSpv
+              ? "Tide & SPV Bank Balances"
+              : isSoleTrader
+              ? "Live Starling Bank Balance"
+              : "Business Bank Balances"
+          }
           iconBgColor="bg-emerald-500/10"
           iconColor="text-emerald-400"
         />
@@ -628,7 +650,11 @@ export default function DashboardPage() {
               ? "Credit Due"
               : `${entityInvoices.filter((i) => i.status !== "paid").length} Pending`,
             isPositive: true,
-            period: isSpv ? "Tax-Free" : "20% UK VAT",
+            period: isSpv
+              ? "Tax-Free"
+              : activeEntity.vatRegistered
+              ? "20% UK VAT"
+              : "No VAT (<£90k)",
           }}
           icon={isSpv ? UserCheck : Receipt}
           linkHref={isSpv ? "/dla" : "/sales"}
@@ -636,25 +662,37 @@ export default function DashboardPage() {
           subtitle={
             isSpv
               ? "Credit Owed to Director (S24 Protected)"
+              : isSoleTrader
+              ? "Unpaid Client Invoices (SA103F)"
               : "Active Client Commercial Retainers"
           }
           iconBgColor="bg-amber-500/10"
           iconColor="text-amber-400"
         />
 
-        {/* Card 4: CT600 Tax Reserve */}
+        {/* Card 4: Tax Reserve */}
         <MetricCard
-          title={isSpv ? "S24 Protected CT600" : "CT600 Tax Reserve"}
+          title={
+            isSpv
+              ? "S24 Protected CT600"
+              : isSoleTrader
+              ? "Self Assessment Tax (2026/27)"
+              : "CT600 Tax Reserve"
+          }
           value={formatGBP(taxDue)}
           trend={{
-            value: `${tax.effectiveTaxRate}% Rate`,
+            value: `${isSoleTrader ? taxOpt.effectiveRate : tax.effectiveTaxRate}% Rate`,
             isPositive: undefined,
-            period: `Due: ${tax.dueDate}`,
+            period: isSoleTrader ? "Due: 31 Jan 2028" : `Due: ${tax.dueDate}`,
           }}
           icon={Clock}
           linkHref="/tax"
-          linkLabel="Tax & MTD"
-          subtitle="HMRC Corporation Tax & Relief Reserve"
+          linkLabel={isSoleTrader ? "Tax & Reliefs" : "Tax & MTD"}
+          subtitle={
+            isSoleTrader
+              ? "HMRC Income Tax & Class 4 NI (£12,570 PA)"
+              : "HMRC Corporation Tax & Relief Reserve"
+          }
           iconBgColor="bg-rose-500/10"
           iconColor="text-rose-400"
         />

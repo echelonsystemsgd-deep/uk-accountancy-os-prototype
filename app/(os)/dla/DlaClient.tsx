@@ -36,6 +36,11 @@ export default function DLAPage() {
   const entityDla = dlaEntries.filter((e) => e.entityId === activeEntity.id);
   const currentBalance = entityDla.slice(-1)[0]?.runningBalance || 0;
   const isHealthy = currentBalance >= 0;
+  const isSoleTrader =
+    activeEntity.entityType !== "spv_property" &&
+    (activeEntity.companyNumber.toUpperCase().includes("SOLE") ||
+      (!activeEntity.legalName.toUpperCase().includes("LIMITED") &&
+        !activeEntity.legalName.toUpperCase().includes("LTD")));
 
   const handlePostDla = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,17 +75,19 @@ export default function DLAPage() {
         <div>
           <div className="flex items-center space-x-2">
             <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              Equity & Director Capital Ledger
+              {isSoleTrader ? "Owner Capital & Drawings (Code 3200)" : "Equity & Director Capital Ledger"}
             </span>
             <span className="text-xs text-neutral-400 font-mono">
-              CTA 2010 Section 455
+              {isSoleTrader ? "HMRC Non-Taxable Capital" : "CTA 2010 Section 455"}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
-            Director's Loan Account (DLA)
+            {isSoleTrader ? "Owner Capital & Drawings" : "Director's Loan Account (DLA)"}
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5 font-sans">
-            Director capital injections, tax-free loan repayments & Section 455 tax compliance for {activeEntity.name}
+            {isSoleTrader
+              ? `Personal funds introduced & cash drawings excluded from taxable profit for ${activeEntity.name}`
+              : `Director capital injections, tax-free loan repayments & Section 455 tax compliance for ${activeEntity.name}`}
           </p>
         </div>
 

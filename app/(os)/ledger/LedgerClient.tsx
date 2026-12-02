@@ -139,7 +139,9 @@ export default function LedgerPage() {
               General Ledger Architecture
             </span>
             <span className="text-xs text-neutral-400 font-mono">
-              FRS 102 / 105
+              {activeEntity.companyNumber.toUpperCase().includes("SOLE")
+                ? "HMRC Cash Basis / SA103F"
+                : "FRS 102 / 105"}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">

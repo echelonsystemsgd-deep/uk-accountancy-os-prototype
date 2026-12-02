@@ -67,10 +67,14 @@ export default function TaxPage() {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-1">
-            UK Corporate Tax & VAT Center
+            {taxOpt.isSoleTrader
+              ? "UK Self Assessment & Tax Optimiser"
+              : "UK Corporate Tax & VAT Center"}
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5 font-sans">
-            CT600 Corporation Tax calculations & MTD quarterly VAT return schedules for {activeEntity.legalName}
+            {taxOpt.isSoleTrader
+              ? `2026/27 HMRC Self Assessment (SA103F), Class 4 NI & allowable tax reliefs for ${activeEntity.legalName}`
+              : `CT600 Corporation Tax calculations & MTD quarterly VAT return schedules for ${activeEntity.legalName}`}
           </p>
         </div>
 
@@ -91,24 +95,30 @@ export default function TaxPage() {
         </div>
       </div>
 
-      {/* 1. CORPORATION TAX (CT600) ENGINE */}
+      {/* 1. PRIMARY TAX LIABILITY ENGINE (Self Assessment for Sole Trader | CT600 for Ltd/SPV) */}
       <div className="p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 space-y-6">
         <div className="border-b border-white/10 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-white flex items-center space-x-2">
               <Calculator className="w-4 h-4 text-emerald-400" />
-              <span>Corporation Tax (CT600) Liability Forecaster</span>
+              <span>
+                {taxOpt.isSoleTrader
+                  ? "Self Assessment (SA103F) Income Tax & Class 4 NI Forecaster"
+                  : "Corporation Tax (CT600) Liability Forecaster"}
+              </span>
             </h2>
             <p className="text-xs text-neutral-400">
-              Tax Year 2026/27 • Rates: 19.0% Small Profits &le; £50k | Marginal Relief &le; £250k | Main Rate 25.0%
+              {taxOpt.isSoleTrader
+                ? "Tax Year 2026/27 (GOV.UK) • £12,570 Personal Allowance (0%) | Basic 20% + Class 4 NI 6% | Higher 40% + 2%"
+                : "Tax Year 2026/27 • Rates: 19.0% Small Profits ≤ £50k | Marginal Relief ≤ £250k | Main Rate 25.0%"}
             </p>
           </div>
           <div className="text-right">
             <span className="text-[10px] font-mono uppercase text-neutral-400 block">
-              Accrued Corporate Tax
+              {taxOpt.isSoleTrader ? "Estimated Self Assessment Tax" : "Accrued Corporate Tax"}
             </span>
             <span className="text-xl font-bold font-mono text-emerald-400">
-              {formatGBP(ct600.corporationTaxDue)}
+              {formatGBP(taxOpt.isSoleTrader ? taxOpt.estimatedTaxDue : ct600.corporationTaxDue)}
             </span>
           </div>
         </div>
@@ -120,25 +130,35 @@ export default function TaxPage() {
             <span className="text-sm font-bold text-white mt-0.5 block">
               {formatGBP(ct600.turnover)}
             </span>
-            <span className="text-[10px] text-neutral-500">Box 145 / Sales</span>
+            <span className="text-[10px] text-neutral-500">
+              {taxOpt.isSoleTrader ? "SA103F Box 15 / Sales" : "Box 145 / Sales"}
+            </span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-[#16231d] border border-white/10">
-            <span className="text-neutral-400 text-[10px] uppercase block">Allowable Expenses</span>
+            <span className="text-neutral-400 text-[10px] uppercase block">
+              {taxOpt.useTradingAllowance ? "Trading Allowance Used" : "Allowable Expenses"}
+            </span>
             <span className="text-sm font-bold text-rose-400 mt-0.5 block">
-              -{formatGBP(ct600.costOfSales + ct600.operatingExpenses)}
+              -{formatGBP(taxOpt.isSoleTrader ? taxOpt.effectiveDeductionUsed : ct600.costOfSales + ct600.operatingExpenses)}
             </span>
             <span className="text-[10px] text-neutral-500">
-              {isSpv ? "Includes 100% S24 Mortgage Interest" : "Direct & Operating Costs"}
+              {isSpv
+                ? "Includes 100% S24 Mortgage Interest"
+                : taxOpt.useTradingAllowance
+                ? "£1,000 GOV.UK Trading Allowance"
+                : "Direct & Operating Costs"}
             </span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-[#16231d] border border-white/10">
             <span className="text-neutral-400 text-[10px] uppercase block">Taxable Profit</span>
             <span className="text-sm font-bold text-white mt-0.5 block">
-              {formatGBP(ct600.taxableProfit)}
+              {formatGBP(taxOpt.isSoleTrader ? taxOpt.netTaxableProfit : ct600.taxableProfit)}
             </span>
-            <span className="text-[10px] text-neutral-500">Subject to CT600</span>
+            <span className="text-[10px] text-neutral-500">
+              {taxOpt.isSoleTrader ? "SA103F Box 47 (Net Profit)" : "Subject to CT600"}
+            </span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
@@ -146,10 +166,14 @@ export default function TaxPage() {
               Effective Tax Rate
             </span>
             <span className="text-sm font-bold text-emerald-300 mt-0.5 block">
-              {ct600.effectiveTaxRate}%
+              {taxOpt.isSoleTrader ? taxOpt.effectiveRate : ct600.effectiveTaxRate}%
             </span>
             <span className="text-[10px] text-emerald-500 font-mono">
-              {ct600.taxableProfit <= 50000
+              {taxOpt.isSoleTrader
+                ? taxOpt.netTaxableProfit <= 12570
+                  ? "0% Personal Allowance Band"
+                  : "Income Tax + Class 4 NI"
+                : ct600.taxableProfit <= 50000
                 ? "Small Profits Rate (19%)"
                 : ct600.taxableProfit <= 250000
                 ? "Marginal Relief Rate (19%-25%)"

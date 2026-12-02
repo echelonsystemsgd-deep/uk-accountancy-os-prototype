@@ -267,14 +267,16 @@ export default function SalesPage() {
               Sales Ledger &amp; Accounts Receivable
             </span>
             <span className="text-xs text-neutral-400 font-mono">
-              VAT Box 1 &amp; 6
+              {activeEntity.vatRegistered ? "VAT Box 1 & 6" : "SA103F Box 15 • Non-VAT"}
             </span>
           </div>
           <h1 className="text-xl sm:text-3xl font-cinzel font-bold tracking-tight text-white mt-2">
             Sales Invoices &amp; Billing
           </h1>
           <p className="text-xs text-neutral-400 mt-1 font-sans">
-            Upload PDF invoices, issue vector A4 VAT invoices &amp; track HMRC receivables for {activeEntity.name}
+            {activeEntity.vatRegistered
+              ? `Upload PDF invoices, issue vector A4 VAT invoices & track HMRC receivables for ${activeEntity.name}`
+              : `Upload paid or unpaid PDF invoices, issue A4 client invoices & track SA103F turnover for ${activeEntity.name}`}
           </p>
         </div>
 
