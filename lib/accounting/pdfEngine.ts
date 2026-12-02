@@ -240,7 +240,7 @@ export function generateDLAStatementPDF(entries: DLAEntry[], entity: AccountingE
  * Designed specifically for UK Chartered Accountants (ICAEW / ACCA) to review, verify, and file CT600 & Annual Accounts.
  */
 export function generateAccountantPackPDF(data: AccountantVerificationPackData): void {
-  const { entity, reportingPeriod, generatedAt, pnl, balanceSheet, ct600, vatReturn, propertySchedule, dlaSummary, auditTrail, filedDocuments } = data;
+  const { entity, reportingPeriod, generatedAt, pnl, balanceSheet, ct600, vatReturn, propertySchedule, dlaSummary, auditTrail, filedDocuments, allowancesSummary, cashReconciliation } = data;
   const hasFiledDocs = Array.isArray(filedDocuments) && filedDocuments.length > 0;
   const totalPages = hasFiledDocs ? 5 : 4;
 
@@ -313,10 +313,24 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(60, 60, 60);
-  doc.text(`Legal Entity: ${entity.legalName}`, 18, 49);
-  doc.text(`Companies House Number: ${entity.companyNumber}`, 18, 55);
-  doc.text(`Registered Office: ${entity.registeredOffice}`, 18, 61);
-  doc.text(`Incorporation Date: ${entity.incorporationDate}`, 18, 67);
+  doc.text(`Legal Entity: ${entity.legalName}`, 18, 49, { maxWidth: 88 });
+  doc.text(
+    entity.companyNumber.toUpperCase().includes('SOLE')
+      ? `HMRC UTR: ${entity.utrNumber || 'Sole Trader (Self Assessment)'}`
+      : `Companies House Number: ${entity.companyNumber}`,
+    18,
+    55,
+    { maxWidth: 88 }
+  );
+  doc.text(`Registered Office: ${entity.registeredOffice}`, 18, 61, { maxWidth: 88 });
+  doc.text(
+    entity.companyNumber.toUpperCase().includes('SOLE')
+      ? `Accounting Basis: ${entity.accountingBasis === 'accruals' ? 'Accruals' : 'HMRC Cash Basis (2026/27)'}`
+      : `Incorporation Date: ${entity.incorporationDate}`,
+    18,
+    67,
+    { maxWidth: 88 }
+  );
 
   doc.text(`Primary Director / Owner: ${entity.primaryDirector}`, 112, 49, { maxWidth: 80 });
   doc.text(`Classification: ${isSpv ? 'Property SPV (SIC 68209)' : 'AI & IT Consultancy (SIC 62020)'}`, 112, 55, { maxWidth: 80 });
@@ -448,6 +462,24 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
     ? computeSelfAssessment2026(pnl.netProfitBeforeTax).totalTax
     : ct600.corporationTaxDue;
 
+  if (allowancesSummary && (allowancesSummary.wfhAnnualClaim > 0 || allowancesSummary.mileageTotalClaim > 0)) {
+    pnlTableRows.push(['', '', ''], ['LOGGED HMRC ALLOWANCES (WFH & 55p/MILE TRACKERS)', '', '']);
+    if (allowancesSummary.wfhAnnualClaim > 0) {
+      pnlTableRows.push([
+        `  WFH Allowance (${allowancesSummary.wfhMethod} • ${allowancesSummary.wfhTotalHours}h)`,
+        formatGBP(allowancesSummary.wfhAnnualClaim),
+        '',
+      ]);
+    }
+    if (allowancesSummary.mileageTotalClaim > 0) {
+      pnlTableRows.push([
+        `  Business Mileage (${allowancesSummary.mileageTotalMiles} mi @ GOV.UK 2026/27 rate)`,
+        formatGBP(allowancesSummary.mileageTotalClaim),
+        '',
+      ]);
+    }
+  }
+
   pnlTableRows.push(
     ['Total Allowable Operating Expenses', '', formatGBP(pnl.operatingExpenses)],
     ['', '', ''],
@@ -486,30 +518,50 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   addFooter();
 
   // ==========================================
-  // PAGE 3: STATUTORY BALANCE SHEET
+  // PAGE 3: STATUTORY BALANCE SHEET (OR SOLE TRADER CASH & OWNER CAPITAL RECONCILIATION)
   // ==========================================
   doc.addPage();
-  addHeader('Statutory Balance Sheet', 3, totalPages);
+  addHeader(
+    isSoleTrader ? 'Owner Capital & Bank Reconciliation' : 'Statutory Balance Sheet',
+    3,
+    totalPages
+  );
 
-  const bsTableRows = [
-    ['FIXED ASSETS', '', formatGBP(balanceSheet.fixedAssets)],
-    ['Tangible Property & Operational Assets', formatGBP(balanceSheet.fixedAssets), ''],
-    ['', '', ''],
-    ['CURRENT ASSETS', '', ''],
-    ['Cash at Bank and In Hand (Live Bank & Reserves)', formatGBP(balanceSheet.currentAssets), ''],
-    ['Total Current Assets', '', formatGBP(balanceSheet.currentAssets)],
-    ['', '', ''],
-    ['CREDITORS: AMOUNTS FALLING DUE WITHIN ONE YEAR', '', ''],
-    ['Trade Creditors, Owner Capital/DLA & Tax Liabilities', formatGBP(balanceSheet.currentLiabilities), ''],
-    ['Total Current Liabilities', '', formatGBP(-Math.abs(balanceSheet.currentLiabilities))],
-    ['', '', ''],
-    ['NET CURRENT ASSETS / (LIABILITIES)', '', formatGBP(balanceSheet.netCurrentAssets)],
-    ['TOTAL ASSETS LESS CURRENT LIABILITIES', '', formatGBP(balanceSheet.totalAssetsLessCurrentLiabilities)],
-    ['', '', ''],
-    ['CAPITAL AND RESERVES', '', ''],
-    ['Profit and Loss Retained Reserves', formatGBP(balanceSheet.equity), ''],
-    [isSoleTrader ? 'TOTAL OWNER CAPITAL & RESERVES' : 'TOTAL SHAREHOLDERS’ FUNDS', '', formatGBP(balanceSheet.equity)],
-  ];
+  const bsTableRows =
+    isSoleTrader && cashReconciliation
+      ? [
+          ['TRADING & BANK CASH RECONCILIATION (STARLING LIVE)', '', ''],
+          ['Trading Receipts & Bank Interest Received', formatGBP(cashReconciliation.tradingInflows), ''],
+          ['Owner Capital Introduced (Code 3200 — Non-Taxable)', formatGBP(cashReconciliation.ownerCapitalIntroduced), ''],
+          ['Less: Allowable Business Expenses Paid', formatGBP(-cashReconciliation.allowableOutflows), ''],
+          ['Less: Owner Cash / ATM Drawings (Code 3200 — Non-Taxable)', formatGBP(-cashReconciliation.ownerDrawings), ''],
+          ['CLOSING BANK BALANCE (VERIFIED LIVE)', '', formatGBP(cashReconciliation.closingBankBalance)],
+          ['', '', ''],
+          ['PROPRIETOR CAPITAL & NET ASSETS SUMMARY', '', ''],
+          ['Cash at Bank and In Hand', formatGBP(cashReconciliation.closingBankBalance), ''],
+          ['Fixed Assets (Computing & Equipment)', formatGBP(balanceSheet.fixedAssets), ''],
+          ['Trade Creditors / Liabilities', formatGBP(-Math.abs(balanceSheet.currentLiabilities)), ''],
+          ['NET OWNER CAPITAL & RETAINED PROFIT', '', formatGBP(balanceSheet.equity)],
+        ]
+      : [
+          ['FIXED ASSETS', '', formatGBP(balanceSheet.fixedAssets)],
+          ['Tangible Property & Operational Assets', formatGBP(balanceSheet.fixedAssets), ''],
+          ['', '', ''],
+          ['CURRENT ASSETS', '', ''],
+          ['Cash at Bank and In Hand (Live Bank & Reserves)', formatGBP(balanceSheet.currentAssets), ''],
+          ['Total Current Assets', '', formatGBP(balanceSheet.currentAssets)],
+          ['', '', ''],
+          ['CREDITORS: AMOUNTS FALLING DUE WITHIN ONE YEAR', '', ''],
+          ['Trade Creditors, Owner Capital/DLA & Tax Liabilities', formatGBP(balanceSheet.currentLiabilities), ''],
+          ['Total Current Liabilities', '', formatGBP(-Math.abs(balanceSheet.currentLiabilities))],
+          ['', '', ''],
+          ['NET CURRENT ASSETS / (LIABILITIES)', '', formatGBP(balanceSheet.netCurrentAssets)],
+          ['TOTAL ASSETS LESS CURRENT LIABILITIES', '', formatGBP(balanceSheet.totalAssetsLessCurrentLiabilities)],
+          ['', '', ''],
+          ['CAPITAL AND RESERVES', '', ''],
+          ['Profit and Loss Retained Reserves', formatGBP(balanceSheet.equity), ''],
+          ['TOTAL SHAREHOLDERS’ FUNDS', '', formatGBP(balanceSheet.equity)],
+        ];
 
   autoTable(doc, {
     startY: 34,

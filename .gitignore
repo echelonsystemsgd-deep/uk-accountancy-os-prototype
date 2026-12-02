@@ -52,3 +52,11 @@ __pycache__/
 /public/ui-ux-pro-max/
 /public/wealth_wise_extracted/
 
+# Client confidential accountant vault (keep folder structure & checklist, never commit actual financial files)
+/public/sukhpreet-kaur-legacy-wealth-limited/**
+!/public/sukhpreet-kaur-legacy-wealth-limited/
+!/public/sukhpreet-kaur-legacy-wealth-limited/README.md
+!/public/sukhpreet-kaur-legacy-wealth-limited/**/
+!/public/sukhpreet-kaur-legacy-wealth-limited/**/.gitkeep
+
+

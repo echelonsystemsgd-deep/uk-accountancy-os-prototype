@@ -17,6 +17,7 @@ export function middleware(request: NextRequest) {
     "/reporting",
     "/tax",
     "/dla",
+    "/allowances",
   ];
 
   const isProtected = protectedRoutes.some(
@@ -50,5 +51,6 @@ export const config = {
     "/reporting/:path*",
     "/tax/:path*",
     "/dla/:path*",
+    "/allowances/:path*",
   ],
 };

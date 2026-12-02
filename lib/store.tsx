@@ -14,6 +14,9 @@ import {
   DLAEntry,
   PropertyAsset,
   IngestionStatementRow,
+  WfhSession,
+  WfhUtilityConfig,
+  MileageTrip,
 } from "./types/accounting";
 import {
   LEGACY_WEALTH_ACCOUNTS,
@@ -151,9 +154,19 @@ interface AccountingContextType {
   createInvoice: (invoice: Omit<SalesInvoice, "id">, options?: { updateBankBalance?: boolean }) => void;
   markInvoicePaid: (invoiceId: string) => void;
   deleteInvoice: (invoiceId: string) => void;
+  attachPdfToInvoice: (invoiceId: string, fileName: string, dataUrl?: string) => void;
   createBill: (bill: Omit<SupplierBill, "id">, options?: { updateBankBalance?: boolean }) => void;
   markBillPaid: (billId: string) => void;
   deleteBill: (billId: string) => void;
+  attachPdfToBill: (billId: string, fileName: string, dataUrl?: string) => void;
+  wfhSessions: WfhSession[];
+  addWfhSession: (session: Omit<WfhSession, "id">) => void;
+  deleteWfhSession: (sessionId: string) => void;
+  wfhUtilitiesByEntity: Record<EntityId, WfhUtilityConfig>;
+  updateWfhUtilities: (entityId: EntityId, updates: Partial<WfhUtilityConfig>) => void;
+  mileageTrips: MileageTrip[];
+  addMileageTrip: (trip: Omit<MileageTrip, "id" | "ratePence" | "claimAmount">) => void;
+  deleteMileageTrip: (tripId: string) => void;
   reconcileFeedTransaction: (txId: string, matchedNominalCode: string) => void;
   deleteBankTransaction: (txId: string) => void;
   createDLAEntry: (entry: Omit<DLAEntry, "id" | "runningBalance">) => void;
@@ -198,6 +211,9 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
   const [dlaEntries, setDlaEntries] = useState<DLAEntry[]>(INITIAL_DLA_ENTRIES);
   const [properties, setProperties] = useState<PropertyAsset[]>(INITIAL_PROPERTIES);
   const [journals, setJournals] = useState<JournalEntry[]>(INITIAL_JOURNALS);
+  const [wfhSessions, setWfhSessions] = useState<WfhSession[]>([]);
+  const [wfhUtilitiesByEntity, setWfhUtilitiesByEntity] = useState<Record<EntityId, WfhUtilityConfig>>({});
+  const [mileageTrips, setMileageTrips] = useState<MileageTrip[]>([]);
   const [accountAdjustments, setAccountAdjustments] = useState<Record<string, number>>({});
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -225,9 +241,14 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       deltas[code] = Number(((deltas[code] || 0) + net).toFixed(2));
     };
 
-    // 1. Sales Invoices for active entity
+    // 1. Sales Invoices for active entity (skip inv_starling_* mirrors because their bankFeed item already posts revenue)
     invoices
-      .filter((inv) => inv.entityId === activeEntityId && inv.status !== "voided")
+      .filter(
+        (inv) =>
+          inv.entityId === activeEntityId &&
+          inv.status !== "voided" &&
+          !inv.id.startsWith("inv_starling_")
+      )
       .forEach((inv) => {
         const isPaid = inv.status === "paid";
         const drCode = isPaid ? "2000" : "2100"; // 2000 = Bank Current Account, 2100 = Trade Debtors
@@ -238,9 +259,9 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         }
       });
 
-    // 2. Supplier Bills for active entity
+    // 2. Supplier Bills for active entity (skip bill_starling_* mirrors because their bankFeed item already posts expenses)
     bills
-      .filter((b) => b.entityId === activeEntityId)
+      .filter((b) => b.entityId === activeEntityId && !b.id.startsWith("bill_starling_"))
       .forEach((b) => {
         const isPaid = b.status === "paid";
         const crCode = isPaid ? "2000" : "3000"; // 2000 = Bank Current Account, 3000 = Trade Creditors
@@ -407,6 +428,15 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
         const savedAdjustments = localStorage.getItem("mwa_adjustments_v1");
         if (savedAdjustments) setAccountAdjustments(JSON.parse(savedAdjustments));
+
+        const savedWfh = localStorage.getItem("mwa_wfh_sessions_v1");
+        if (savedWfh) setWfhSessions(JSON.parse(savedWfh));
+
+        const savedWfhUtil = localStorage.getItem("mwa_wfh_utilities_v1");
+        if (savedWfhUtil) setWfhUtilitiesByEntity(JSON.parse(savedWfhUtil));
+
+        const savedMileage = localStorage.getItem("mwa_mileage_trips_v1");
+        if (savedMileage) setMileageTrips(JSON.parse(savedMileage));
       } catch (err) {
         console.warn("Storage hydration error:", err);
       } finally {
@@ -498,6 +528,27 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     } catch {}
   }, [entities, isDataLoaded]);
 
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_wfh_sessions_v1", JSON.stringify(wfhSessions));
+    } catch {}
+  }, [wfhSessions, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_wfh_utilities_v1", JSON.stringify(wfhUtilitiesByEntity));
+    } catch {}
+  }, [wfhUtilitiesByEntity, isDataLoaded]);
+
+  useEffect(() => {
+    if (!isDataLoaded || typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mwa_mileage_trips_v1", JSON.stringify(mileageTrips));
+    } catch {}
+  }, [mileageTrips, isDataLoaded]);
+
   // Automatic Cross-Device Sync:
   // 1) Pull shared Postgres cloud state if DATABASE_URL is reachable
   // 2) Auto-sync live Starling balance & categorised transactions on any device (desktop or mobile)
@@ -520,6 +571,11 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         if (Array.isArray(p.dlaEntries)) setDlaEntries(p.dlaEntries);
         if (Array.isArray(p.properties)) setProperties(p.properties);
         if (Array.isArray(p.journals)) setJournals(p.journals);
+        if (Array.isArray(p.wfhSessions)) setWfhSessions(p.wfhSessions);
+        if (p.wfhUtilitiesByEntity && typeof p.wfhUtilitiesByEntity === "object") {
+          setWfhUtilitiesByEntity(p.wfhUtilitiesByEntity);
+        }
+        if (Array.isArray(p.mileageTrips)) setMileageTrips(p.mileageTrips);
       })
       .catch(() => {});
   }, [isDataLoaded, currentUser, hasAutoSyncedCloud]);
@@ -543,11 +599,14 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
           dlaEntries,
           properties,
           journals,
+          wfhSessions,
+          wfhUtilitiesByEntity,
+          mileageTrips,
         }),
       }).catch(() => {});
     }, 1500);
     return () => clearTimeout(timer);
-  }, [entities, invoices, bills, bankAccounts, bankFeed, dlaEntries, properties, journals, isDataLoaded, currentUser, hasAutoSyncedCloud]);
+  }, [entities, invoices, bills, bankAccounts, bankFeed, dlaEntries, properties, journals, wfhSessions, wfhUtilitiesByEntity, mileageTrips, isDataLoaded, currentUser, hasAutoSyncedCloud]);
 
   // Auto-sync live Starling Bank balance & transactions on mobile & desktop when server token is configured
   useEffect(() => {
@@ -816,6 +875,17 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     showToast(`Deleted invoice ${target.invoiceNumber} and reversed its ledger postings.`, "info");
   };
 
+  const attachPdfToInvoice = (invoiceId: string, fileName: string, dataUrl?: string) => {
+    setInvoices((prev) =>
+      prev.map((inv) =>
+        inv.id === invoiceId
+          ? { ...inv, uploadedPdfName: fileName, uploadedPdfDataUrl: dataUrl || inv.uploadedPdfDataUrl }
+          : inv
+      )
+    );
+    showToast(`Attached ${fileName} to invoice record.`);
+  };
+
   const markInvoicePaid = (invoiceId: string) => {
     const target = invoices.find((i) => i.id === invoiceId);
     setInvoices((prev) =>
@@ -959,6 +1029,81 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       }
     }
     showToast(`Deleted supplier bill ${target.billNumber} and reversed its ledger postings.`, "info");
+  };
+
+  const attachPdfToBill = (billId: string, fileName: string, dataUrl?: string) => {
+    setBills((prev) =>
+      prev.map((b) =>
+        b.id === billId
+          ? { ...b, receiptName: fileName, receiptDataUrl: dataUrl || b.receiptDataUrl, receiptMimeType: "application/pdf" }
+          : b
+      )
+    );
+    showToast(`Attached ${fileName} to expense record.`);
+  };
+
+  const addWfhSession = (session: Omit<WfhSession, "id">) => {
+    const id = `wfh_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    setWfhSessions((prev) => [{ ...session, id }, ...prev]);
+    showToast(`Logged ${session.hours.toFixed(2)} hrs working from home.`);
+  };
+
+  const deleteWfhSession = (sessionId: string) => {
+    setWfhSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    showToast("Deleted work-from-home session.", "info");
+  };
+
+  const updateWfhUtilities = (entityId: EntityId, updates: Partial<WfhUtilityConfig>) => {
+    const defaults: WfhUtilityConfig = {
+      totalRooms: 4,
+      businessRooms: 1,
+      businessTimePercent: 50,
+      monthlyElectricity: 0,
+      monthlyGas: 0,
+      monthlyWater: 0,
+      monthlyCouncilTax: 0,
+      monthlyRentOrMortgageInterest: 0,
+      monthlyBroadband: 0,
+      broadbandBusinessPercent: 50,
+      monthlyMobile: 0,
+      mobileBusinessPercent: 50,
+    };
+    setWfhUtilitiesByEntity((prev) => ({
+      ...prev,
+      [entityId]: { ...(prev[entityId] || defaults), ...updates },
+    }));
+  };
+
+  const addMileageTrip = (trip: Omit<MileageTrip, "id" | "ratePence" | "claimAmount">) => {
+    const entityMilesSoFar = mileageTrips
+      .filter((t) => t.entityId === trip.entityId && t.vehicleType === "car_van")
+      .reduce((s, t) => s + t.miles, 0);
+    // GOV.UK 2026/27 Simplified Mileage: Car/Van 55p first 10,000 miles, 25p thereafter; Motorcycle 24p
+    let ratePence = 55;
+    let claimAmount = 0;
+    if (trip.vehicleType === "motorcycle") {
+      ratePence = 24;
+      claimAmount = Number((trip.miles * 0.24).toFixed(2));
+    } else if (entityMilesSoFar >= 10000) {
+      ratePence = 25;
+      claimAmount = Number((trip.miles * 0.25).toFixed(2));
+    } else if (entityMilesSoFar + trip.miles > 10000) {
+      const at55 = 10000 - entityMilesSoFar;
+      const at25 = trip.miles - at55;
+      ratePence = 55;
+      claimAmount = Number((at55 * 0.55 + at25 * 0.25).toFixed(2));
+    } else {
+      ratePence = 55;
+      claimAmount = Number((trip.miles * 0.55).toFixed(2));
+    }
+    const id = `mile_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    setMileageTrips((prev) => [{ ...trip, id, ratePence, claimAmount }, ...prev]);
+    showToast(`Logged ${trip.miles} business miles (£${claimAmount.toFixed(2)} HMRC claim).`);
+  };
+
+  const deleteMileageTrip = (tripId: string) => {
+    setMileageTrips((prev) => prev.filter((t) => t.id !== tripId));
+    showToast("Deleted mileage trip.", "info");
   };
 
   const markBillPaid = (billId: string) => {
@@ -1286,9 +1431,120 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         b.date.localeCompare(a.date)
       )
     );
+
+    // Auto-mirror Starling client payments (Code 5000) -> Paid Sales Invoices
+    // and Starling allowable business expenses (Codes 7020-7070) -> Paid Supplier Bills
+    // (Idempotent by feedItemUid; skipped in accounts useMemo to guarantee zero double-counting!)
+    const mirroredInvoices: SalesInvoice[] = [];
+    const mirroredBills: SupplierBill[] = [];
+
+    for (const s of synced) {
+      for (const t of s.transactions || []) {
+        const cls = classifyStarlingTransaction(t.description, t.type);
+        const absAmt = Number(Math.abs(t.amount).toFixed(2));
+        if (absAmt <= 0) continue;
+
+        const parts = t.description.split("—").map((p) => p.trim());
+        const partyName = parts[0] || "Starling Counterparty";
+        const rawRef = parts[1] || `ST-${t.feedItemUid.slice(0, 6).toUpperCase()}`;
+
+        if (t.type === "credit" && cls.code === "5000") {
+          const mirrorId = `inv_starling_${t.feedItemUid}`;
+          const alreadyExists = invoices.some(
+            (i) =>
+              i.id === mirrorId ||
+              (i.entityId === activeEntityId &&
+                Math.abs(i.totalAmount - absAmt) < 0.02 &&
+                i.customerName.toLowerCase().includes(partyName.slice(0, 6).toLowerCase()))
+          );
+          if (!alreadyExists) {
+            mirroredInvoices.push({
+              id: mirrorId,
+              entityId: activeEntityId,
+              invoiceNumber: rawRef,
+              customerName: partyName,
+              customerEmail: "",
+              customerAddress: "",
+              issueDate: t.date,
+              dueDate: t.date,
+              status: "paid",
+              lineAmountTypes: "Exclusive",
+              lines: [
+                {
+                  id: `sline_${t.feedItemUid}`,
+                  description: `Starling Client Payment — ${t.description}`,
+                  quantity: 1,
+                  unitAmount: absAmt,
+                  accountCode: "5000",
+                  taxType: "NONE",
+                  netAmount: absAmt,
+                  taxAmount: 0,
+                  totalAmount: absAmt,
+                },
+              ],
+              subtotal: absAmt,
+              totalTax: 0,
+              totalAmount: absAmt,
+              amountPaid: absAmt,
+              balanceDue: 0,
+              notes: "Auto-synced from Starling Bank Live Feed. Attach matching PDF invoice anytime.",
+            });
+          }
+        } else if (
+          t.type === "debit" &&
+          ["7010", "7020", "7030", "7040", "7050", "7060", "7070"].includes(cls.code)
+        ) {
+          const mirrorId = `bill_starling_${t.feedItemUid}`;
+          const alreadyExists = bills.some((b) => b.id === mirrorId);
+          if (!alreadyExists) {
+            mirroredBills.push({
+              id: mirrorId,
+              entityId: activeEntityId,
+              billNumber: rawRef,
+              supplierName: partyName,
+              issueDate: t.date,
+              dueDate: t.date,
+              status: "paid",
+              lines: [
+                {
+                  id: `sbline_${t.feedItemUid}`,
+                  description: t.description,
+                  accountCode: cls.code,
+                  amount: absAmt,
+                  taxType: "NONE",
+                  taxAmount: 0,
+                },
+              ],
+              subtotal: absAmt,
+              totalTax: 0,
+              totalAmount: absAmt,
+              amountPaid: absAmt,
+              balanceDue: 0,
+              receiptName: "Starling Live Payment",
+            });
+          }
+        }
+      }
+    }
+
+    if (mirroredInvoices.length > 0) {
+      setInvoices((prev) => {
+        const existingIds = new Set(prev.map((i) => i.id));
+        const toAdd = mirroredInvoices.filter((i) => !existingIds.has(i.id));
+        return [...toAdd, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate));
+      });
+    }
+    if (mirroredBills.length > 0) {
+      setBills((prev) => {
+        const existingIds = new Set(prev.map((b) => b.id));
+        const toAdd = mirroredBills.filter((b) => !existingIds.has(b.id));
+        return [...toAdd, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate));
+      });
+    }
+
     if (!options?.silent) {
       showToast(
-        `Starling synced: ${accountsUpdated + accountsAdded} live account, ${transactionsAdded} new transactions auto-categorised.`
+        `Starling synced: ${accountsUpdated + accountsAdded} live account, ${transactionsAdded} feed items (${mirroredInvoices.length} client payments, ${mirroredBills.length} expenses).`
       );
     }
     return { accountsAdded, accountsUpdated, transactionsAdded };
@@ -1463,9 +1719,19 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         createInvoice,
         markInvoicePaid,
         deleteInvoice,
+        attachPdfToInvoice,
         createBill,
         markBillPaid,
         deleteBill,
+        attachPdfToBill,
+        wfhSessions,
+        addWfhSession,
+        deleteWfhSession,
+        wfhUtilitiesByEntity,
+        updateWfhUtilities,
+        mileageTrips,
+        addMileageTrip,
+        deleteMileageTrip,
         reconcileFeedTransaction,
         deleteBankTransaction,
         createDLAEntry,

@@ -21,6 +21,8 @@ export default function EntityFormModal({
   const [name, setName] = useState("");
   const [legalName, setLegalName] = useState("");
   const [companyNumber, setCompanyNumber] = useState("");
+  const [utrNumber, setUtrNumber] = useState("");
+  const [accountingBasis, setAccountingBasis] = useState<"cash" | "accruals">("cash");
   const [primaryDirector, setPrimaryDirector] = useState("");
   const [entityType, setEntityType] = useState<"trading_agency" | "spv_property">("trading_agency");
   const [vatRegistered, setVatRegistered] = useState(false);
@@ -34,6 +36,8 @@ export default function EntityFormModal({
       setName(editingEntity.name);
       setLegalName(editingEntity.legalName);
       setCompanyNumber(editingEntity.companyNumber);
+      setUtrNumber(editingEntity.utrNumber || "");
+      setAccountingBasis(editingEntity.accountingBasis || "cash");
       setPrimaryDirector(editingEntity.primaryDirector);
       setEntityType(editingEntity.entityType);
       setVatRegistered(editingEntity.vatRegistered);
@@ -44,6 +48,8 @@ export default function EntityFormModal({
       setName("");
       setLegalName("");
       setCompanyNumber("");
+      setUtrNumber("");
+      setAccountingBasis("cash");
       setPrimaryDirector("");
       setEntityType("trading_agency");
       setVatRegistered(false);
@@ -73,6 +79,8 @@ export default function EntityFormModal({
       name: cleanName,
       legalName: (legalName.trim() || cleanName).toUpperCase(),
       companyNumber: companyNumber.trim() || "SOLE-TRADER",
+      utrNumber: utrNumber.trim() || undefined,
+      accountingBasis,
       entityType,
       tagline:
         tagline.trim() ||
@@ -205,6 +213,34 @@ export default function EntityFormModal({
                 placeholder="e.g. 16123456"
                 className="w-full px-3 py-2.5 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-emerald-500/50"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-mono text-neutral-400 mb-1">
+                HMRC UTR (Self Assessment — Optional)
+              </label>
+              <input
+                type="text"
+                value={utrNumber}
+                onChange={(e) => setUtrNumber(e.target.value)}
+                placeholder="10-digit UTR"
+                className="w-full px-3 py-2.5 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-emerald-500/50"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono text-neutral-400 mb-1">
+                Accounting Basis (GOV.UK)
+              </label>
+              <select
+                value={accountingBasis}
+                onChange={(e) => setAccountingBasis(e.target.value as "cash" | "accruals")}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+              >
+                <option value="cash">HMRC Cash Basis (Default Sole Trader)</option>
+                <option value="accruals">Traditional Accruals (FRS 105 / 102)</option>
+              </select>
             </div>
           </div>
 

@@ -5,6 +5,8 @@ export interface AccountingEntity {
   name: string;
   legalName: string;
   companyNumber: string;
+  utrNumber?: string;
+  accountingBasis?: 'cash' | 'accruals';
   entityType: 'spv_property' | 'trading_agency';
   tagline: string;
   vatRegistered: boolean;
@@ -15,6 +17,44 @@ export interface AccountingEntity {
   incorporationDate: string;
   registeredOffice: string;
   primaryDirector: string;
+}
+
+export interface WfhSession {
+  id: string;
+  entityId: EntityId;
+  date: string;
+  startTime: string;
+  endTime: string;
+  hours: number;
+  note: string;
+}
+
+export interface WfhUtilityConfig {
+  totalRooms: number;
+  businessRooms: number;
+  businessTimePercent: number;
+  monthlyElectricity: number;
+  monthlyGas: number;
+  monthlyWater: number;
+  monthlyCouncilTax: number;
+  monthlyRentOrMortgageInterest: number;
+  monthlyBroadband: number;
+  broadbandBusinessPercent: number;
+  monthlyMobile: number;
+  mobileBusinessPercent: number;
+}
+
+export interface MileageTrip {
+  id: string;
+  entityId: EntityId;
+  date: string;
+  fromLocation: string;
+  toLocation: string;
+  purpose: string;
+  vehicleType: 'car_van' | 'motorcycle';
+  miles: number;
+  ratePence: number;
+  claimAmount: number;
 }
 
 export type AccountClassification =
@@ -332,4 +372,18 @@ export interface AccountantVerificationPackData {
     total: number;
     status: string;
   }>;
+  allowancesSummary?: {
+    wfhAnnualClaim: number;
+    wfhMethod: string;
+    wfhTotalHours: number;
+    mileageTotalMiles: number;
+    mileageTotalClaim: number;
+  };
+  cashReconciliation?: {
+    tradingInflows: number;
+    ownerCapitalIntroduced: number;
+    allowableOutflows: number;
+    ownerDrawings: number;
+    closingBankBalance: number;
+  };
 }

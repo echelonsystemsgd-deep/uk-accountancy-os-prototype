@@ -71,6 +71,7 @@ export default function MobileSlideMenu() {
       href: "/dla",
       icon: UserCheck,
     },
+    { title: "WFH & Mileage Trackers", href: "/allowances", icon: Calculator },
     ...(isSpv
       ? [
           {

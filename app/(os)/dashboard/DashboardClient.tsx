@@ -68,8 +68,12 @@ export default function DashboardPage() {
     properties,
     dlaEntries,
     journals,
+    wfhSessions,
+    wfhUtilitiesByEntity,
+    mileageTrips,
     deleteInvoice,
     deleteProperty,
+    deleteBankTransaction,
     clearEntityData,
     resetEntitySampleData,
   } = useAccounting();
@@ -83,6 +87,9 @@ export default function DashboardPage() {
 
   const entityInvoices = invoices.filter((i) => i.entityId === activeEntity.id);
   const entityProperties = properties.filter((p) => p.entityId === activeEntity.id);
+  const entityBankFeed = bankFeed.filter((tx) => tx.entityId === activeEntity.id);
+  const entityWfhSessions = wfhSessions.filter((s) => s.entityId === activeEntity.id);
+  const entityTrips = mileageTrips.filter((t) => t.entityId === activeEntity.id);
 
   // Financial Calculations directly from ledger store (all starting at zero)
   const pnl = computeProfitAndLoss(accounts);
@@ -428,6 +435,60 @@ export default function DashboardPage() {
             status: tx.status,
           })),
       ].sort((a, b) => a.date.localeCompare(b.date)),
+      allowancesSummary: (() => {
+        const totalHours = entityWfhSessions.reduce((s, x) => s + x.hours, 0);
+        const util = wfhUtilitiesByEntity[activeEntity.id];
+        const flatMo = isSoleTrader ? (totalHours >= 101 ? 26 : totalHours >= 51 ? 18 : totalHours >= 25 ? 10 : 0) : 26;
+        const commsMo = util
+          ? (util.monthlyBroadband * (util.broadbandBusinessPercent || 0)) / 100 +
+            (util.monthlyMobile * (util.mobileBusinessPercent || 0)) / 100
+          : 0;
+        const simpAnnual = Number(((flatMo + commsMo) * 12).toFixed(2));
+        const actualAnnual = util
+          ? Number(
+              ((
+                ((util.monthlyElectricity + util.monthlyGas + util.monthlyWater + util.monthlyCouncilTax + util.monthlyRentOrMortgageInterest) *
+                  Math.min(1, (util.businessRooms || 1) / Math.max(1, util.totalRooms || 4)) *
+                  Math.min(1, (util.businessTimePercent || 0) / 100)) +
+                commsMo
+              ) * 12).toFixed(2)
+            )
+          : 0;
+        return {
+          wfhAnnualClaim: Math.max(simpAnnual, actualAnnual),
+          wfhMethod: actualAnnual > simpAnnual ? "Actual Utility Apportionment" : "GOV.UK Simplified Flat + Comms",
+          wfhTotalHours: Number(totalHours.toFixed(2)),
+          mileageTotalMiles: Number(entityTrips.reduce((s, t) => s + t.miles, 0).toFixed(1)),
+          mileageTotalClaim: Number(entityTrips.reduce((s, t) => s + t.claimAmount, 0).toFixed(2)),
+        };
+      })(),
+      cashReconciliation: {
+        tradingInflows: Number(
+          entityBankFeed
+            .filter((tx) => tx.type === "credit" && tx.matchedNominalCode !== "3200")
+            .reduce((s, tx) => s + Math.abs(tx.amount), 0)
+            .toFixed(2)
+        ),
+        ownerCapitalIntroduced: Number(
+          entityBankFeed
+            .filter((tx) => tx.type === "credit" && tx.matchedNominalCode === "3200")
+            .reduce((s, tx) => s + Math.abs(tx.amount), 0)
+            .toFixed(2)
+        ),
+        allowableOutflows: Number(
+          entityBankFeed
+            .filter((tx) => tx.type === "debit" && tx.matchedNominalCode !== "3200")
+            .reduce((s, tx) => s + Math.abs(tx.amount), 0)
+            .toFixed(2)
+        ),
+        ownerDrawings: Number(
+          entityBankFeed
+            .filter((tx) => tx.type === "debit" && tx.matchedNominalCode === "3200")
+            .reduce((s, tx) => s + Math.abs(tx.amount), 0)
+            .toFixed(2)
+        ),
+        closingBankBalance: Number(totalCash.toFixed(2)),
+      },
     });
   };
 
@@ -1045,6 +1106,86 @@ export default function DashboardPage() {
           </table>
         </div>
       </div>
+
+      {/* 6B. LIVE STARLING / BANK FEED TRANSACTIONS DIRECTLY ON DASHBOARD */}
+      {entityBankFeed.length > 0 && (
+        <div className="p-5 sm:p-6 rounded-2xl bg-[#0f141f] border border-white/[0.08] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-white tracking-wide">
+                Live Bank Feed &amp; Categorised Activity ({entityBankFeed.length})
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Every synced Starling / bank transaction with automatic HMRC nominal categorisation
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/allowances"
+                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-emerald-300 border border-emerald-500/25 text-xs font-medium"
+              >
+                WFH &amp; Mileage Trackers
+              </Link>
+              <Link
+                href="/banking"
+                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-xs font-medium"
+              >
+                Manage Feed
+              </Link>
+            </div>
+          </div>
+
+          <div className="divide-y divide-white/[0.05] max-h-80 overflow-y-auto rounded-xl border border-white/[0.06] bg-[#0b0f19]">
+            {entityBankFeed.slice(0, 20).map((tx) => {
+              const isCredit = tx.type === "credit" || tx.amount > 0;
+              const code = tx.matchedNominalCode || tx.suggestedAccountCode || (isCredit ? "5000" : "7030");
+              const acctName = accounts.find((a) => a.code === code)?.name || `Code ${code}`;
+              return (
+                <div
+                  key={tx.id}
+                  className="p-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] text-slate-400">{tx.date}</span>
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                          code === "3200"
+                            ? "bg-amber-500/10 text-amber-300 border-amber-500/25"
+                            : isCredit
+                            ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/25"
+                            : "bg-sky-500/10 text-sky-300 border-sky-500/25"
+                        }`}
+                      >
+                        {code} &bull; {acctName.slice(0, 26)}
+                      </span>
+                    </div>
+                    <div className="font-medium text-white truncate mt-1">{tx.description}</div>
+                  </div>
+                  <div className="flex items-center gap-2.5 flex-shrink-0">
+                    <span
+                      className={`font-mono font-bold ${
+                        isCredit ? "text-emerald-400" : "text-white"
+                      }`}
+                    >
+                      {isCredit ? "+" : "-"}
+                      {formatGBP(Math.abs(tx.amount))}
+                    </span>
+                    <button
+                      onClick={() => deleteBankTransaction(tx.id)}
+                      title="Delete bank transaction"
+                      aria-label={`Delete dashboard bank tx ${tx.description.slice(0, 24)}`}
+                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 6. BANK RECONCILIATION ALERT BANNER (Only when unreconciled items exist) */}
       {pendingReconciliations > 0 && (

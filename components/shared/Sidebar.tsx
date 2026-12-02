@@ -55,6 +55,12 @@ export default function Sidebar() {
       href: "/dla",
       icon: UserCheck,
     },
+    {
+      title: "WFH & Mileage Trackers",
+      href: "/allowances",
+      icon: Calculator,
+      badge: "55p",
+    },
     ...(isSpv
       ? [
           {
