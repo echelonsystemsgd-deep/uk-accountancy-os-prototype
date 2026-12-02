@@ -13,10 +13,11 @@ import {
   FileText,
   Key,
   X,
+  Trash2,
 } from "lucide-react";
 
 export default function PropertiesPage() {
-  const { activeEntity, properties, createProperty } = useAccounting();
+  const { activeEntity, properties, createProperty, deleteProperty } = useAccounting();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -133,7 +134,9 @@ export default function PropertiesPage() {
           <div className="text-base sm:text-lg xl:text-xl font-bold text-white font-mono mt-1 truncate">
             {formatGBP(totalValuation)}
           </div>
-          <span className="text-[10px] text-neutral-500">3 Freehold Titles</span>
+          <span className="text-[10px] text-neutral-500">
+            {properties.length} Registered {properties.length === 1 ? "Title" : "Titles"}
+          </span>
         </div>
         <div className="p-3.5 sm:p-4 rounded-xl bg-[#0c0c0c] border border-white/10 min-w-0">
           <span className="text-[10px] font-mono uppercase text-neutral-400">
@@ -205,13 +208,24 @@ export default function PropertiesPage() {
             className="p-5 rounded-2xl bg-[#0c0c0c] border border-white/10 hover:border-emerald-500/30 transition-all flex flex-col lg:flex-row justify-between gap-6"
           >
             <div className="space-y-3 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  FREEHOLD TITLE
-                </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-neutral-300 border border-white/10">
-                  DPS: {prop.depositSchemeRef}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    FREEHOLD TITLE
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-neutral-300 border border-white/10">
+                    DPS: {prop.depositSchemeRef}
+                  </span>
+                </div>
+                <button
+                  onClick={() => deleteProperty(prop.id)}
+                  title={`Delete property ${prop.addressLine1}`}
+                  aria-label={`Delete property ${prop.addressLine1}`}
+                  className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 text-xs font-medium inline-flex items-center gap-1.5 transition-colors min-h-[34px]"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
               </div>
 
               <div>

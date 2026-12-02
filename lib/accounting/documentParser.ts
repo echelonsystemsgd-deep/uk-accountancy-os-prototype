@@ -473,15 +473,23 @@ export async function parseAccountingDocument(params: {
       searchableText
     ) || /\b(paid|receipt|settled)\b/i.test(fileName);
 
-  // 2. Extract Reference Number (Invoice # / Bill # / Receipt #)
+  // 2. Extract Reference Number (Invoice # / Bill # / Receipt #) — MUST contain at least one digit (prevents cities like HAYES matching!)
   let referenceNumber = "";
+  const isValidRef = (val: string) =>
+    /\d/.test(val) &&
+    val.length >= 2 &&
+    val.length <= 24 &&
+    !/^(date|due|total|vat|paid|to|from|number|no|uk|ltd|limited)$/i.test(val) &&
+    !/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(val); // exclude UK postcodes
+
   const refInlinePatterns = [
-    /\b(?:Invoice\s*(?:Number|No\.?|#)|Inv\.?\s*(?:Number|No\.?|#)|Bill\s*(?:Number|No\.?|#)|Receipt\s*(?:Number|No\.?|#)|Document\s*(?:Number|No\.?|#)|Reference|Ref\.?)\s*[:#-]?\s*([A-Z0-9][A-Z0-9\-_/]{2,24})\b/i,
-    /\b((?:INV|BILL|SI|PI|REC|REF|DOC|MW)[-_]?\d{3,10}(?:-\d{1,6})?)\b/i,
+    /\b(?:Invoice\s*(?:Number|No\.?|#)|Inv\.?\s*(?:Number|No\.?|#)|Bill\s*(?:Number|No\.?|#)|Receipt\s*(?:Number|No\.?|#)|Document\s*(?:Number|No\.?|#)|Order\s*(?:Number|No\.?|#))\s*[:#-]?\s*([A-Z0-9][A-Z0-9\-_/]{1,23})\b/i,
+    /\b((?:INV|BILL|SI|PI|REC|REF|DOC|MW)[-_]?\d{2,10}(?:-\d{1,6})?)\b/i,
+    /\b(?:Reference|Ref\.?)\s*[:#-]?\s*([A-Z0-9]*\d[A-Z0-9\-_/]{1,22})\b/i,
   ];
   for (const pat of refInlinePatterns) {
     const m = searchableText.match(pat);
-    if (m?.[1] && !/^(date|due|total|vat|paid|to|from|number|no)$/i.test(m[1])) {
+    if (m?.[1] && isValidRef(m[1].trim())) {
       referenceNumber = m[1].trim().toUpperCase();
       break;
     }
@@ -491,8 +499,8 @@ export async function parseAccountingDocument(params: {
     for (let i = 0; i < allSegments.length - 1; i++) {
       if (/^(?:Invoice\s*(?:Number|No\.?|#)|Bill\s*(?:Number|No\.?|#)|Receipt\s*(?:Number|No\.?|#)|Reference)$/i.test(allSegments[i])) {
         const next = allSegments[i + 1];
-        if (next && next !== "---COL---" && /^[A-Z0-9][A-Z0-9\-_/]{2,24}$/i.test(next)) {
-          referenceNumber = next.toUpperCase();
+        if (next && next !== "---COL---" && isValidRef(next.trim())) {
+          referenceNumber = next.trim().toUpperCase();
           break;
         }
       }
@@ -577,12 +585,17 @@ export async function parseAccountingDocument(params: {
       ? extractBlockAfterLabel(/\b(?:Bill\s*To|Billed\s*To|Invoice\s*To|Invoiced\s*To|Sold\s*To|Customer|Client|Prepared\s*For|Attention|Attn|To)\s*[:]/i)
       : extractBlockAfterLabel(/\b(?:From|Supplier|Vendor|Issued\s*By|Payee)\s*[:]/i);
 
+  const isSelfEmail = (em: string) =>
+    /mercianwealth|kaur\.sukhpreet|sukhpreet/i.test(em);
+
   if (partyBlock.length > 0) {
     const addressParts: string[] = [];
     for (const line of partyBlock) {
       const emailMatch = line.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       if (emailMatch) {
-        if (!counterpartyEmail) counterpartyEmail = emailMatch[0];
+        if (!counterpartyEmail && !isSelfEmail(emailMatch[0])) {
+          counterpartyEmail = emailMatch[0];
+        }
         const withoutEmail = line.replace(emailMatch[0], "").trim();
         if (!counterpartyName && withoutEmail.length >= 2 && !isGenericHeaderLine(withoutEmail)) {
           counterpartyName = withoutEmail;
@@ -591,8 +604,14 @@ export async function parseAccountingDocument(params: {
       }
       if (!counterpartyName && !isGenericHeaderLine(line)) {
         counterpartyName = line;
-      } else if (line.length >= 3 && !/^(tel|phone|vat\s*no|co\.?\s*reg)/i.test(line)) {
+      } else if (
+        line.length >= 3 &&
+        !/^(tel|phone|vat\s*no|co\.?\s*reg)/i.test(line) &&
+        !/[£$€]\s*[\d,]+\.\d{2}/.test(line)
+      ) {
         addressParts.push(line);
+        // Stop collecting address lines once we reach a UK postcode
+        if (/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i.test(line)) break;
       }
     }
     counterpartyAddress = addressParts.slice(0, 3).join(", ");
@@ -612,7 +631,7 @@ export async function parseAccountingDocument(params: {
     }
   }
 
-  // Fallback for Email across entire document
+  // Fallback for Email across entire document — NEVER assign our own company email as the client email!
   if (!counterpartyEmail) {
     const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
     const emails: string[] = [];
@@ -620,8 +639,8 @@ export async function parseAccountingDocument(params: {
     while ((em = emailRegex.exec(searchableText)) !== null) {
       emails.push(em[0]);
     }
-    const nonSelf = emails.find((e) => !e.toLowerCase().includes("mercianwealth"));
-    counterpartyEmail = nonSelf || emails[0] || "";
+    const nonSelf = emails.find((e) => !isSelfEmail(e));
+    counterpartyEmail = nonSelf || "";
   }
 
   // Fallback for UK Postcode address

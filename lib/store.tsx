@@ -112,6 +112,22 @@ export interface AuthUser {
   entityId: EntityId;
 }
 
+export interface StarlingSyncedAccount {
+  accountUid: string;
+  name: string;
+  sortCode: string;
+  accountNumber: string;
+  clearedBalance: number;
+  effectiveBalance: number;
+  transactions: Array<{
+    feedItemUid: string;
+    date: string;
+    description: string;
+    amount: number;
+    type: "credit" | "debit";
+  }>;
+}
+
 interface ToastNotification {
   id: string;
   message: string;
@@ -133,6 +149,12 @@ interface AccountingContextType {
   bankAccounts: BankAccount[];
   addBankAccount: (account: Omit<BankAccount, "id">) => void;
   updateBankAccount: (id: string, updates: Partial<BankAccount>) => void;
+  deleteBankAccount: (id: string) => void;
+  syncStarlingAccounts: (accounts: StarlingSyncedAccount[]) => {
+    accountsAdded: number;
+    accountsUpdated: number;
+    transactionsAdded: number;
+  };
   commitIngestionBatch: (rows: IngestionStatementRow[]) => {
     committedCount: number;
     totalInflow: number;
@@ -144,11 +166,16 @@ interface AccountingContextType {
   journals: JournalEntry[];
   createInvoice: (invoice: Omit<SalesInvoice, "id">, options?: { updateBankBalance?: boolean }) => void;
   markInvoicePaid: (invoiceId: string) => void;
+  deleteInvoice: (invoiceId: string) => void;
   createBill: (bill: Omit<SupplierBill, "id">, options?: { updateBankBalance?: boolean }) => void;
   markBillPaid: (billId: string) => void;
+  deleteBill: (billId: string) => void;
   reconcileFeedTransaction: (txId: string, matchedNominalCode: string) => void;
+  deleteBankTransaction: (txId: string) => void;
   createDLAEntry: (entry: Omit<DLAEntry, "id" | "runningBalance">) => void;
+  deleteDLAEntry: (entryId: string) => void;
   createProperty: (property: Omit<PropertyAsset, "id">) => void;
+  deleteProperty: (propertyId: string) => void;
   createBankTransaction: (tx: Omit<BankFeedTransaction, "id">) => void;
   postManualJournal: (journal: {
     docNumber?: string;
@@ -162,6 +189,7 @@ interface AccountingContextType {
       taxType?: UKTaxType;
     }>;
   }) => void;
+  deleteJournal: (journalId: string) => void;
   clearEntityData: (entityId: EntityId) => void;
   resetEntitySampleData: (entityId: EntityId) => void;
   toasts: ToastNotification[];
@@ -195,15 +223,87 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       ? LEGACY_WEALTH_ACCOUNTS
       : MERCIAN_AUTOMATION_ACCOUNTS;
 
+  // Compute live, mathematically balanced nominal account balances per entity directly from Invoices, Bills, Reconciled Bank Feed, and Manual Journals
   const accounts = useMemo(() => {
-    return baseAccounts.map((acct) => {
-      const adj = accountAdjustments[acct.code] || 0;
-      return {
-        ...acct,
-        balance: acct.balance + adj,
-      };
-    });
-  }, [baseAccounts, accountAdjustments]);
+    const deltas: Record<string, number> = {};
+    const validCodes = new Set(baseAccounts.map((a) => a.code));
+    const vatAccountCode = validCodes.has("3100") && activeEntityId === "mercian_automation" ? "3100" : "3000";
+
+    const postLine = (code: string, debit: number, credit: number) => {
+      const acct = baseAccounts.find((a) => a.code === code);
+      if (!acct) return;
+      const creditNormal = isCreditNormal(acct.classification);
+      const net = creditNormal ? credit - debit : debit - credit;
+      deltas[code] = Number(((deltas[code] || 0) + net).toFixed(2));
+    };
+
+    // 1. Sales Invoices for active entity
+    invoices
+      .filter((inv) => inv.entityId === activeEntityId && inv.status !== "voided")
+      .forEach((inv) => {
+        const isPaid = inv.status === "paid";
+        const drCode = isPaid ? "2000" : "2100"; // 2000 = Bank Current Account, 2100 = Trade Debtors
+        postLine(drCode, inv.totalAmount, 0);
+        postLine("5000", 0, inv.subtotal); // 5000 = Revenue / Turnover (both entities)
+        if (inv.totalTax > 0) {
+          postLine(vatAccountCode, 0, inv.totalTax);
+        }
+      });
+
+    // 2. Supplier Bills for active entity
+    bills
+      .filter((b) => b.entityId === activeEntityId)
+      .forEach((b) => {
+        const isPaid = b.status === "paid";
+        const crCode = isPaid ? "2000" : "3000"; // 2000 = Bank Current Account, 3000 = Trade Creditors
+        const rawExpCode = b.lines[0]?.accountCode || "7020";
+        const expCode = validCodes.has(rawExpCode) ? rawExpCode : "7020";
+        postLine(expCode, b.subtotal, 0);
+        if (b.totalTax > 0) {
+          postLine(vatAccountCode, b.totalTax, 0);
+        }
+        postLine(crCode, 0, b.totalAmount);
+      });
+
+    // 3. Reconciled Bank Feed Transactions for active entity
+    bankFeed
+      .filter((tx) => tx.entityId === activeEntityId && tx.status === "reconciled")
+      .forEach((tx) => {
+        const absAmt = Math.abs(tx.amount);
+        const isCredit = tx.type === "credit" || tx.amount > 0;
+        let code = tx.matchedNominalCode || (isCredit ? "5000" : "7020");
+        if (isCredit && code === "4000") code = "5000"; // map legacy 4000 revenue code to 5000 Turnover
+        if (!validCodes.has(code)) code = isCredit ? "5000" : "7020";
+        if (isCredit) {
+          postLine("2000", absAmt, 0);
+          postLine(code, 0, absAmt);
+        } else {
+          postLine(code, absAmt, 0);
+          postLine("2000", 0, absAmt);
+        }
+      });
+
+    // 4. Manual Journals for active entity (exclude auto-derived invoice/bill/ingestion journals to avoid double counting)
+    journals
+      .filter(
+        (j) =>
+          j.entityId === activeEntityId &&
+          !j.id.startsWith("jnl_inv_") &&
+          !j.id.startsWith("jnl_bill_") &&
+          !j.id.startsWith("jnl_ing_") &&
+          !j.id.startsWith("jnl_batch_")
+      )
+      .forEach((j) => {
+        j.lines.forEach((line) => {
+          postLine(line.accountCode, line.debit || 0, line.credit || 0);
+        });
+      });
+
+    return baseAccounts.map((acct) => ({
+      ...acct,
+      balance: Number((acct.balance + (deltas[acct.code] || 0)).toFixed(2)),
+    }));
+  }, [baseAccounts, activeEntityId, invoices, bills, bankFeed, journals]);
 
   const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
     const id = Math.random().toString(36).substring(2, 9);
@@ -319,14 +419,33 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     if (!isDataLoaded || typeof window === "undefined") return;
     try {
       localStorage.setItem("mwa_invoices_v1", JSON.stringify(invoices));
-    } catch {}
+    } catch {
+      // Storage quota exceeded (large PDFs): keep every record but drop embedded PDF copies
+      try {
+        localStorage.setItem(
+          "mwa_invoices_v1",
+          JSON.stringify(invoices.map((i) => ({ ...i, uploadedPdfDataUrl: undefined })))
+        );
+        showToast("Browser storage full: invoice saved, but the PDF copy is only kept for this session.", "info");
+      } catch {}
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoices, isDataLoaded]);
 
   useEffect(() => {
     if (!isDataLoaded || typeof window === "undefined") return;
     try {
       localStorage.setItem("mwa_bills_v1", JSON.stringify(bills));
-    } catch {}
+    } catch {
+      try {
+        localStorage.setItem(
+          "mwa_bills_v1",
+          JSON.stringify(bills.map((b) => ({ ...b, receiptDataUrl: undefined })))
+        );
+        showToast("Browser storage full: bill saved, but the PDF copy is only kept for this session.", "info");
+      } catch {}
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bills, isDataLoaded]);
 
   useEffect(() => {
@@ -446,12 +565,11 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       [newInvoice, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate))
     );
 
-    // Post synchronous Double-Entry Journal:
-    // - If already PAID (historic/settled PDF import): DR Bank/Clearing 1200 / CR Sales Revenue + CR Output VAT
-    // - If ISSUED (unpaid): DR Accounts Receivable 1100 / CR Sales Revenue + CR Output VAT
-    const revCode = invData.entityId === "legacy_wealth" ? "4000" : "5000";
-    const debitCode = isPaid ? "1200" : "1100";
-    const vatCode = "2100";
+    // Post synchronous Double-Entry Journal using exact Chart of Accounts codes:
+    // - 2000 = Business Current Account (Bank), 2100 = Trade Debtors (AR), 5000 = Turnover/Revenue, 3100 = HMRC VAT
+    const revCode = "5000";
+    const debitCode = isPaid ? "2000" : "2100";
+    const vatCode = invData.entityId === "mercian_automation" ? "3100" : "3000";
     const journalLines: JournalEntry["lines"] = [
       {
         id: `jl_dr_${Date.now()}`,
@@ -483,7 +601,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
     const total = Number(newInvoice.totalAmount.toFixed(2));
     const autoJournal: JournalEntry = {
-      id: `jnl_inv_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      id: `jnl_inv_${id}`,
       entityId: invData.entityId,
       docNumber: newInvoice.invoiceNumber,
       date: newInvoice.issueDate,
@@ -496,9 +614,8 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     };
 
     setJournals((prev) => [autoJournal, ...prev]);
-    applyJournalLinesToAdjustments(invData.entityId, journalLines);
 
-    if (isPaid && options?.updateBankBalance) {
+    if (isPaid && options?.updateBankBalance !== false) {
       const entityBanks = bankAccounts.filter((b) => b.entityId === invData.entityId);
       const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
       if (primaryBankId) {
@@ -511,8 +628,37 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     }
 
     showToast(
-      `Invoice ${newInvoice.invoiceNumber} (${isPaid ? "PAID" : "ISSUED"}) filed to Sales Ledger & Double-Entry General Ledger.`
+      `Invoice ${newInvoice.invoiceNumber} (${isPaid ? "PAID" : "ISSUED"}) filed to Sales Ledger & General Ledger.`
     );
+  };
+
+  const deleteInvoice = (invoiceId: string) => {
+    const target = invoices.find((i) => i.id === invoiceId);
+    if (!target) return;
+
+    setInvoices((prev) => prev.filter((i) => i.id !== invoiceId));
+    setJournals((prev) =>
+      prev.filter(
+        (j) =>
+          j.id !== `jnl_inv_${invoiceId}` &&
+          !(j.entityId === target.entityId && j.docNumber === target.invoiceNumber && j.id.startsWith("jnl_inv_"))
+      )
+    );
+
+    if (target.status === "paid") {
+      const entityBanks = bankAccounts.filter((b) => b.entityId === target.entityId);
+      const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
+      if (primaryBankId) {
+        setBankAccounts((prev) =>
+          prev.map((b) =>
+            b.id === primaryBankId
+              ? { ...b, balance: Number(Math.max(0, b.balance - target.totalAmount).toFixed(2)) }
+              : b
+          )
+        );
+      }
+    }
+    showToast(`Deleted invoice ${target.invoiceNumber} and reversed its ledger postings.`, "info");
   };
 
   const markInvoicePaid = (invoiceId: string) => {
@@ -564,12 +710,11 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       [newBill, ...prev].sort((a, b) => b.issueDate.localeCompare(a.issueDate))
     );
 
-    // Post synchronous Double-Entry Journal:
-    // - If PAID (historic/settled PDF bill): DR Expense + DR Input VAT / CR Bank/Clearing 1200
-    // - If APPROVED (unpaid): DR Expense + DR Input VAT / CR Accounts Payable 2000
+    // Post synchronous Double-Entry Journal using exact Chart of Accounts codes:
+    // - 2000 = Business Current Account (Bank), 3000 = Trade Creditors (AP), 3100 = HMRC VAT
     const expCode = newBill.lines[0]?.accountCode || "7020";
-    const creditCode = isPaid ? "1200" : "2000";
-    const vatCode = "2100";
+    const creditCode = isPaid ? "2000" : "3000";
+    const vatCode = billData.entityId === "mercian_automation" ? "3100" : "3000";
     const journalLines: JournalEntry["lines"] = [
       {
         id: `jl_exp_${Date.now()}`,
@@ -601,7 +746,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
 
     const total = Number(newBill.totalAmount.toFixed(2));
     const autoJournal: JournalEntry = {
-      id: `jnl_bill_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      id: `jnl_bill_${id}`,
       entityId: billData.entityId,
       docNumber: newBill.billNumber,
       date: newBill.issueDate,
@@ -614,9 +759,8 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     };
 
     setJournals((prev) => [autoJournal, ...prev]);
-    applyJournalLinesToAdjustments(billData.entityId, journalLines);
 
-    if (isPaid && options?.updateBankBalance) {
+    if (isPaid && options?.updateBankBalance !== false) {
       const entityBanks = bankAccounts.filter((b) => b.entityId === billData.entityId);
       const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
       if (primaryBankId) {
@@ -631,6 +775,35 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     showToast(
       `Supplier Bill ${newBill.billNumber} (${isPaid ? "PAID" : "APPROVED"}) filed to Accounts Payable & General Ledger.`
     );
+  };
+
+  const deleteBill = (billId: string) => {
+    const target = bills.find((b) => b.id === billId);
+    if (!target) return;
+
+    setBills((prev) => prev.filter((b) => b.id !== billId));
+    setJournals((prev) =>
+      prev.filter(
+        (j) =>
+          j.id !== `jnl_bill_${billId}` &&
+          !(j.entityId === target.entityId && j.docNumber === target.billNumber && j.id.startsWith("jnl_bill_"))
+      )
+    );
+
+    if (target.status === "paid") {
+      const entityBanks = bankAccounts.filter((b) => b.entityId === target.entityId);
+      const primaryBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id;
+      if (primaryBankId) {
+        setBankAccounts((prev) =>
+          prev.map((b) =>
+            b.id === primaryBankId
+              ? { ...b, balance: Number((b.balance + target.totalAmount).toFixed(2)) }
+              : b
+          )
+        );
+      }
+    }
+    showToast(`Deleted supplier bill ${target.billNumber} and reversed its ledger postings.`, "info");
   };
 
   const markBillPaid = (billId: string) => {
@@ -693,6 +866,24 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     };
     setDlaEntries((prev) => [...prev, newEntry]);
     showToast(`Director Loan Account journal posted. New balance: £${runningBalance.toLocaleString()}`);
+  };
+
+  const deleteDLAEntry = (entryId: string) => {
+    const target = dlaEntries.find((e) => e.id === entryId);
+    if (!target) return;
+    setDlaEntries((prev) => {
+      const remaining = prev.filter((e) => e.id !== entryId);
+      // Recalculate running balance sequentially per entity
+      const runningByEntity: Record<string, number> = {};
+      return remaining.map((entry) => {
+        const delta =
+          entry.direction === "inflow_to_company" ? entry.amount : -entry.amount;
+        const nextBalance = Number(((runningByEntity[entry.entityId] || 0) + delta).toFixed(2));
+        runningByEntity[entry.entityId] = nextBalance;
+        return { ...entry, runningBalance: nextBalance };
+      });
+    });
+    showToast(`Deleted DLA entry (${target.reference}) and recalculated running balance.`, "info");
   };
 
   const createProperty = (propData: Omit<PropertyAsset, "id">) => {
@@ -766,6 +957,32 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     showToast(`Manual Journal ${docNumber} posted to General Ledger.`);
   };
 
+  const deleteBankTransaction = (txId: string) => {
+    const target = bankFeed.find((tx) => tx.id === txId);
+    if (!target) return;
+    setBankFeed((prev) => prev.filter((tx) => tx.id !== txId));
+    if (target.status === "reconciled" && !target.id.startsWith("starling_")) {
+      setBankAccounts((prev) =>
+        prev.map((b) =>
+          b.id === target.bankAccountId
+            ? { ...b, balance: Number((b.balance - target.amount).toFixed(2)) }
+            : b
+        )
+      );
+    }
+    showToast("Deleted bank transaction and updated treasury balance.", "info");
+  };
+
+  const deleteProperty = (propertyId: string) => {
+    setProperties((prev) => prev.filter((p) => p.id !== propertyId));
+    showToast("Removed property asset from portfolio.", "info");
+  };
+
+  const deleteJournal = (journalId: string) => {
+    setJournals((prev) => prev.filter((j) => j.id !== journalId));
+    showToast("Deleted journal voucher and recalculated trial balance.", "info");
+  };
+
   const clearEntityData = (entityId: EntityId) => {
     setInvoices((prev) => prev.filter((i) => i.entityId !== entityId));
     setBills((prev) => prev.filter((b) => b.entityId !== entityId));
@@ -773,6 +990,9 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     setDlaEntries((prev) => prev.filter((d) => d.entityId !== entityId));
     setProperties((prev) => prev.filter((p) => p.entityId !== entityId));
     setJournals((prev) => prev.filter((j) => j.entityId !== entityId));
+    setBankAccounts((prev) =>
+      prev.map((b) => (b.entityId === entityId ? { ...b, balance: 0 } : b))
+    );
     setAccountAdjustments({});
     showToast(`All records cleared for ${ENTITY_PROFILES[entityId].name}. Clean ledger ready.`);
   };
@@ -794,6 +1014,93 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       prev.map((b) => (b.id === id ? { ...b, ...updates } : b))
     );
     showToast(`Bank account details updated.`);
+  };
+
+  const deleteBankAccount = (id: string) => {
+    const target = bankAccounts.find((b) => b.id === id);
+    if (!target) return;
+    setBankAccounts((prev) => prev.filter((b) => b.id !== id));
+    showToast(`Removed bank account '${target.name}'.`, "info");
+  };
+
+  const syncStarlingAccounts = (synced: StarlingSyncedAccount[]) => {
+    const normalise = (v: string) => String(v || "").replace(/\D/g, "");
+    let accountsAdded = 0;
+    let accountsUpdated = 0;
+    let transactionsAdded = 0;
+
+    const nextAccounts = [...bankAccounts];
+    const accountIdByUid: Record<string, string> = {};
+
+    for (const s of synced) {
+      const match = nextAccounts.find(
+        (b) =>
+          b.entityId === activeEntityId &&
+          normalise(b.accountNumber) !== "" &&
+          normalise(b.accountNumber) === normalise(s.accountNumber) &&
+          normalise(b.sortCode) === normalise(s.sortCode)
+      );
+      const liveBalance = Number((s.effectiveBalance ?? s.clearedBalance ?? 0).toFixed(2));
+      if (match) {
+        const idx = nextAccounts.indexOf(match);
+        nextAccounts[idx] = {
+          ...match,
+          balance: liveBalance,
+          lastReconciledDate: new Date().toISOString().split("T")[0],
+        };
+        accountIdByUid[s.accountUid] = match.id;
+        accountsUpdated++;
+      } else {
+        const id = `bank_starling_${s.accountUid.slice(0, 12)}`;
+        nextAccounts.push({
+          id,
+          entityId: activeEntityId,
+          name: s.name || "Starling Account",
+          bankName: "Starling Bank (Live)",
+          accountNumber: s.accountNumber,
+          sortCode: s.sortCode,
+          type: "current",
+          balance: liveBalance,
+          currency: "GBP",
+          lastReconciledDate: new Date().toISOString().split("T")[0],
+        });
+        accountIdByUid[s.accountUid] = id;
+        accountsAdded++;
+      }
+    }
+
+    const existingIds = new Set(bankFeed.map((tx) => tx.id));
+    const newTxs: BankFeedTransaction[] = [];
+    for (const s of synced) {
+      for (const t of s.transactions || []) {
+        const id = `starling_${t.feedItemUid}`;
+        if (existingIds.has(id)) continue;
+        existingIds.add(id);
+        newTxs.push({
+          id,
+          bankAccountId: accountIdByUid[s.accountUid],
+          entityId: activeEntityId,
+          date: t.date,
+          description: t.description,
+          amount: t.amount,
+          type: t.type,
+          status: "unreconciled",
+          suggestedAccountCode: t.type === "credit" ? "5000" : "7020",
+          confidenceScore: 0.6,
+          attachmentName: "Starling Live Feed",
+        });
+      }
+    }
+    transactionsAdded = newTxs.length;
+
+    setBankAccounts(nextAccounts);
+    if (newTxs.length > 0) {
+      setBankFeed((prev) => [...newTxs, ...prev].sort((a, b) => b.date.localeCompare(a.date)));
+    }
+    showToast(
+      `Starling synced: ${accountsUpdated} updated, ${accountsAdded} added, ${transactionsAdded} new transactions to review.`
+    );
+    return { accountsAdded, accountsUpdated, transactionsAdded };
   };
 
   const commitIngestionBatch = (rows: IngestionStatementRow[]) => {
@@ -951,6 +1258,8 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         bankAccounts,
         addBankAccount,
         updateBankAccount,
+        deleteBankAccount,
+        syncStarlingAccounts,
         commitIngestionBatch,
         bankFeed,
         dlaEntries,
@@ -958,13 +1267,19 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         journals,
         createInvoice,
         markInvoicePaid,
+        deleteInvoice,
         createBill,
         markBillPaid,
+        deleteBill,
         reconcileFeedTransaction,
+        deleteBankTransaction,
         createDLAEntry,
+        deleteDLAEntry,
         createProperty,
+        deleteProperty,
         createBankTransaction,
         postManualJournal,
+        deleteJournal,
         clearEntityData,
         resetEntitySampleData,
         toasts,

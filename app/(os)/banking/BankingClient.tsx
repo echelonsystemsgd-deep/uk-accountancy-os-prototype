@@ -22,6 +22,9 @@ import {
   Building2,
   Cpu,
   UploadCloud,
+  Trash2,
+  Pencil,
+  Check,
 } from "lucide-react";
 
 export default function BankingPage() {
@@ -29,8 +32,13 @@ export default function BankingPage() {
     activeEntity,
     bankAccounts,
     addBankAccount,
+    updateBankAccount,
+    deleteBankAccount,
+    syncStarlingAccounts,
+    showToast,
     bankFeed,
     reconcileFeedTransaction,
+    deleteBankTransaction,
     createBankTransaction,
     accounts,
   } = useAccounting();
@@ -60,6 +68,78 @@ export default function BankingPage() {
   const entityBankAccounts = bankAccounts.filter((b) => b.entityId === activeEntity.id);
   const totalCash = entityBankAccounts.reduce((sum, b) => sum + b.balance, 0);
 
+  // Bank account inline edit state
+  const [editingBankId, setEditingBankId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editBalance, setEditBalance] = useState("");
+
+  const startEditBank = (id: string, name: string, balance: number) => {
+    setEditingBankId(id);
+    setEditName(name);
+    setEditBalance(String(balance));
+  };
+
+  const saveEditBank = () => {
+    if (!editingBankId) return;
+    const parsed = parseFloat(editBalance);
+    updateBankAccount(editingBankId, {
+      name: editName.trim() || "Bank Account",
+      balance: isNaN(parsed) ? 0 : Number(parsed.toFixed(2)),
+    });
+    setEditingBankId(null);
+  };
+
+  // Starling live sync state
+  const [isStarlingOpen, setIsStarlingOpen] = useState(false);
+  const [starlingToken, setStarlingToken] = useState("");
+  const [starlingDays, setStarlingDays] = useState(90);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [serverTokenConfigured, setServerTokenConfigured] = useState<boolean | null>(null);
+  const [starlingError, setStarlingError] = useState("");
+
+  useEffect(() => {
+    if (!isStarlingOpen) return;
+    setStarlingError("");
+    fetch("/api/banking/starling", { method: "GET", credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((d) => setServerTokenConfigured(Boolean(d?.serverTokenConfigured)))
+      .catch(() => setServerTokenConfigured(false));
+  }, [isStarlingOpen]);
+
+  const handleStarlingSync = async () => {
+    setIsSyncing(true);
+    setStarlingError("");
+    try {
+      const res = await fetch("/api/banking/starling", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: starlingToken.trim() || undefined,
+          daysBack: starlingDays,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setStarlingError(data?.error || `Starling sync failed (${res.status}).`);
+        return;
+      }
+      if (!Array.isArray(data.accounts) || data.accounts.length === 0) {
+        setStarlingError("Token accepted, but Starling returned no accounts.");
+        return;
+      }
+      syncStarlingAccounts(data.accounts);
+      setStarlingToken("");
+      setIsStarlingOpen(false);
+      setActiveTab("unreconciled");
+    } catch (err: any) {
+      setStarlingError(err?.message || "Could not reach Starling Bank.");
+      showToast("Starling sync failed.", "error");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   useEffect(() => {
     if (entityBankAccounts.length > 0 && !selectedBankId) {
       setSelectedBankId(entityBankAccounts[0].id);
@@ -67,13 +147,13 @@ export default function BankingPage() {
   }, [entityBankAccounts, selectedBankId]);
 
   useEffect(() => {
-    if (isModalOpen || isAddBankModalOpen) {
+    if (isModalOpen || isAddBankModalOpen || isStarlingOpen) {
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = "";
       };
     }
-  }, [isModalOpen, isAddBankModalOpen]);
+  }, [isModalOpen, isAddBankModalOpen, isStarlingOpen]);
 
   const handleAddBank = (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,6 +239,13 @@ export default function BankingPage() {
           </div>
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             <button
+              onClick={() => setIsStarlingOpen(true)}
+              className="col-span-2 sm:col-span-1 flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-200 font-medium text-xs border border-violet-400/30 transition-all shadow-sm whitespace-nowrap min-h-[44px]"
+            >
+              <RefreshCw className="w-4 h-4 text-violet-300 flex-shrink-0" />
+              <span>Sync Live Starling</span>
+            </button>
+            <button
               onClick={() => setIsPdfImportOpen(true)}
               className="col-span-2 sm:col-span-1 flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-medium text-xs border border-emerald-500/30 transition-all shadow-sm whitespace-nowrap min-h-[44px]"
             >
@@ -197,9 +284,62 @@ export default function BankingPage() {
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-neutral-300 border border-white/10">
                   {acct.bankName}
                 </span>
-                <Landmark className="w-4 h-4 text-emerald-400" />
+                <div className="flex items-center gap-1.5">
+                  <Landmark className="w-4 h-4 text-emerald-400" />
+                  <button
+                    onClick={() => startEditBank(acct.id, acct.name, acct.balance)}
+                    title={`Edit bank account: ${acct.name}`}
+                    aria-label={`Edit bank account ${acct.name}`}
+                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/15 transition-colors inline-flex items-center justify-center min-h-[30px] min-w-[30px]"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => deleteBankAccount(acct.id)}
+                    title={`Delete bank account: ${acct.name}`}
+                    aria-label={`Delete bank account ${acct.name}`}
+                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center justify-center min-h-[30px] min-w-[30px]"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-              <h3 className="font-cinzel font-bold text-sm text-white">{acct.name}</h3>
+              {editingBankId === acct.id ? (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    aria-label="Account name"
+                    className="w-full px-3 py-2 rounded-lg bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={editBalance}
+                    onChange={(e) => setEditBalance(e.target.value)}
+                    aria-label="Account balance"
+                    className="w-full px-3 py-2 rounded-lg bg-black border border-white/15 text-xs text-white font-mono focus:outline-none focus:border-emerald-500/50"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      onClick={saveEditBank}
+                      className="flex-1 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold inline-flex items-center justify-center gap-1 min-h-[36px]"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Save</span>
+                    </button>
+                    <button
+                      onClick={() => setEditingBankId(null)}
+                      className="flex-1 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 text-xs min-h-[36px]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <h3 className="font-cinzel font-bold text-sm text-white">{acct.name}</h3>
+              )}
               <div className="mt-2 text-xs font-mono text-neutral-400 space-x-2">
                 <span>SC: {acct.sortCode}</span>
                 <span>•</span>
@@ -291,19 +431,29 @@ export default function BankingPage() {
                 key={tx.id}
                 className="p-4 rounded-xl bg-[#0c0c0c] border border-white/10 space-y-3 shadow-sm"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-neutral-400">
                     {tx.date}
                   </span>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded font-medium ${
-                      isReconciled
-                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                        : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    }`}
-                  >
-                    {tx.status.toUpperCase()}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded font-medium ${
+                        isReconciled
+                          ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                          : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                      }`}
+                    >
+                      {tx.status.toUpperCase()}
+                    </span>
+                    <button
+                      onClick={() => deleteBankTransaction(tx.id)}
+                      title="Delete Transaction & Reverse Balance"
+                      aria-label="Delete bank transaction"
+                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-start justify-between gap-3">
@@ -438,7 +588,7 @@ export default function BankingPage() {
                         {tx.status.toUpperCase()}
                       </span>
                     </td>
-                    <td className="p-3.5 text-right whitespace-nowrap">
+                    <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
                       {!isReconciled ? (
                         <button
                           onClick={() =>
@@ -449,11 +599,19 @@ export default function BankingPage() {
                           }
                           className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors shadow-sm whitespace-nowrap min-h-[36px]"
                         >
-                          Confirm & Post
+                          Confirm &amp; Post
                         </button>
                       ) : (
-                        <span className="text-neutral-500 text-xs font-mono">Locked</span>
+                        <span className="text-neutral-500 text-xs font-mono mr-1">Reconciled</span>
                       )}
+                      <button
+                        onClick={() => deleteBankTransaction(tx.id)}
+                        title="Delete Transaction & Reverse Balance"
+                        aria-label="Delete bank transaction"
+                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center min-h-[36px] min-w-[36px] justify-center"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </td>
                   </tr>
                 );
@@ -730,6 +888,103 @@ export default function BankingPage() {
         onClose={() => setIsPdfImportOpen(false)}
         defaultMode="bill"
       />
+
+      {/* Starling Bank Live Sync Modal */}
+      {isStarlingOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
+              <div>
+                <h3 className="text-base font-bold text-white">Sync Live Starling Bank</h3>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Pulls your real balance &amp; transactions into {activeEntity.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setIsStarlingOpen(false)}
+                className="p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 min-h-[40px] min-w-[40px] flex items-center justify-center"
+                aria-label="Close Starling sync"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div
+              className={`text-xs rounded-xl px-3 py-2.5 border ${
+                serverTokenConfigured
+                  ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+                  : "bg-amber-500/10 border-amber-500/25 text-amber-200"
+              }`}
+            >
+              {serverTokenConfigured === null
+                ? "Checking for a saved Starling token on the server..."
+                : serverTokenConfigured
+                ? "✓ A Starling token is saved securely on the server. Just press Sync."
+                : "No server token saved yet. Paste your Personal Access Token below (used once, never stored), or add STARLING_PERSONAL_ACCESS_TOKEN in Vercel."}
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-neutral-400 mb-1">
+                Personal Access Token {serverTokenConfigured ? "(optional override)" : ""}
+              </label>
+              <input
+                type="password"
+                autoComplete="off"
+                value={starlingToken}
+                onChange={(e) => setStarlingToken(e.target.value)}
+                placeholder="eyJhbGciOi..."
+                className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white font-mono focus:outline-none focus:border-violet-400/50"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-neutral-400 mb-1">
+                Transaction history to import
+              </label>
+              <select
+                value={starlingDays}
+                onChange={(e) => setStarlingDays(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-[#16231d] border border-white/10 text-xs text-white focus:outline-none"
+              >
+                <option value={30}>Last 30 days</option>
+                <option value={90}>Last 90 days</option>
+                <option value={180}>Last 6 months</option>
+                <option value={365}>Last 12 months</option>
+              </select>
+            </div>
+
+            {starlingError && (
+              <div className="flex items-start gap-2 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-2.5">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <span>{starlingError}</span>
+              </div>
+            )}
+
+            <p className="text-[11px] text-neutral-500 leading-relaxed">
+              Matching accounts (same sort code &amp; account number) have their balance updated; new
+              transactions land in <span className="text-neutral-300">Unreconciled</span> for you to
+              categorise. Re-syncing never duplicates transactions.
+            </p>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                onClick={() => setIsStarlingOpen(false)}
+                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs font-medium min-h-[42px]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleStarlingSync}
+                disabled={isSyncing || (!serverTokenConfigured && !starlingToken.trim())}
+                className="px-4 py-2.5 rounded-xl bg-violet-400 hover:bg-violet-300 text-black text-xs font-bold disabled:opacity-40 inline-flex items-center gap-1.5 min-h-[42px]"
+              >
+                <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
+                <span>{isSyncing ? "Syncing..." : "Sync Now"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

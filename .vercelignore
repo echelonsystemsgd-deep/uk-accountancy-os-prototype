@@ -1,0 +1,19 @@
+# Files Vercel never needs to upload or build (reduces deployment size)
+audit-artifacts/
+archive/
+skills/
+scripts/
+docs/
+*.zip
+*.md
+!README.md
+public/audit-evidence/
+public/cerbo-audit/
+public/mercian-audit/
+public/mobile-audit-shots/
+public/ui-ux-pro-max/
+public/wealth_wise_extracted/
+public/Screenshot*
+__pycache__/
+*.pyc
+.env.local

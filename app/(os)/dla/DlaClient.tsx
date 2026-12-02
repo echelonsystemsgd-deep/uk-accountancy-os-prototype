@@ -13,10 +13,11 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   X,
+  Trash2,
 } from "lucide-react";
 
 export default function DLAPage() {
-  const { activeEntity, dlaEntries, createDLAEntry } = useAccounting();
+  const { activeEntity, dlaEntries, createDLAEntry, deleteDLAEntry } = useAccounting();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -211,9 +212,19 @@ export default function DLAPage() {
                 <div key={entry.id} className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs text-neutral-400">{entry.date}</span>
-                    <span className="font-mono text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                      {entry.reference}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                        {entry.reference}
+                      </span>
+                      <button
+                        onClick={() => deleteDLAEntry(entry.id)}
+                        title="Delete DLA Entry"
+                        aria-label={`Delete DLA entry ${entry.reference}`}
+                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center justify-center min-h-[32px] min-w-[32px]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <div className="font-medium text-sm text-white">{entry.description}</div>
                   <div className="flex items-center justify-between pt-1 font-mono text-xs">
@@ -247,12 +258,13 @@ export default function DLAPage() {
                 <th className="p-3.5 text-right">Injected (Credit)</th>
                 <th className="p-3.5 text-right">Repaid / Withdrawn (Debit)</th>
                 <th className="p-3.5 text-right">Net Running Balance</th>
+                <th className="p-3.5 text-right w-20">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {entityDla.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-12 text-center space-y-2">
+                  <td colSpan={7} className="p-12 text-center space-y-2">
                     <div className="font-cinzel text-sm text-neutral-300 font-bold">No Director Loan transactions recorded</div>
                     <p className="text-xs text-neutral-500 max-w-sm mx-auto">Record initial seed funding introduced by the director or tax-free capital repayments.</p>
                     <button onClick={() => setIsModalOpen(true)} className="px-3.5 py-1.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-all shadow-sm mt-2 inline-flex items-center space-x-1">
@@ -284,6 +296,16 @@ export default function DLAPage() {
                       </td>
                       <td className="p-3.5 text-right font-mono font-bold text-white whitespace-nowrap">
                         {formatGBP(entry.runningBalance)}
+                      </td>
+                      <td className="p-3.5 text-right whitespace-nowrap">
+                        <button
+                          onClick={() => deleteDLAEntry(entry.id)}
+                          title="Delete DLA Entry"
+                          aria-label={`Delete DLA entry ${entry.reference}`}
+                          className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center justify-center min-h-[34px] min-w-[34px]"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   );

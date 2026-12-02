@@ -7,7 +7,7 @@ const CHROME_PATH = fs.existsSync("C:\\Program Files\\Google\\Chrome\\Applicatio
   : "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 
 const BASE_URL = "http://localhost:3000";
-const OUT_DIR = path.resolve("public", "audit-evidence");
+const OUT_DIR = path.resolve("audit-artifacts", "audit-evidence");
 if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // Minimal valid PDF containing realistic UK supplier invoice text
@@ -333,17 +333,64 @@ async function run() {
   );
   await page.screenshot({ path: path.join(OUT_DIR, "fixed_mobile_sales_paid_pdf_import.png") });
 
-  // Click "Import & File (1) to Ledger" and confirm invoice lands in PAID status!
+  // Click "Import & File (1) to Ledger" and confirm invoice lands in PAID status AND Total Invoiced updates to £3,000.00!
   await page.evaluate(() => {
     const btns = Array.from(document.querySelectorAll("button"));
     const submitBtn = btns.find((b) => b.innerText.includes("Import & File"));
     if (submitBtn) submitBtn.click();
   });
-  await new Promise((r) => setTimeout(r, 600));
+  await new Promise((r) => setTimeout(r, 700));
   const filedPaidCheck = await page.evaluate(() => {
-    return document.body.innerText.includes("Oakwood Holdings Limited") && document.body.innerText.includes("PAID");
+    const text = document.body.innerText;
+    return {
+      hasClient: text.includes("Oakwood Holdings Limited"),
+      hasPaid: text.includes("PAID"),
+      hasUpdatedTotal: text.includes("£3,000.00"),
+    };
   });
-  check("Imported historic PDF invoice files directly to Sales Ledger as PAID", filedPaidCheck);
+  check(
+    "Imported historic PDF invoice files as PAID and immediately updates Total Invoiced to £3,000.00",
+    filedPaidCheck.hasClient && filedPaidCheck.hasPaid && filedPaidCheck.hasUpdatedTotal,
+    JSON.stringify(filedPaidCheck)
+  );
+
+  // Verify Dashboard reflects live £2,500.00 Turnover / £3,000.00 Cash (NOT £0.00!)
+  await page.goto(`${BASE_URL}/dashboard`, { waitUntil: "networkidle2", timeout: 30000 });
+  await new Promise((r) => setTimeout(r, 700));
+  const dashUpdatedCheck = await page.evaluate(() => {
+    const text = document.body.innerText;
+    return {
+      hasLiveCash: text.includes("£3,000.00"),
+      hasLiveRevenue: text.includes("£2,500.00"),
+      hasLiveBadge: text.includes("Live Ledger Active"),
+    };
+  });
+  check(
+    "Dashboard KPIs immediately reflect uploaded Paid PDF (£3,000.00 cash & £2,500.00 net turnover)",
+    dashUpdatedCheck.hasLiveCash && dashUpdatedCheck.hasLiveRevenue && dashUpdatedCheck.hasLiveBadge,
+    JSON.stringify(dashUpdatedCheck)
+  );
+
+  // Go back to /sales, Delete the invoice, and verify it disappears & totals revert cleanly to £0.00!
+  await page.goto(`${BASE_URL}/sales`, { waitUntil: "networkidle2", timeout: 30000 });
+  await new Promise((r) => setTimeout(r, 600));
+  await page.evaluate(() => {
+    const delBtn = document.querySelector('button[title="Delete Invoice & Reverse Ledger"]');
+    if (delBtn) delBtn.click();
+  });
+  await new Promise((r) => setTimeout(r, 600));
+  const afterDeleteCheck = await page.evaluate(() => {
+    const text = document.body.innerText;
+    return {
+      removedClient: !text.includes("Oakwood Holdings Limited"),
+      revertedToZero: text.includes("£0.00"),
+    };
+  });
+  check(
+    "Deleting an invoice removes it and reverses ledger totals cleanly back to £0.00",
+    afterDeleteCheck.removedClient && afterDeleteCheck.revertedToZero,
+    JSON.stringify(afterDeleteCheck)
+  );
 
   // Navigate to Expenses & Test Real PDF Bill Import via UI!
   await page.goto(`${BASE_URL}/expenses`, { waitUntil: "networkidle2", timeout: 30000 });

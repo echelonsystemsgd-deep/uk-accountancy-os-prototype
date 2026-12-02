@@ -51,6 +51,7 @@ import {
   Globe,
   ArrowLeft,
   UploadCloud,
+  Trash2,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -71,6 +72,7 @@ export default function DashboardPage() {
   const isSpv = activeEntity.entityType === "spv_property";
   const [activeChartTab, setActiveChartTab] = useState<"bars" | "area">("bars");
   const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
+  const [confirmClearEntity, setConfirmClearEntity] = useState(false);
 
   // Financial Calculations directly from ledger store (all starting at zero)
   const pnl = computeProfitAndLoss(accounts);
@@ -83,9 +85,27 @@ export default function DashboardPage() {
     0
   );
 
-  const totalCash = bankAccounts
+  const bankAccountsCash = bankAccounts
     .filter((b) => b.entityId === activeEntity.id)
     .reduce((sum, b) => sum + b.balance, 0);
+
+  const ledgerBankBalance = accounts.find((a) => a.code === "2000")?.balance || 0;
+  const totalCash = bankAccountsCash !== 0 ? bankAccountsCash : ledgerBankBalance;
+
+  const activeRecordsCount =
+    invoices.filter((i) => i.entityId === activeEntity.id).length +
+    bills.filter((b) => b.entityId === activeEntity.id).length +
+    bankFeed.filter((tx) => tx.entityId === activeEntity.id).length +
+    dlaEntries.filter((d) => d.entityId === activeEntity.id).length +
+    properties.filter((p) => p.entityId === activeEntity.id).length +
+    journals.filter(
+      (j) =>
+        j.entityId === activeEntity.id &&
+        !j.id.startsWith("jnl_inv_") &&
+        !j.id.startsWith("jnl_bill_") &&
+        !j.id.startsWith("jnl_ing_") &&
+        !j.id.startsWith("jnl_batch_")
+    ).length;
 
   const pendingReconciliations = bankFeed.filter(
     (tx) => tx.entityId === activeEntity.id && tx.status === "unreconciled"
@@ -493,11 +513,38 @@ export default function DashboardPage() {
             <span>Accountant Verification Pack (PDF)</span>
           </button>
 
-          {/* Clean Ledger Indicator */}
+          {/* Live Ledger Status Indicator */}
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Blank Zero-Slate • Ready for Entry</span>
+            <span>
+              {activeRecordsCount > 0
+                ? `Live Ledger Active • ${activeRecordsCount} ${activeRecordsCount === 1 ? "Record" : "Records"}`
+                : "Blank Zero-Slate • Ready for Entry"}
+            </span>
           </div>
+
+          {activeRecordsCount > 0 && (
+            <button
+              onClick={() => {
+                if (!confirmClearEntity) {
+                  setConfirmClearEntity(true);
+                  setTimeout(() => setConfirmClearEntity(false), 5000);
+                } else {
+                  clearEntityData(activeEntity.id);
+                  setConfirmClearEntity(false);
+                }
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all border ${
+                confirmClearEntity
+                  ? "bg-rose-500 text-white border-rose-400 font-bold animate-pulse"
+                  : "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/25"
+              }`}
+              title="Clear all ledger records for this entity"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{confirmClearEntity ? "Tap Again to Clear All" : "Clear Entity Data"}</span>
+            </button>
+          )}
         </div>
       </div>
 

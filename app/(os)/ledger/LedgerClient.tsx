@@ -16,10 +16,11 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 
 export default function LedgerPage() {
-  const { activeEntity, accounts, journals, postManualJournal } = useAccounting();
+  const { activeEntity, accounts, journals, postManualJournal, deleteJournal } = useAccounting();
 
   const [activeTab, setActiveTab] = useState<"accounts" | "journals" | "spreadsheet">("accounts");
   const [searchQuery, setSearchQuery] = useState("");
@@ -414,6 +415,14 @@ export default function LedgerPage() {
                         <span className="text-xs font-mono font-bold text-white">
                           Total: {formatGBP(j.totalDebit)}
                         </span>
+                        <button
+                          onClick={() => deleteJournal(j.id)}
+                          title={`Delete journal ${j.docNumber}`}
+                          aria-label={`Delete journal ${j.docNumber}`}
+                          className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center justify-center min-h-[32px] min-w-[32px]"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
 

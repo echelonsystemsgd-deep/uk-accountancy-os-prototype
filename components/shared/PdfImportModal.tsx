@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { UKTaxType } from "@/lib/types/accounting";
+import PdfPreviewViewer from "@/components/shared/PdfPreviewViewer";
 import {
   UploadCloud,
   X,
@@ -66,7 +67,7 @@ export default function PdfImportModal({
   const [stagedItems, setStagedItems] = useState<StagedPdfItem[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [updateBankCash, setUpdateBankCash] = useState(false);
+  const [updateBankCash, setUpdateBankCash] = useState(true);
   const [previewUrl, setPreviewUrl] = useState<{ name: string; url: string; mime: string } | null>(null);
 
   useEffect(() => {
@@ -118,11 +119,7 @@ export default function PdfImportModal({
         const p = data.parsed;
         const matchedAcct =
           accounts.find((a) => a.code === p.suggestedAccountCode)?.code ||
-          (targetMode === "invoice"
-            ? activeEntity.entityType === "spv_property"
-              ? "4000"
-              : "5000"
-            : "7020");
+          (targetMode === "invoice" ? "5000" : "7020");
 
         newlyParsed.push({
           id: `staged_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -223,7 +220,7 @@ export default function PdfImportModal({
                 description: item.description || `Imported Invoice (${item.fileName})`,
                 quantity: 1,
                 unitAmount: net,
-                accountCode: activeEntity.entityType === "spv_property" ? "4000" : "5000",
+                accountCode: "5000",
                 taxType: item.taxType,
                 netAmount: net,
                 taxAmount: vat,
@@ -727,12 +724,12 @@ export default function PdfImportModal({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="mt-3 flex-1 overflow-auto rounded-xl bg-black min-h-[300px] flex items-center justify-center">
-              {previewUrl.mime.startsWith("image/") ? (
-                <img src={previewUrl.url} alt={previewUrl.name} className="max-w-full max-h-[68vh] object-contain" />
-              ) : (
-                <iframe src={previewUrl.url} title={previewUrl.name} className="w-full h-[68vh] rounded-xl bg-white" />
-              )}
+            <div className="mt-3 flex-1 overflow-auto rounded-xl bg-black min-h-[280px] flex items-center justify-center">
+              <PdfPreviewViewer
+                dataUrl={previewUrl.url}
+                fileName={previewUrl.name}
+                mimeType={previewUrl.mime}
+              />
             </div>
           </div>
         </div>

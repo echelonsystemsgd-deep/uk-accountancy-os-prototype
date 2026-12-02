@@ -10,7 +10,7 @@ const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Applicatio
 const PORT = 3012;
 const BASE_URL = `http://localhost:${PORT}`;
 
-const OUT_DIR = path.resolve('public', 'mercian-audit');
+const OUT_DIR = path.resolve('audit-artifacts', 'mercian-audit');
 if (!fs.existsSync(OUT_DIR)) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 }

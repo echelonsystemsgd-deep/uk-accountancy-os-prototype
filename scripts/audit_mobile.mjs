@@ -10,7 +10,7 @@ const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Applicatio
 const PORT = 3009;
 const BASE_URL = `http://localhost:${PORT}`;
 
-const SCREENSHOT_DIR = path.resolve('public', 'mobile-audit-shots');
+const SCREENSHOT_DIR = path.resolve('audit-artifacts', 'mobile-audit-shots');
 if (!fs.existsSync(SCREENSHOT_DIR)) {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 }

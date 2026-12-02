@@ -6,6 +6,7 @@ import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { generateInvoicePDF } from "@/lib/accounting/pdfEngine";
 import { SalesInvoice, UKTaxType } from "@/lib/types/accounting";
 import PdfImportModal from "@/components/shared/PdfImportModal";
+import PdfPreviewViewer from "@/components/shared/PdfPreviewViewer";
 import {
   Receipt,
   Plus,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 
 export default function SalesPage() {
-  const { activeEntity, invoices, createInvoice, markInvoicePaid, showToast } = useAccounting();
+  const { activeEntity, invoices, createInvoice, markInvoicePaid, deleteInvoice, showToast } = useAccounting();
 
   const [activeTab, setActiveTab] = useState<"all" | "issued" | "paid">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -83,6 +84,14 @@ export default function SalesPage() {
   const totalOutstanding = entityInvoices
     .filter((i) => i.status === "issued")
     .reduce((sum, i) => sum + i.balanceDue, 0);
+
+  const totalInvoiced = entityInvoices
+    .filter((i) => i.status !== "voided")
+    .reduce((sum, i) => sum + i.totalAmount, 0);
+
+  const totalCollected = entityInvoices
+    .filter((i) => i.status === "paid")
+    .reduce((sum, i) => sum + i.totalAmount, 0);
 
   const addLine = () => {
     setLines((prev) => [
@@ -270,10 +279,24 @@ export default function SalesPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 pt-3 lg:pt-0 border-t border-white/10 lg:border-t-0 w-full lg:w-auto">
-          <div className="flex items-baseline justify-between sm:flex-col sm:items-end gap-1">
-            <span className="text-xs text-neutral-400 font-mono uppercase tracking-wider">Outstanding AR</span>
-            <div className="text-xl sm:text-2xl font-bold text-emerald-400 font-mono">
-              {formatGBP(totalOutstanding)}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-4 sm:gap-5">
+            <div className="flex flex-col sm:items-end">
+              <span className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">Total Invoiced</span>
+              <div className="text-xl sm:text-2xl font-bold text-emerald-400 font-mono">
+                {formatGBP(totalInvoiced)}
+              </div>
+              <span className="text-[10px] text-neutral-500 font-mono">
+                Paid: {formatGBP(totalCollected)}
+              </span>
+            </div>
+            <div className="flex flex-col items-end">
+              <span className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">Outstanding AR</span>
+              <div className="text-xl sm:text-2xl font-bold text-white font-mono">
+                {formatGBP(totalOutstanding)}
+              </div>
+              <span className="text-[10px] text-neutral-500 font-mono">
+                {entityInvoices.length} {entityInvoices.length === 1 ? "Invoice" : "Invoices"}
+              </span>
             </div>
           </div>
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
@@ -429,6 +452,14 @@ export default function SalesPage() {
                     Mark Paid
                   </button>
                 )}
+                <button
+                  onClick={() => deleteInvoice(inv.id)}
+                  title="Delete Invoice & Reverse Ledger"
+                  aria-label={`Delete invoice ${inv.invoiceNumber}`}
+                  className="p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors flex items-center justify-center min-h-[44px] min-w-[44px] flex-shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </div>
           ))
@@ -524,6 +555,14 @@ export default function SalesPage() {
                         Mark Paid
                       </button>
                     )}
+                    <button
+                      onClick={() => deleteInvoice(inv.id)}
+                      title="Delete Invoice & Reverse Ledger"
+                      aria-label={`Delete invoice ${inv.invoiceNumber}`}
+                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center min-h-[36px] min-w-[36px] justify-center"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </td>
                 </tr>
               ))
@@ -827,30 +866,13 @@ export default function SalesPage() {
               </div>
             </div>
 
-            <div className="mt-4 flex-1 overflow-auto rounded-xl bg-black border border-white/10 min-h-[320px] flex items-center justify-center">
-              {previewInvoice.uploadedPdfDataUrl ? (
-                previewInvoice.uploadedPdfDataUrl.startsWith("data:image/") ? (
-                  <img
-                    src={previewInvoice.uploadedPdfDataUrl}
-                    alt={previewInvoice.uploadedPdfName || "Invoice"}
-                    className="max-w-full max-h-[65vh] object-contain"
-                  />
-                ) : (
-                  <iframe
-                    src={previewInvoice.uploadedPdfDataUrl}
-                    title={previewInvoice.uploadedPdfName || "Invoice PDF"}
-                    className="w-full h-[65vh] rounded-xl bg-white"
-                  />
-                )
-              ) : (
-                <div className="p-8 text-center space-y-2">
-                  <FileText className="w-10 h-10 text-emerald-400 mx-auto" />
-                  <p className="text-sm text-white font-semibold">{previewInvoice.uploadedPdfName}</p>
-                  <p className="text-xs text-neutral-400 max-w-sm">
-                    Uploaded PDF metadata archived on this invoice record. You can also generate a fresh Mercian A4 PDF anytime.
-                  </p>
-                </div>
-              )}
+            <div className="mt-4 flex-1 overflow-auto rounded-xl bg-black border border-white/10 min-h-[280px] flex items-center justify-center">
+              <PdfPreviewViewer
+                dataUrl={previewInvoice.uploadedPdfDataUrl}
+                fileName={previewInvoice.uploadedPdfName || `${previewInvoice.invoiceNumber}.pdf`}
+                subtitle={`${previewInvoice.invoiceNumber} • ${previewInvoice.customerName} • ${formatGBP(previewInvoice.totalAmount)}`}
+                emptyMessage="Uploaded PDF metadata archived on this invoice record. You can also generate a fresh Mercian A4 PDF anytime."
+              />
             </div>
           </div>
         </div>

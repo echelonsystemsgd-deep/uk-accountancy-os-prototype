@@ -43,8 +43,12 @@ archive/
 __pycache__/
 *.pyc
 
-# audit artifacts
+# audit artifacts (local-only screenshots, never deployed)
+/audit-artifacts/
 /public/mobile-audit-shots/
-/public/cerbo-audit/*.png
-/public/mercian-audit/*.png
+/public/cerbo-audit/
+/public/mercian-audit/
+/public/audit-evidence/
+/public/ui-ux-pro-max/
+/public/wealth_wise_extracted/
 

@@ -5,6 +5,7 @@ import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { SupplierBill, UKTaxType } from "@/lib/types/accounting";
 import PdfImportModal from "@/components/shared/PdfImportModal";
+import PdfPreviewViewer from "@/components/shared/PdfPreviewViewer";
 import {
   CreditCard,
   Plus,
@@ -18,10 +19,11 @@ import {
   Eye,
   Sparkles,
   Download,
+  Trash2,
 } from "lucide-react";
 
 export default function ExpensesPage() {
-  const { activeEntity, bills, createBill, markBillPaid, accounts, properties, showToast } =
+  const { activeEntity, bills, createBill, markBillPaid, deleteBill, accounts, properties, showToast } =
     useAccounting();
 
   const [activeTab, setActiveTab] = useState<"all" | "approved" | "paid">("all");
@@ -130,6 +132,11 @@ export default function ExpensesPage() {
     .filter((b) => b.status === "approved")
     .reduce((sum, b) => sum + b.balanceDue, 0);
 
+  const totalExpenses = entityBills.reduce((sum, b) => sum + b.totalAmount, 0);
+  const totalSettledExpenses = entityBills
+    .filter((b) => b.status === "paid")
+    .reduce((sum, b) => sum + b.totalAmount, 0);
+
   const handleCreateBill = (e: React.FormEvent) => {
     e.preventDefault();
     if (!supplierName || amount <= 0) return;
@@ -223,10 +230,24 @@ export default function ExpensesPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 pt-3 lg:pt-0 border-t border-white/10 lg:border-t-0 w-full lg:w-auto">
-          <div className="flex items-baseline justify-between sm:flex-col sm:items-end gap-1">
-            <span className="text-xs text-neutral-400 font-mono uppercase tracking-wider">Outstanding AP</span>
-            <div className="text-xl sm:text-2xl font-bold text-white font-mono">
-              {formatGBP(totalPayable)}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-4 sm:gap-5">
+            <div className="flex flex-col sm:items-end">
+              <span className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">Total Expenses</span>
+              <div className="text-xl sm:text-2xl font-bold text-emerald-400 font-mono">
+                {formatGBP(totalExpenses)}
+              </div>
+              <span className="text-[10px] text-neutral-500 font-mono">
+                Paid: {formatGBP(totalSettledExpenses)}
+              </span>
+            </div>
+            <div className="flex flex-col items-end">
+              <span className="text-[10px] text-neutral-400 font-mono uppercase tracking-wider">Outstanding AP</span>
+              <div className="text-xl sm:text-2xl font-bold text-white font-mono">
+                {formatGBP(totalPayable)}
+              </div>
+              <span className="text-[10px] text-neutral-500 font-mono">
+                {entityBills.length} {entityBills.length === 1 ? "Bill" : "Bills"}
+              </span>
             </div>
           </div>
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
@@ -374,6 +395,14 @@ export default function ExpensesPage() {
                     Settle &amp; Clear Bill
                   </button>
                 )}
+                <button
+                  onClick={() => deleteBill(bill.id)}
+                  title="Delete Bill & Reverse Ledger"
+                  aria-label={`Delete bill ${bill.billNumber}`}
+                  className="p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors flex items-center justify-center min-h-[44px] min-w-[44px] flex-shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </div>
           ))
@@ -459,8 +488,16 @@ export default function ExpensesPage() {
                         Settle &amp; Clear
                       </button>
                     ) : (
-                      <span className="text-neutral-500 text-xs font-mono">Cleared</span>
+                      <span className="text-neutral-500 text-xs font-mono mr-1">Cleared</span>
                     )}
+                    <button
+                      onClick={() => deleteBill(bill.id)}
+                      title="Delete Bill & Reverse Ledger"
+                      aria-label={`Delete bill ${bill.billNumber}`}
+                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center min-h-[36px] min-w-[36px] justify-center"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </td>
                 </tr>
               ))
@@ -710,30 +747,14 @@ export default function ExpensesPage() {
               </div>
             </div>
 
-            <div className="mt-4 flex-1 overflow-auto rounded-xl bg-black border border-white/10 min-h-[320px] flex items-center justify-center">
-              {previewBill.receiptDataUrl ? (
-                previewBill.receiptMimeType?.startsWith("image/") ? (
-                  <img
-                    src={previewBill.receiptDataUrl}
-                    alt={previewBill.receiptName || "Receipt"}
-                    className="max-w-full max-h-[65vh] object-contain"
-                  />
-                ) : (
-                  <iframe
-                    src={previewBill.receiptDataUrl}
-                    title={previewBill.receiptName || "PDF Preview"}
-                    className="w-full h-[65vh] rounded-xl bg-white"
-                  />
-                )
-              ) : (
-                <div className="p-8 text-center space-y-2">
-                  <FileText className="w-10 h-10 text-emerald-400 mx-auto" />
-                  <p className="text-sm text-white font-semibold">{previewBill.receiptName}</p>
-                  <p className="text-xs text-neutral-400 max-w-sm">
-                    File metadata verified and archived on this bill record (files larger than 2.5 MB store metadata only in browser local storage).
-                  </p>
-                </div>
-              )}
+            <div className="mt-4 flex-1 overflow-auto rounded-xl bg-black border border-white/10 min-h-[280px] flex items-center justify-center">
+              <PdfPreviewViewer
+                dataUrl={previewBill.receiptDataUrl}
+                fileName={previewBill.receiptName || `${previewBill.billNumber}.pdf`}
+                mimeType={previewBill.receiptMimeType}
+                subtitle={`${previewBill.billNumber} • ${previewBill.supplierName} • ${formatGBP(previewBill.totalAmount)}`}
+                emptyMessage="File metadata verified and archived on this bill record (files larger than 2.5 MB store metadata only in browser local storage)."
+              />
             </div>
           </div>
         </div>
