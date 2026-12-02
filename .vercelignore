@@ -1,4 +1,5 @@
 # Files Vercel never needs to upload or build (reduces deployment size)
+private-vault/
 audit-artifacts/
 archive/
 skills/

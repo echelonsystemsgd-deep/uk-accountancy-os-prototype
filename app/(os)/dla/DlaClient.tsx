@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
 import { generateDLAStatementPDF } from "@/lib/accounting/pdfEngine";
+import GeneratedPdfPreviewModal, { PreviewPdfPayload } from "@/components/shared/GeneratedPdfPreviewModal";
 import {
   UserCheck,
   ShieldCheck,
@@ -20,6 +21,7 @@ export default function DLAPage() {
   const { activeEntity, dlaEntries, createDLAEntry, deleteDLAEntry } = useAccounting();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [generatedPdfPreview, setGeneratedPdfPreview] = useState<PreviewPdfPayload | null>(null);
 
   useEffect(() => {
     if (isModalOpen) {
@@ -93,11 +95,18 @@ export default function DLAPage() {
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           <button
-            onClick={() => generateDLAStatementPDF(entityDla, activeEntity)}
+            onClick={() => {
+              const res = generateDLAStatementPDF(entityDla, activeEntity, { previewOnly: true });
+              setGeneratedPdfPreview({
+                blobUrl: res.blobUrl,
+                fileName: res.fileName,
+                subtitle: `${activeEntity.legalName} • Preview before saving`,
+              });
+            }}
             className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs font-mono transition-colors min-h-[44px]"
           >
             <Download className="w-3.5 h-3.5 text-neutral-400" />
-            <span>Download Statement PDF</span>
+            <span>Preview Statement PDF</span>
           </button>
           <button
             onClick={() => setIsModalOpen(true)}
@@ -413,6 +422,10 @@ export default function DLAPage() {
           </div>
         </div>
       )}
+      <GeneratedPdfPreviewModal
+        pdf={generatedPdfPreview}
+        onClose={() => setGeneratedPdfPreview(null)}
+      />
     </div>
   );
 }

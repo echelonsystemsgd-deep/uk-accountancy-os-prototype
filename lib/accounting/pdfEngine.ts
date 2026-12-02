@@ -12,7 +12,16 @@ import { computeSelfAssessment2026 } from './ukTaxOptimiser';
 /**
  * Generates an institutional A4 UK Sales Invoice vector PDF.
  */
-export function generateInvoicePDF(invoice: SalesInvoice, entity: AccountingEntity): void {
+export interface GeneratedPdfResult {
+  blobUrl: string;
+  fileName: string;
+}
+
+export function generateInvoicePDF(
+  invoice: SalesInvoice,
+  entity: AccountingEntity,
+  options?: { previewOnly?: boolean }
+): GeneratedPdfResult {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -171,13 +180,22 @@ export function generateInvoicePDF(invoice: SalesInvoice, entity: AccountingEnti
     { align: 'center' }
   );
 
-  doc.save(`${invoice.invoiceNumber}.pdf`);
+  const fileName = `${invoice.invoiceNumber}.pdf`;
+  const blobUrl = URL.createObjectURL(doc.output('blob'));
+  if (!options?.previewOnly) {
+    doc.save(fileName);
+  }
+  return { blobUrl, fileName };
 }
 
 /**
  * Generates an institutional Director Loan Account (DLA) statement vector PDF.
  */
-export function generateDLAStatementPDF(entries: DLAEntry[], entity: AccountingEntity): void {
+export function generateDLAStatementPDF(
+  entries: DLAEntry[],
+  entity: AccountingEntity,
+  options?: { previewOnly?: boolean }
+): GeneratedPdfResult {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -232,14 +250,22 @@ export function generateDLAStatementPDF(entries: DLAEntry[], entity: AccountingE
     margin: { left: 14, right: 14 },
   });
 
-  doc.save(`DLA_Statement_${entity.id}.pdf`);
+  const fileName = `DLA_Statement_${entity.id}.pdf`;
+  const blobUrl = URL.createObjectURL(doc.output('blob'));
+  if (!options?.previewOnly) {
+    doc.save(fileName);
+  }
+  return { blobUrl, fileName };
 }
 
 /**
  * Generates an institutional Multi-Page Statutory Year-End Accountant Verification Pack.
  * Designed specifically for UK Chartered Accountants (ICAEW / ACCA) to review, verify, and file CT600 & Annual Accounts.
  */
-export function generateAccountantPackPDF(data: AccountantVerificationPackData): void {
+export function generateAccountantPackPDF(
+  data: AccountantVerificationPackData,
+  options?: { previewOnly?: boolean }
+): GeneratedPdfResult {
   const { entity, reportingPeriod, generatedAt, pnl, balanceSheet, ct600, vatReturn, propertySchedule, dlaSummary, auditTrail, filedDocuments, allowancesSummary, cashReconciliation } = data;
   const hasFiledDocs = Array.isArray(filedDocuments) && filedDocuments.length > 0;
   const totalPages = hasFiledDocs ? 5 : 4;
@@ -861,7 +887,12 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
     addFooter();
   }
 
-  // Save the PDF
-  doc.save(`Accountant_Verification_Pack_${entity.id}_${new Date().getFullYear()}.pdf`);
+  // Return Blob URL for live in-browser preview (only downloads to disk if previewOnly is false)
+  const fileName = `Accountant_Verification_Pack_${entity.id}_${new Date().getFullYear()}.pdf`;
+  const blobUrl = URL.createObjectURL(doc.output('blob'));
+  if (!options?.previewOnly) {
+    doc.save(fileName);
+  }
+  return { blobUrl, fileName };
 }
 

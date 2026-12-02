@@ -14,6 +14,7 @@ import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
 import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
 import PdfImportModal from "@/components/shared/PdfImportModal";
 import EntityFormModal from "@/components/shared/EntityFormModal";
+import GeneratedPdfPreviewModal, { PreviewPdfPayload } from "@/components/shared/GeneratedPdfPreviewModal";
 import MetricCard from "@/components/dashboard/MetricCard";
 import BklitAreaChart, {
   AreaChartDataPoint,
@@ -84,6 +85,7 @@ export default function DashboardPage() {
   const [confirmClearEntity, setConfirmClearEntity] = useState(false);
   const [isEditEntityOpen, setIsEditEntityOpen] = useState(false);
   const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
+  const [generatedPdfPreview, setGeneratedPdfPreview] = useState<PreviewPdfPayload | null>(null);
 
   const entityInvoices = invoices.filter((i) => i.entityId === activeEntity.id);
   const entityProperties = properties.filter((p) => p.entityId === activeEntity.id);
@@ -351,7 +353,7 @@ export default function DashboardPage() {
 
   // Export Full Statutory Year-End Accountant Verification Pack (PDF)
   const handleExportAccountantPack = () => {
-    generateAccountantPackPDF({
+    const result = generateAccountantPackPDF({
       entity: activeEntity,
       reportingPeriod: `${activeEntity.financialYearEndMonth ? String(activeEntity.financialYearEndMonth).padStart(2, "0") : "03"}/2025`,
       generatedAt: new Date().toISOString().replace("T", " ").slice(0, 19),
@@ -489,6 +491,11 @@ export default function DashboardPage() {
         ),
         closingBankBalance: Number(totalCash.toFixed(2)),
       },
+    }, { previewOnly: true });
+    setGeneratedPdfPreview({
+      blobUrl: result.blobUrl,
+      fileName: result.fileName,
+      subtitle: `${activeEntity.legalName} • Live preview (zero storage used until you click Download)`,
     });
   };
 
@@ -1230,6 +1237,12 @@ export default function DashboardPage() {
       <EntityFormModal
         isOpen={isNewEntityOpen}
         onClose={() => setIsNewEntityOpen(false)}
+      />
+
+      {/* Live In-Browser Generated PDF Preview Modal (Zero Disk Storage Until Downloaded) */}
+      <GeneratedPdfPreviewModal
+        pdf={generatedPdfPreview}
+        onClose={() => setGeneratedPdfPreview(null)}
       />
     </div>
   );

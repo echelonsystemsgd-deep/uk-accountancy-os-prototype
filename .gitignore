@@ -43,6 +43,9 @@ archive/
 __pycache__/
 *.pyc
 
+# private client document vault (NEVER served publicly, NEVER committed)
+/private-vault/
+
 # audit artifacts (local-only screenshots, never deployed)
 /audit-artifacts/
 /public/mobile-audit-shots/

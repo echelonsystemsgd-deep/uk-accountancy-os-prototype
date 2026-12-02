@@ -7,6 +7,7 @@ import { generateInvoicePDF } from "@/lib/accounting/pdfEngine";
 import { SalesInvoice, UKTaxType } from "@/lib/types/accounting";
 import PdfImportModal from "@/components/shared/PdfImportModal";
 import PdfPreviewViewer from "@/components/shared/PdfPreviewViewer";
+import GeneratedPdfPreviewModal, { PreviewPdfPayload } from "@/components/shared/GeneratedPdfPreviewModal";
 import {
   Receipt,
   Plus,
@@ -29,6 +30,16 @@ export default function SalesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
+  const [generatedPdfPreview, setGeneratedPdfPreview] = useState<PreviewPdfPayload | null>(null);
+
+  const openInvoicePdfPreview = (inv: SalesInvoice) => {
+    const res = generateInvoicePDF(inv, activeEntity, { previewOnly: true });
+    setGeneratedPdfPreview({
+      blobUrl: res.blobUrl,
+      fileName: res.fileName,
+      subtitle: `${inv.invoiceNumber} • ${inv.customerName} • Preview before saving`,
+    });
+  };
   const [importInitialFiles, setImportInitialFiles] = useState<File[] | null>(null);
   const [previewInvoice, setPreviewInvoice] = useState<SalesInvoice | null>(null);
 
@@ -543,7 +554,7 @@ export default function SalesPage() {
                       </button>
                     )}
                     <button
-                      onClick={() => generateInvoicePDF(inv, activeEntity)}
+                      onClick={() => openInvoicePdfPreview(inv)}
                       title="Download Vector A4 PDF"
                       className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white border border-white/10 transition-colors inline-flex items-center min-h-[36px] min-w-[36px] justify-center"
                     >
@@ -879,6 +890,11 @@ export default function SalesPage() {
           </div>
         </div>
       )}
+      {/* Generated Invoice PDF Live Preview Modal */}
+      <GeneratedPdfPreviewModal
+        pdf={generatedPdfPreview}
+        onClose={() => setGeneratedPdfPreview(null)}
+      />
     </div>
   );
 }
