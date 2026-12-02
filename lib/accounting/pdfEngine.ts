@@ -7,6 +7,7 @@ import {
   AccountantVerificationPackData,
 } from '@/lib/types/accounting';
 import { formatGBP } from './doubleEntryEngine';
+import { computeSelfAssessment2026 } from './ukTaxOptimiser';
 
 /**
  * Generates an institutional A4 UK Sales Invoice vector PDF.
@@ -333,9 +334,7 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
       (!entity.legalName.toUpperCase().includes('LIMITED') &&
         !entity.legalName.toUpperCase().includes('LTD')));
   const page1TaxDue = isSoleTraderEntity
-    ? pnl.netProfitBeforeTax > 12570
-      ? Number(((pnl.netProfitBeforeTax - 12570) * 0.26).toFixed(2))
-      : 0
+    ? computeSelfAssessment2026(pnl.netProfitBeforeTax).totalTax
     : ct600.corporationTaxDue;
 
   // Key Ledger Figures Summary Table
@@ -446,9 +445,7 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
       (!entity.legalName.toUpperCase().includes('LIMITED') &&
         !entity.legalName.toUpperCase().includes('LTD')));
   const effectiveTaxDue = isSoleTrader
-    ? pnl.netProfitBeforeTax > 12570
-      ? Number(((pnl.netProfitBeforeTax - 12570) * 0.26).toFixed(2))
-      : 0
+    ? computeSelfAssessment2026(pnl.netProfitBeforeTax).totalTax
     : ct600.corporationTaxDue;
 
   pnlTableRows.push(
@@ -541,11 +538,17 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
   doc.setFontSize(7.5);
   doc.setTextColor(80, 80, 80);
   doc.text(
-    'Statements of compliance:\n' +
-    '1. For the financial period ended, the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.\n' +
-    '2. The members have not required the company to obtain an audit of its accounts for the year in question in accordance with section 476.\n' +
-    '3. The directors acknowledge their responsibilities for complying with the requirements of the Act with respect to accounting records and the preparation of accounts.\n' +
-    '4. These accounts have been prepared in accordance with the provisions applicable to companies subject to the small companies regime under FRS 102 Section 1A / FRS 105.',
+    isSoleTrader
+      ? 'Statements of compliance (GOV.UK Self Assessment / HMRC 2026/27):\n' +
+        '1. Prepared on a UK Sole Trader / unincorporated basis in accordance with HMRC Self Assessment record-keeping rules (gov.uk/self-employed-records).\n' +
+        '2. Personal transfers & ATM cash drawings are excluded from taxable turnover via Owner Capital & Drawings (Nominal 3200).\n' +
+        '3. Tax estimates reflect official 2026/27 GOV.UK Income Tax (£12,570 Personal Allowance) and Class 4 National Insurance rates (6% / 2%).\n' +
+        '4. Figures should be reviewed by a qualified UK accountant (ICAEW / ACCA / AAT) prior to submission to HMRC.'
+      : 'Statements of compliance:\n' +
+        '1. For the financial period ended, the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.\n' +
+        '2. The members have not required the company to obtain an audit of its accounts for the year in question in accordance with section 476.\n' +
+        '3. The directors acknowledge their responsibilities for complying with the requirements of the Act with respect to accounting records and the preparation of accounts.\n' +
+        '4. These accounts have been prepared in accordance with the provisions applicable to companies subject to the small companies regime under FRS 102 Section 1A / FRS 105.',
     14,
     noteY,
     { maxWidth: 182 }
@@ -681,13 +684,15 @@ export function generateAccountantPackPDF(data: AccountantVerificationPackData):
       ],
       [
         'Home Office Allowance',
-        'HMRC simplified flat rate (£6/week = £312/yr) or actual household %',
-        '£312.00 / yr',
+        isSoleTrader
+          ? 'GOV.UK Simplified Expenses (£10/£18/£26 per month by hrs; broadband separate)'
+          : 'ITEPA s.316A director homeworking flat rate (£6/week = £312/yr)',
+        'Up to £312 / yr',
       ],
       [
         'Approved Business Mileage',
-        'HMRC AMAP 45p/mile (first 10,000 business miles) vs fuel receipts',
-        '45p / mile',
+        'GOV.UK 2026/27 Simplified Rate: 55p/mile first 10k miles (25p over; 24p bikes)',
+        '55p / mile',
       ],
       [
         'Annual Investment Allowance',

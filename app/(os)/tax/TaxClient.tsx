@@ -360,48 +360,98 @@ export default function TaxPage() {
                   {s.summary}
                 </p>
               </div>
-              {s.estimatedTaxSaved > 0 && (
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-mono">
-                  <span className="text-neutral-400">Est. Tax Relief:</span>
+              <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-mono">
+                <a
+                  href={s.govUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sky-400 hover:text-sky-300 inline-flex items-center gap-1 text-[11px]"
+                >
+                  <span>GOV.UK Source</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </a>
+                {s.estimatedTaxSaved > 0 ? (
                   <span className="font-bold text-emerald-400">
-                    {formatGBP(s.estimatedTaxSaved)}
+                    Est. Relief: {formatGBP(s.estimatedTaxSaved)}
                   </span>
-                </div>
-              )}
+                ) : (
+                  <span className="text-neutral-500 text-[10px]">Statutory Rule</span>
+                )}
+              </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* 3. STATUTORY COMPLIANCE CALENDAR */}
+      {/* 3. STATUTORY COMPLIANCE CALENDAR (Tailored to Sole Trader vs Limited Company per GOV.UK) */}
       <div className="p-6 rounded-2xl bg-[#0c0c0c] border border-white/10 space-y-4">
-        <h2 className="text-sm font-bold text-white flex items-center space-x-2">
-          <Calendar className="w-4 h-4 text-emerald-400" />
-          <span>Statutory UK Companies House & HMRC Deadlines</span>
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
-            <span className="text-[10px] font-mono uppercase text-neutral-400">Companies House</span>
-            <div className="font-semibold text-white">Annual Confirmation Statement</div>
-            <div className="text-emerald-400 font-mono text-[11px]">Due: 24 October 2027</div>
-            <p className="text-[10px] text-neutral-500">Directors and PSC verification update</p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
-            <span className="text-[10px] font-mono uppercase text-neutral-400">HMRC Corporation Tax</span>
-            <div className="font-semibold text-white">CT600 Return & Payment</div>
-            <div className="text-emerald-400 font-mono text-[11px]">Due: 01 September 2027</div>
-            <p className="text-[10px] text-neutral-500">Payment due 9 months and 1 day post year-end</p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
-            <span className="text-[10px] font-mono uppercase text-neutral-400">Companies House</span>
-            <div className="font-semibold text-white">Statutory Micro-Accounts (FRS 105)</div>
-            <div className="text-emerald-400 font-mono text-[11px]">Due: 31 December 2027</div>
-            <p className="text-[10px] text-neutral-500">Balance sheet and notes submission</p>
-          </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-white flex items-center space-x-2">
+            <Calendar className="w-4 h-4 text-emerald-400" />
+            <span>
+              {taxOpt.isSoleTrader
+                ? "Statutory HMRC Self Assessment & MTD Deadlines (2026/27)"
+                : "Statutory UK Companies House & HMRC Deadlines"}
+            </span>
+          </h2>
+          <a
+            href="https://www.gov.uk/browse/business/business-tax-returns"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px] font-mono text-sky-400 hover:text-sky-300 inline-flex items-center gap-1"
+          >
+            <span>Official GOV.UK Tax Returns Guide</span>
+            <ArrowUpRight className="w-3 h-3" />
+          </a>
         </div>
+
+        {taxOpt.isSoleTrader ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+              <span className="text-[10px] font-mono uppercase text-neutral-400">HMRC Registration</span>
+              <div className="font-semibold text-white">Self Assessment Registration</div>
+              <div className="text-emerald-400 font-mono text-[11px]">Due: 05 October following tax year</div>
+              <p className="text-[10px] text-neutral-500">Required if gross trading income exceeds £1,000</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+              <span className="text-[10px] font-mono uppercase text-neutral-400">HMRC Self Assessment</span>
+              <div className="font-semibold text-white">Online Tax Return &amp; Payment</div>
+              <div className="text-emerald-400 font-mono text-[11px]">Due: 31 January 2028 (for 2026/27)</div>
+              <p className="text-[10px] text-neutral-500">Income Tax + Class 4 NI balancing payment</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+              <span className="text-[10px] font-mono uppercase text-neutral-400">Making Tax Digital (ITSA)</span>
+              <div className="font-semibold text-white">Quarterly Digital Updates</div>
+              <div className="text-emerald-400 font-mono text-[11px]">£50k Apr 2026 • £30k Apr 2027 • £20k Apr 2028</div>
+              <p className="text-[10px] text-neutral-500">{taxOpt.mtdItsaStatus}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+              <span className="text-[10px] font-mono uppercase text-neutral-400">Companies House</span>
+              <div className="font-semibold text-white">Annual Confirmation Statement</div>
+              <div className="text-emerald-400 font-mono text-[11px]">Due: Within 14 days of review period</div>
+              <p className="text-[10px] text-neutral-500">Directors, shareholdings and PSC verification</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+              <span className="text-[10px] font-mono uppercase text-neutral-400">HMRC Corporation Tax</span>
+              <div className="font-semibold text-white">CT600 Return &amp; Payment</div>
+              <div className="text-emerald-400 font-mono text-[11px]">Pay: 9m + 1d • File: 12m post year-end</div>
+              <p className="text-[10px] text-neutral-500">19% Small Profits (&le;£50k) / 25% Main (&gt;£250k)</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#16231d] border border-white/10 space-y-1">
+              <span className="text-[10px] font-mono uppercase text-neutral-400">Companies House</span>
+              <div className="font-semibold text-white">Statutory Annual Accounts</div>
+              <div className="text-emerald-400 font-mono text-[11px]">Due: 9 months after accounting year-end</div>
+              <p className="text-[10px] text-neutral-500">FRS 102 Section 1A / FRS 105 filing</p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
