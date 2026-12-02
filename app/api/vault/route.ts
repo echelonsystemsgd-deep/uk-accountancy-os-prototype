@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifySessionToken, AUTHORIZED_DIRECTORS } from "@/lib/auth";
+import { createClient } from "@supabase/supabase-js";
 import fs from "fs";
 import path from "path";
 
@@ -12,6 +13,8 @@ const VAULT_ROOT = path.resolve(
   "private-vault",
   "sukhpreet-kaur-legacy-wealth-limited"
 );
+const STORAGE_BUCKET = "client-vault";
+const STORAGE_PREFIX = "sukhpreet-kaur-legacy-wealth-limited";
 
 const FOLDER_LABELS: Record<string, string> = {
   "01-company-statutory": "01 • Company Statutory & Personal Guarantee",
@@ -33,11 +36,19 @@ function checkVaultAccess() {
   if (!v.isValid || !v.email) return { allowed: false };
   const dir = AUTHORIZED_DIRECTORS[v.email.toLowerCase()];
   if (!dir) return { allowed: false };
-  // Strictly allow ONLY Sukhpreet (legacy_wealth) or Master Admin
   if (dir.entityId !== "legacy_wealth" && !dir.isMasterAdmin) {
     return { allowed: false };
   }
   return { allowed: true };
+}
+
+function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 function getMime(ext: string): string {
@@ -66,55 +77,98 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const relFile = searchParams.get("file");
+  const sb = getSupabaseAdmin();
 
-  // Stream a specific file inline (with strict path traversal protection)
+  // 1. Stream a specific file inline (Local disk first if present, else Private Supabase Storage)
   if (relFile) {
-    const resolved = path.resolve(VAULT_ROOT, relFile);
-    if (!resolved.startsWith(VAULT_ROOT + path.sep) || !fs.existsSync(resolved)) {
-      return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    const safeRel = relFile.replace(/\\/g, "/").replace(/^\/+/, "");
+    if (safeRel.includes("..")) {
+      return NextResponse.json({ error: "Invalid path" }, { status: 400 });
     }
-    const stat = fs.statSync(resolved);
-    if (!stat.isFile()) {
-      return NextResponse.json({ error: "Invalid document" }, { status: 400 });
+
+    const localResolved = path.resolve(VAULT_ROOT, safeRel);
+    if (localResolved.startsWith(VAULT_ROOT + path.sep) && fs.existsSync(localResolved)) {
+      const stat = fs.statSync(localResolved);
+      if (stat.isFile()) {
+        const buf = fs.readFileSync(localResolved);
+        const mime = getMime(path.extname(localResolved));
+        return new NextResponse(buf, {
+          status: 200,
+          headers: {
+            "Content-Type": mime,
+            "Content-Disposition": `inline; filename="${path.basename(localResolved).replace(/"/g, "")}"`,
+            "Cache-Control": "private, no-store",
+          },
+        });
+      }
     }
-    const buf = fs.readFileSync(resolved);
-    const mime = getMime(path.extname(resolved));
-    return new NextResponse(buf, {
-      status: 200,
-      headers: {
-        "Content-Type": mime,
-        "Content-Disposition": `inline; filename="${path.basename(resolved).replace(/"/g, "")}"`,
-        "Cache-Control": "private, no-store",
-      },
+
+    if (sb) {
+      const storagePath = `${STORAGE_PREFIX}/${safeRel}`;
+      const { data, error } = await sb.storage.from(STORAGE_BUCKET).download(storagePath);
+      if (!error && data) {
+        const buf = Buffer.from(await data.arrayBuffer());
+        const mime = getMime(path.extname(safeRel));
+        return new NextResponse(buf, {
+          status: 200,
+          headers: {
+            "Content-Type": mime,
+            "Content-Disposition": `inline; filename="${path.basename(safeRel).replace(/"/g, "")}"`,
+            "Cache-Control": "private, no-store",
+          },
+        });
+      }
+    }
+
+    return NextResponse.json({ error: "Document not found" }, { status: 404 });
+  }
+
+  // 2. List all organised folders & files (Local disk on localhost, Private Supabase Storage on Vercel)
+  if (fs.existsSync(VAULT_ROOT)) {
+    const folders = Object.entries(FOLDER_LABELS).map(([folderKey, label]) => {
+      const dirPath = path.join(VAULT_ROOT, folderKey);
+      let files: Array<{ name: string; relPath: string; sizeKB: number; ext: string }> = [];
+      if (fs.existsSync(dirPath)) {
+        files = fs
+          .readdirSync(dirPath)
+          .filter((f) => f !== ".gitkeep" && !f.startsWith("."))
+          .map((name) => {
+            const full = path.join(dirPath, name);
+            const st = fs.statSync(full);
+            return {
+              name,
+              relPath: `${folderKey}/${name}`,
+              sizeKB: Math.round((st.size / 1024) * 10) / 10,
+              ext: path.extname(name).toLowerCase(),
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }
+      return { key: folderKey, label, count: files.length, files };
     });
+    return NextResponse.json({ ok: true, available: true, source: "local", folders });
   }
 
-  // Otherwise list all organised folders & files
-  if (!fs.existsSync(VAULT_ROOT)) {
-    return NextResponse.json({ ok: true, available: false, folders: [] });
+  if (sb) {
+    const folders = await Promise.all(
+      Object.entries(FOLDER_LABELS).map(async ([folderKey, label]) => {
+        const { data } = await sb.storage
+          .from(STORAGE_BUCKET)
+          .list(`${STORAGE_PREFIX}/${folderKey}`, { limit: 200 });
+        const files = (data || [])
+          .filter((item) => item.name && item.name !== ".gitkeep" && !item.name.startsWith("."))
+          .map((item) => ({
+            name: item.name,
+            relPath: `${folderKey}/${item.name}`,
+            sizeKB: Math.round(((item.metadata?.size || 0) / 1024) * 10) / 10,
+            ext: path.extname(item.name).toLowerCase(),
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        return { key: folderKey, label, count: files.length, files };
+      })
+    );
+    return NextResponse.json({ ok: true, available: true, source: "supabase", folders });
   }
 
-  const folders = Object.entries(FOLDER_LABELS).map(([folderKey, label]) => {
-    const dirPath = path.join(VAULT_ROOT, folderKey);
-    let files: Array<{ name: string; relPath: string; sizeKB: number; ext: string }> = [];
-    if (fs.existsSync(dirPath)) {
-      files = fs
-        .readdirSync(dirPath)
-        .filter((f) => f !== ".gitkeep" && !f.startsWith("."))
-        .map((name) => {
-          const full = path.join(dirPath, name);
-          const st = fs.statSync(full);
-          return {
-            name,
-            relPath: `${folderKey}/${name}`,
-            sizeKB: Math.round((st.size / 1024) * 10) / 10,
-            ext: path.extname(name).toLowerCase(),
-          };
-        })
-        .sort((a, b) => a.name.localeCompare(b.name));
-    }
-    return { key: folderKey, label, count: files.length, files };
-  });
-
-  return NextResponse.json({ ok: true, available: true, folders });
+  return NextResponse.json({ ok: true, available: false, folders: [] });
 }
