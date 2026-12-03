@@ -18,9 +18,10 @@ import {
 } from "lucide-react";
 
 export default function DLAPage() {
-  const { activeEntity, dlaEntries, createDLAEntry, deleteDLAEntry } = useAccounting();
+  const { activeEntity, dlaEntries, createDLAEntry, updateDLAEntry, deleteDLAEntry } = useAccounting();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<(typeof dlaEntries)[number] | null>(null);
   const [generatedPdfPreview, setGeneratedPdfPreview] = useState<PreviewPdfPayload | null>(null);
 
   useEffect(() => {
@@ -225,10 +226,14 @@ export default function DLAPage() {
             entityDla.map((entry) => {
               const isInflow = entry.direction === "inflow_to_company";
               return (
-                <div key={entry.id} className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2.5">
+                <div
+                  key={entry.id}
+                  onClick={() => setEditingEntry(entry)}
+                  className="p-3.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] cursor-pointer border border-white/5 space-y-2.5 transition-colors"
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs text-neutral-400">{entry.date}</span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                       <span className="font-mono text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
                         {entry.reference}
                       </span>
@@ -294,7 +299,11 @@ export default function DLAPage() {
                   const isInflow = entry.direction === "inflow_to_company";
 
                   return (
-                    <tr key={entry.id} className="hover:bg-white/[0.02] transition-colors">
+                    <tr
+                      key={entry.id}
+                      onClick={() => setEditingEntry(entry)}
+                      className="hover:bg-white/[0.04] cursor-pointer transition-colors"
+                    >
                       <td className="p-3.5 font-mono text-neutral-400 whitespace-nowrap">
                         {entry.date}
                       </td>
@@ -313,7 +322,7 @@ export default function DLAPage() {
                       <td className="p-3.5 text-right font-mono font-bold text-white whitespace-nowrap">
                         {formatGBP(entry.runningBalance)}
                       </td>
-                      <td className="p-3.5 text-right whitespace-nowrap">
+                      <td className="p-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => deleteDLAEntry(entry.id)}
                           title="Delete DLA Entry"
@@ -426,6 +435,155 @@ export default function DLAPage() {
         pdf={generatedPdfPreview}
         onClose={() => setGeneratedPdfPreview(null)}
       />
+
+      {/* Clickable Edit DLA / Owner Capital Entry Modal */}
+      {editingEntry && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setEditingEntry(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90dvh] flex flex-col rounded-2xl bg-[#0c0c0c] border border-white/15 shadow-2xl overflow-hidden"
+          >
+            <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between flex-shrink-0">
+              <div>
+                <span className="text-[10px] font-mono uppercase text-emerald-300">
+                  {editingEntry.reference}
+                </span>
+                <h3 className="text-base font-bold text-white">
+                  Edit {isSoleTrader ? "Owner Capital / Drawings" : "Director's Loan"} Entry
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingEntry(null)}
+                className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3 text-xs">
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                  Description
+                </label>
+                <input
+                  type="text"
+                  value={editingEntry.description}
+                  onChange={(e) =>
+                    setEditingEntry({ ...editingEntry, description: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    value={editingEntry.date}
+                    onChange={(e) => setEditingEntry({ ...editingEntry, date: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Amount (£)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={editingEntry.amount}
+                    onChange={(e) =>
+                      setEditingEntry({ ...editingEntry, amount: Number(e.target.value) || 0 })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Direction
+                  </label>
+                  <select
+                    value={editingEntry.direction}
+                    onChange={(e) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        direction: e.target.value as "inflow_to_company" | "outflow_to_director",
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  >
+                    <option value="inflow_to_company">Capital Injected (Inflow)</option>
+                    <option value="outflow_to_director">Repayment / Drawing (Outflow)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Reference
+                  </label>
+                  <input
+                    type="text"
+                    value={editingEntry.reference}
+                    onChange={(e) =>
+                      setEditingEntry({ ...editingEntry, reference: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 border-t border-white/10 flex items-center justify-between gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  deleteDLAEntry(editingEntry.id);
+                  setEditingEntry(null);
+                }}
+                className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium inline-flex items-center gap-1"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingEntry(null)}
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateDLAEntry(editingEntry.id, {
+                      description: editingEntry.description,
+                      date: editingEntry.date,
+                      amount: editingEntry.amount,
+                      direction: editingEntry.direction,
+                      reference: editingEntry.reference,
+                    });
+                    setEditingEntry(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

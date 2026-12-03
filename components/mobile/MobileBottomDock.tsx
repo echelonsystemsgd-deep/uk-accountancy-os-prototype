@@ -7,6 +7,7 @@ import { useAccounting } from "@/lib/store";
 import {
   LayoutDashboard,
   Landmark,
+  Building,
   Receipt,
   CreditCard,
   Menu,
@@ -22,7 +23,7 @@ export default function MobileBottomDock() {
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { label: "Banking", href: "/banking", icon: Landmark },
     ...(isSpv
-      ? [{ label: "Property", href: "/properties", icon: Landmark }]
+      ? [{ label: "Property", href: "/properties", icon: Building }]
       : [{ label: "Invoices", href: "/sales", icon: Receipt }]),
     { label: isSpv ? "DLA" : "Bills", href: isSpv ? "/dla" : "/expenses", icon: CreditCard },
   ];

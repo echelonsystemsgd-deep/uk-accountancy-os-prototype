@@ -28,7 +28,7 @@ import { ENTITY_PROFILES } from "./accounting/entities";
 import { AUTHORIZED_DIRECTORS, clearAuthCookie, generateSessionToken, setAuthCookie, verifySessionToken } from "./auth";
 export { ENTITY_PROFILES };
 
-// Initial Properties: 28 Longwood Avenue (verified from solicitor contract.pdf & TR1 BK390146; editable & deletable)
+// Initial Properties: 28 Longwood Avenue (verified from solicitor contract.pdf & TR1 BK390146; fully editable & deletable)
 const INITIAL_PROPERTIES: PropertyAsset[] = [
   {
     id: "prop_28_longwood_ave",
@@ -40,18 +40,78 @@ const INITIAL_PROPERTIES: PropertyAsset[] = [
     purchasePrice: 210000,
     currentValuation: 210000,
     monthlyRent: 0,
-    mortgageLender: "Birmingham Midshires (Roll 60/30015390-3)",
+    mortgageLender: "Birmingham Midshires",
+    mortgageAccountRef: "Roll 60/30015390-3",
+    mortgageType: "interest_only",
+    mortgageInterestRate: 0,
     mortgageBalance: 0,
     monthlyMortgagePayment: 0,
     monthlyMortgageInterest: 0,
-    tenantName: "Oakwood Estates Managed (8% + VAT = 9.6% gross)",
+    tenantName: "Oakwood Estates Managed",
     tenancyStart: "2026-12-02",
     tenancyEnd: "2027-12-01",
     depositSchemeRef: "TITLE-BK390146",
     rentStatus: "current",
     capitalAdditionsTotal: 0,
+    tenure: "Leasehold",
+    leaseYearsRemaining: 102,
+    titleNumber: "BK390146",
+    lettingAgentName: "Oakwood Estates",
+    lettingAgentFeePercent: 8,
+    lettingAgentVatApplicable: true,
+    groundRentAnnual: 325,
+    serviceChargeAnnual: 0,
+    insuranceAnnual: 0,
+    maintenanceReserveMonthly: 0,
+    customExpenses: [],
   },
 ];
+
+function reconcileEntities(raw: Record<EntityId, AccountingEntity>): Record<EntityId, AccountingEntity> {
+  const merged: Record<EntityId, AccountingEntity> = { ...ENTITY_PROFILES, ...raw };
+  if (merged.legacy_wealth) {
+    const lw = { ...merged.legacy_wealth };
+    if (!lw.companyNumber || lw.companyNumber === "15984210") {
+      lw.companyNumber = ENTITY_PROFILES.legacy_wealth.companyNumber;
+    }
+    if (!lw.utrNumber) {
+      lw.utrNumber = ENTITY_PROFILES.legacy_wealth.utrNumber;
+    }
+    if (!lw.registeredOffice || lw.registeredOffice.includes("14 Park Lane")) {
+      lw.registeredOffice = ENTITY_PROFILES.legacy_wealth.registeredOffice;
+    }
+    merged.legacy_wealth = lw;
+  }
+  return merged;
+}
+
+function reconcileProperties(list: PropertyAsset[]): PropertyAsset[] {
+  return list.map((p) => {
+    if (p.id === "prop_28_longwood_ave") {
+      return {
+        ...p,
+        tenure: p.tenure ?? "Leasehold",
+        leaseYearsRemaining: p.leaseYearsRemaining ?? 102,
+        titleNumber: p.titleNumber ?? "BK390146",
+        mortgageAccountRef: p.mortgageAccountRef ?? "Roll 60/30015390-3",
+        mortgageType: p.mortgageType ?? "interest_only",
+        lettingAgentName: p.lettingAgentName ?? "Oakwood Estates",
+        lettingAgentFeePercent: p.lettingAgentFeePercent ?? 8,
+        lettingAgentVatApplicable: p.lettingAgentVatApplicable ?? true,
+        groundRentAnnual: p.groundRentAnnual ?? 325,
+        serviceChargeAnnual: p.serviceChargeAnnual ?? 0,
+        insuranceAnnual: p.insuranceAnnual ?? 0,
+        maintenanceReserveMonthly: p.maintenanceReserveMonthly ?? 0,
+        customExpenses: p.customExpenses ?? [],
+      };
+    }
+    return {
+      ...p,
+      tenure: p.tenure ?? "Freehold",
+      customExpenses: p.customExpenses ?? [],
+    };
+  });
+}
 
 // Initial Bank Accounts: Start clean with zero fake placeholder accounts.
 // Real UK bank accounts appear via Live Starling Sync or "Add UK Bank".
@@ -191,10 +251,12 @@ interface AccountingContextType {
   properties: PropertyAsset[];
   journals: JournalEntry[];
   createInvoice: (invoice: Omit<SalesInvoice, "id">, options?: { updateBankBalance?: boolean }) => void;
+  updateInvoice: (invoiceId: string, updates: Partial<Omit<SalesInvoice, "id" | "entityId">>) => void;
   markInvoicePaid: (invoiceId: string) => void;
   deleteInvoice: (invoiceId: string) => void;
   attachPdfToInvoice: (invoiceId: string, fileName: string, dataUrl?: string) => void;
   createBill: (bill: Omit<SupplierBill, "id">, options?: { updateBankBalance?: boolean }) => void;
+  updateBill: (billId: string, updates: Partial<Omit<SupplierBill, "id" | "entityId">>) => void;
   markBillPaid: (billId: string) => void;
   deleteBill: (billId: string) => void;
   attachPdfToBill: (billId: string, fileName: string, dataUrl?: string) => void;
@@ -207,10 +269,13 @@ interface AccountingContextType {
   addMileageTrip: (trip: Omit<MileageTrip, "id" | "ratePence" | "claimAmount">) => void;
   deleteMileageTrip: (tripId: string) => void;
   reconcileFeedTransaction: (txId: string, matchedNominalCode: string) => void;
+  updateBankTransaction: (txId: string, updates: Partial<Omit<BankFeedTransaction, "id" | "entityId">>) => void;
   deleteBankTransaction: (txId: string) => void;
   createDLAEntry: (entry: Omit<DLAEntry, "id" | "runningBalance">) => void;
+  updateDLAEntry: (entryId: string, updates: Partial<Omit<DLAEntry, "id" | "entityId" | "runningBalance">>) => void;
   deleteDLAEntry: (entryId: string) => void;
   createProperty: (property: Omit<PropertyAsset, "id">) => void;
+  updateProperty: (propertyId: string, updates: Partial<Omit<PropertyAsset, "id" | "entityId">>) => void;
   deleteProperty: (propertyId: string) => void;
   createBankTransaction: (tx: Omit<BankFeedTransaction, "id">) => void;
   postManualJournal: (journal: {
@@ -387,7 +452,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         if (savedEntities) {
           const parsedEntities = JSON.parse(savedEntities);
           if (parsedEntities && typeof parsedEntities === "object") {
-            hydratedEntities = { ...ENTITY_PROFILES, ...parsedEntities };
+            hydratedEntities = reconcileEntities(parsedEntities);
             setEntities(hydratedEntities);
           }
         }
@@ -481,7 +546,7 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         if (savedProps) {
           const parsedProps = JSON.parse(savedProps);
           if (Array.isArray(parsedProps) && parsedProps.length > 0) {
-            setProperties(parsedProps);
+            setProperties(reconcileProperties(parsedProps));
           }
         }
 
@@ -625,13 +690,13 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       .then((res) => {
         if (!res?.cloudAvailable || !res?.payload) return;
         const p = res.payload;
-        if (p.entities && typeof p.entities === "object") setEntities({ ...ENTITY_PROFILES, ...p.entities });
+        if (p.entities && typeof p.entities === "object") setEntities(reconcileEntities(p.entities));
         if (Array.isArray(p.invoices)) setInvoices(p.invoices);
         if (Array.isArray(p.bills)) setBills(p.bills);
         if (Array.isArray(p.bankAccounts)) setBankAccounts(p.bankAccounts);
         if (Array.isArray(p.bankFeed)) setBankFeed(p.bankFeed);
         if (Array.isArray(p.dlaEntries)) setDlaEntries(p.dlaEntries);
-        if (Array.isArray(p.properties)) setProperties(p.properties);
+        if (Array.isArray(p.properties) && p.properties.length > 0) setProperties(reconcileProperties(p.properties));
         if (Array.isArray(p.journals)) setJournals(p.journals);
         if (Array.isArray(p.wfhSessions)) setWfhSessions(p.wfhSessions);
         if (p.wfhUtilitiesByEntity && typeof p.wfhUtilitiesByEntity === "object") {
@@ -1252,11 +1317,96 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
     showToast(`Deleted DLA entry (${target.reference}) and recalculated running balance.`, "info");
   };
 
+  const updateInvoice = (
+    invoiceId: string,
+    updates: Partial<Omit<SalesInvoice, "id" | "entityId">>
+  ) => {
+    setInvoices((prev) =>
+      prev.map((inv) => {
+        if (inv.id !== invoiceId) return inv;
+        const merged = { ...inv, ...updates };
+        const total = Number(merged.totalAmount ?? inv.totalAmount);
+        const isPaid = merged.status === "paid";
+        return {
+          ...merged,
+          totalAmount: total,
+          amountPaid: isPaid ? total : 0,
+          balanceDue: isPaid ? 0 : total,
+        };
+      })
+    );
+    showToast("Sales invoice updated and synced to ledger.");
+  };
+
+  const updateBill = (
+    billId: string,
+    updates: Partial<Omit<SupplierBill, "id" | "entityId">>
+  ) => {
+    setBills((prev) =>
+      prev.map((b) => {
+        if (b.id !== billId) return b;
+        const merged = { ...b, ...updates };
+        const total = Number(merged.totalAmount ?? b.totalAmount);
+        const isPaid = merged.status === "paid";
+        return {
+          ...merged,
+          totalAmount: total,
+          amountPaid: isPaid ? total : 0,
+          balanceDue: isPaid ? 0 : total,
+        };
+      })
+    );
+    showToast("Supplier bill updated and synced to ledger.");
+  };
+
+  const updateBankTransaction = (
+    txId: string,
+    updates: Partial<Omit<BankFeedTransaction, "id" | "entityId">>
+  ) => {
+    setBankFeed((prev) =>
+      prev.map((tx) => (tx.id === txId ? { ...tx, ...updates } : tx))
+    );
+    showToast("Bank transaction updated.");
+  };
+
+  const updateDLAEntry = (
+    entryId: string,
+    updates: Partial<Omit<DLAEntry, "id" | "entityId" | "runningBalance">>
+  ) => {
+    setDlaEntries((prev) => {
+      const updatedList = prev.map((e) => (e.id === entryId ? { ...e, ...updates } : e));
+      const runningByEntity: Record<string, number> = {};
+      return updatedList.map((entry) => {
+        const delta =
+          entry.direction === "inflow_to_company" ? entry.amount : -entry.amount;
+        const nextBalance = Number(((runningByEntity[entry.entityId] || 0) + delta).toFixed(2));
+        runningByEntity[entry.entityId] = nextBalance;
+        return { ...entry, runningBalance: nextBalance };
+      });
+    });
+    showToast("Director's Loan / Owner Capital entry updated and balance recalculated.");
+  };
+
   const createProperty = (propData: Omit<PropertyAsset, "id">) => {
     const id = `prop_${Date.now()}`;
-    const newProp: PropertyAsset = { ...propData, id };
+    const newProp: PropertyAsset = {
+      tenure: "Freehold",
+      customExpenses: [],
+      ...propData,
+      id,
+    };
     setProperties((prev) => [newProp, ...prev]);
     showToast(`New Property Asset registered at ${newProp.addressLine1}.`);
+  };
+
+  const updateProperty = (
+    propertyId: string,
+    updates: Partial<Omit<PropertyAsset, "id" | "entityId">>
+  ) => {
+    setProperties((prev) =>
+      prev.map((p) => (p.id === propertyId ? { ...p, ...updates } : p))
+    );
+    showToast("Property portfolio record updated and synced.");
   };
 
   const createBankTransaction = (txData: Omit<BankFeedTransaction, "id">) => {
@@ -1785,10 +1935,12 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         properties,
         journals,
         createInvoice,
+        updateInvoice,
         markInvoicePaid,
         deleteInvoice,
         attachPdfToInvoice,
         createBill,
+        updateBill,
         markBillPaid,
         deleteBill,
         attachPdfToBill,
@@ -1801,10 +1953,13 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         addMileageTrip,
         deleteMileageTrip,
         reconcileFeedTransaction,
+        updateBankTransaction,
         deleteBankTransaction,
         createDLAEntry,
+        updateDLAEntry,
         deleteDLAEntry,
         createProperty,
+        updateProperty,
         deleteProperty,
         createBankTransaction,
         postManualJournal,

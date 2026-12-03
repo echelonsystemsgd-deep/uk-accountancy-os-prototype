@@ -39,6 +39,7 @@ export default function BankingPage() {
     showToast,
     bankFeed,
     reconcileFeedTransaction,
+    updateBankTransaction,
     deleteBankTransaction,
     createBankTransaction,
     accounts,
@@ -1030,33 +1031,67 @@ export default function BankingPage() {
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between">
-              <span className="text-xs font-mono text-neutral-400">Transaction Amount</span>
-              <span
-                className={`text-lg font-mono font-bold ${
-                  detailTx.type === "credit" ? "text-emerald-400" : "text-white"
-                }`}
-              >
-                {detailTx.type === "credit" ? "+" : "-"}
-                {formatGBP(Math.abs(detailTx.amount))}
-              </span>
-            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                  Description
+                </label>
+                <input
+                  type="text"
+                  value={detailTx.description}
+                  onChange={(e) => setDetailTx({ ...detailTx, description: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                />
+              </div>
 
-            <div>
-              <label className="block text-[11px] font-mono uppercase text-neutral-400 mb-1.5">
-                Assign / Reconcile HMRC Nominal Code
-              </label>
-              <select
-                value={detailNominalCode}
-                onChange={(e) => setDetailNominalCode(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-              >
-                {accounts.map((acc) => (
-                  <option key={acc.code} value={acc.code}>
-                    {acc.code} — {acc.name}
-                  </option>
-                ))}
-              </select>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    value={detailTx.date}
+                    onChange={(e) => setDetailTx({ ...detailTx, date: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Amount (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={detailTx.amount}
+                    onChange={(e) =>
+                      setDetailTx({
+                        ...detailTx,
+                        amount: Number(e.target.value) || 0,
+                        type: Number(e.target.value) >= 0 ? "credit" : "debit",
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                  Assign / Reconcile HMRC Nominal Code
+                </label>
+                <select
+                  value={detailNominalCode}
+                  onChange={(e) => setDetailNominalCode(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                >
+                  {accounts.map((acc) => (
+                    <option key={acc.code} value={acc.code}>
+                      {acc.code} — {acc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 flex-wrap">
@@ -1077,7 +1112,14 @@ export default function BankingPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    reconcileFeedTransaction(detailTx.id, detailNominalCode);
+                    updateBankTransaction(detailTx.id, {
+                      description: detailTx.description,
+                      date: detailTx.date,
+                      amount: detailTx.amount,
+                      type: detailTx.type,
+                      matchedNominalCode: detailNominalCode,
+                      status: "reconciled",
+                    });
                     setDetailTx(null);
                   }}
                   className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"

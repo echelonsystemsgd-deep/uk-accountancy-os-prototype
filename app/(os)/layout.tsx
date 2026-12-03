@@ -53,7 +53,7 @@ export default function OSLayout({ children }: { children: React.ReactNode }) {
       <Header />
       <div className="flex flex-1 w-full max-w-[1600px] mx-auto">
         <Sidebar />
-        <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 pb-32 lg:pb-12 overflow-x-hidden">
+        <main className="flex-1 min-w-0 px-3 pt-4 pb-36 sm:px-6 sm:pt-6 sm:pb-36 lg:px-8 lg:pt-8 lg:pb-12 overflow-x-hidden">
           {children}
         </main>
       </div>

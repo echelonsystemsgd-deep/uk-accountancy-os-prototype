@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 export default function SalesPage() {
-  const { activeEntity, invoices, createInvoice, markInvoicePaid, deleteInvoice, showToast } = useAccounting();
+  const { activeEntity, invoices, createInvoice, updateInvoice, markInvoicePaid, deleteInvoice, showToast } = useAccounting();
 
   const [activeTab, setActiveTab] = useState<"all" | "issued" | "paid">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -905,17 +905,17 @@ export default function SalesPage() {
         onClose={() => setGeneratedPdfPreview(null)}
       />
 
-      {/* Clickable Sales Invoice Detail Modal */}
+      {/* Clickable Sales Invoice Interactive Edit & Detail Modal */}
       {detailInvoice && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
           onClick={() => setDetailInvoice(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 shadow-2xl space-y-4"
+            className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-2xl bg-[#0c0c0c] border border-white/15 shadow-2xl overflow-hidden"
           >
-            <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+            <div className="p-4 sm:p-5 border-b border-white/10 flex items-start justify-between gap-2 flex-shrink-0">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono font-bold text-emerald-400">
@@ -932,11 +932,8 @@ export default function SalesPage() {
                   </span>
                 </div>
                 <h3 className="text-base font-bold text-white mt-1">
-                  {detailInvoice.customerName}
+                  Edit Sales Invoice
                 </h3>
-                {detailInvoice.customerEmail && (
-                  <p className="text-xs text-neutral-400">{detailInvoice.customerEmail}</p>
-                )}
               </div>
               <button
                 type="button"
@@ -947,55 +944,156 @@ export default function SalesPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                <div className="text-[10px] font-mono uppercase text-neutral-400">Net</div>
-                <div className="font-mono font-semibold text-white mt-1">
-                  {formatGBP(detailInvoice.subtotal)}
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Client Name
+                  </label>
+                  <input
+                    type="text"
+                    value={detailInvoice.customerName}
+                    onChange={(e) =>
+                      setDetailInvoice({ ...detailInvoice, customerName: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Invoice #
+                  </label>
+                  <input
+                    type="text"
+                    value={detailInvoice.invoiceNumber}
+                    onChange={(e) =>
+                      setDetailInvoice({ ...detailInvoice, invoiceNumber: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-emerald-500/50"
+                  />
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                <div className="text-[10px] font-mono uppercase text-neutral-400">VAT</div>
-                <div className="font-mono font-semibold text-white mt-1">
-                  {formatGBP(detailInvoice.totalTax)}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Issue Date
+                  </label>
+                  <input
+                    type="date"
+                    value={detailInvoice.issueDate}
+                    onChange={(e) =>
+                      setDetailInvoice({ ...detailInvoice, issueDate: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Due Date
+                  </label>
+                  <input
+                    type="date"
+                    value={detailInvoice.dueDate}
+                    onChange={(e) =>
+                      setDetailInvoice({ ...detailInvoice, dueDate: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={detailInvoice.status}
+                    onChange={(e) =>
+                      setDetailInvoice({
+                        ...detailInvoice,
+                        status: e.target.value as SalesInvoice["status"],
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  >
+                    <option value="issued">Issued (Unpaid)</option>
+                    <option value="paid">Paid (Settled)</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="draft">Draft</option>
+                  </select>
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                <div className="text-[10px] font-mono uppercase text-emerald-300">Gross Total</div>
-                <div className="font-mono font-bold text-emerald-400 mt-1">
-                  {formatGBP(detailInvoice.totalAmount)}
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Net (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={detailInvoice.subtotal}
+                    onChange={(e) => {
+                      const sub = Number(e.target.value) || 0;
+                      setDetailInvoice({
+                        ...detailInvoice,
+                        subtotal: sub,
+                        totalAmount: Number((sub + detailInvoice.totalTax).toFixed(2)),
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    VAT (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={detailInvoice.totalTax}
+                    onChange={(e) => {
+                      const vat = Number(e.target.value) || 0;
+                      setDetailInvoice({
+                        ...detailInvoice,
+                        totalTax: vat,
+                        totalAmount: Number((detailInvoice.subtotal + vat).toFixed(2)),
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-emerald-300 mb-1">
+                    Gross Total (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={detailInvoice.totalAmount}
+                    onChange={(e) =>
+                      setDetailInvoice({ ...detailInvoice, totalAmount: Number(e.target.value) || 0 })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono font-bold text-emerald-300 focus:outline-none"
+                  />
                 </div>
               </div>
             </div>
 
-            <div className="text-xs space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/10">
-              <div className="flex justify-between font-mono text-neutral-400">
-                <span>Issue Date: {detailInvoice.issueDate}</span>
-                <span>Due Date: {detailInvoice.dueDate}</span>
-              </div>
-              {detailInvoice.lines.map((ln, idx) => (
-                <div key={idx} className="flex justify-between text-neutral-200 pt-1 border-t border-white/5">
-                  <span className="truncate pr-2">{ln.description}</span>
-                  <span className="font-mono flex-shrink-0">{formatGBP(ln.quantity * ln.unitAmount)}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(
-                    `${detailInvoice.invoiceNumber} — ${detailInvoice.customerName} — ${formatGBP(detailInvoice.totalAmount)}`
-                  );
-                  showToast(`Copied invoice ${detailInvoice.invoiceNumber} summary.`, "info");
-                }}
-                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy Ref</span>
-              </button>
-              <div className="flex items-center gap-2">
+            <div className="p-4 sm:p-5 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap flex-shrink-0">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(
+                      `${detailInvoice.invoiceNumber} — ${detailInvoice.customerName} — ${formatGBP(detailInvoice.totalAmount)}`
+                    );
+                    showToast(`Copied invoice ${detailInvoice.invoiceNumber} summary.`, "info");
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Ref</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1005,20 +1103,29 @@ export default function SalesPage() {
                   className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white inline-flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  <span>Preview PDF</span>
+                  <span>PDF</span>
                 </button>
-                {detailInvoice.status !== "paid" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      markInvoicePaid(detailInvoice.id);
-                      setDetailInvoice(null);
-                    }}
-                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
-                  >
-                    Mark Paid
-                  </button>
-                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateInvoice(detailInvoice.id, {
+                      customerName: detailInvoice.customerName,
+                      invoiceNumber: detailInvoice.invoiceNumber,
+                      issueDate: detailInvoice.issueDate,
+                      dueDate: detailInvoice.dueDate,
+                      status: detailInvoice.status,
+                      subtotal: detailInvoice.subtotal,
+                      totalTax: detailInvoice.totalTax,
+                      totalAmount: detailInvoice.totalAmount,
+                    });
+                    setDetailInvoice(null);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
+                >
+                  Save Changes
+                </button>
                 <button
                   type="button"
                   onClick={() => {

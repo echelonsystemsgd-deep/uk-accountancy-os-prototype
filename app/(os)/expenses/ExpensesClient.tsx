@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 
 export default function ExpensesPage() {
-  const { activeEntity, bills, createBill, markBillPaid, deleteBill, accounts, properties, showToast } =
+  const { activeEntity, bills, createBill, updateBill, markBillPaid, deleteBill, accounts, properties, showToast } =
     useAccounting();
 
   const [activeTab, setActiveTab] = useState<"all" | "approved" | "paid">("all");
@@ -771,17 +771,17 @@ export default function ExpensesPage() {
         </div>
       )}
 
-      {/* Clickable Supplier Bill Detail Modal */}
+      {/* Clickable Supplier Bill Interactive Edit & Detail Modal */}
       {detailBill && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
           onClick={() => setDetailBill(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-[#0c0c0c] border border-white/15 p-5 shadow-2xl space-y-4"
+            className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-2xl bg-[#0c0c0c] border border-white/15 shadow-2xl overflow-hidden"
           >
-            <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+            <div className="p-4 sm:p-5 border-b border-white/10 flex items-start justify-between gap-2 flex-shrink-0">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono font-bold text-emerald-400">
@@ -797,10 +797,7 @@ export default function ExpensesPage() {
                     {detailBill.status.toUpperCase()}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-white mt-1">{detailBill.supplierName}</h3>
-                <p className="text-xs text-neutral-400">
-                  {detailBill.lines[0]?.description || "Operating Expense"}
-                </p>
+                <h3 className="text-base font-bold text-white mt-1">Edit Supplier Bill</h3>
               </div>
               <button
                 type="button"
@@ -811,42 +808,141 @@ export default function ExpensesPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                <div className="text-[10px] font-mono uppercase text-neutral-400">Net</div>
-                <div className="font-mono font-semibold text-white mt-1">
-                  {formatGBP(detailBill.subtotal)}
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Supplier Name
+                  </label>
+                  <input
+                    type="text"
+                    value={detailBill.supplierName}
+                    onChange={(e) =>
+                      setDetailBill({ ...detailBill, supplierName: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Bill Reference #
+                  </label>
+                  <input
+                    type="text"
+                    value={detailBill.billNumber}
+                    onChange={(e) =>
+                      setDetailBill({ ...detailBill, billNumber: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-emerald-500/50"
+                  />
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                <div className="text-[10px] font-mono uppercase text-neutral-400">VAT Reclaim</div>
-                <div className="font-mono font-semibold text-white mt-1">
-                  {formatGBP(detailBill.totalTax)}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Due Date
+                  </label>
+                  <input
+                    type="date"
+                    value={detailBill.dueDate}
+                    onChange={(e) => setDetailBill({ ...detailBill, dueDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={detailBill.status}
+                    onChange={(e) =>
+                      setDetailBill({
+                        ...detailBill,
+                        status: e.target.value as SupplierBill["status"],
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs text-white focus:outline-none"
+                  >
+                    <option value="approved">Approved (Unpaid)</option>
+                    <option value="paid">Paid (Cleared)</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="draft">Draft</option>
+                  </select>
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                <div className="text-[10px] font-mono uppercase text-emerald-300">Total Payable</div>
-                <div className="font-mono font-bold text-emerald-400 mt-1">
-                  {formatGBP(detailBill.totalAmount)}
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    Net (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={detailBill.subtotal}
+                    onChange={(e) => {
+                      const sub = Number(e.target.value) || 0;
+                      setDetailBill({
+                        ...detailBill,
+                        subtotal: sub,
+                        totalAmount: Number((sub + detailBill.totalTax).toFixed(2)),
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">
+                    VAT (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={detailBill.totalTax}
+                    onChange={(e) => {
+                      const vat = Number(e.target.value) || 0;
+                      setDetailBill({
+                        ...detailBill,
+                        totalTax: vat,
+                        totalAmount: Number((detailBill.subtotal + vat).toFixed(2)),
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-black border border-white/15 text-xs font-mono text-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-emerald-300 mb-1">
+                    Total (£)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={detailBill.totalAmount}
+                    onChange={(e) =>
+                      setDetailBill({ ...detailBill, totalAmount: Number(e.target.value) || 0 })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono font-bold text-emerald-300 focus:outline-none"
+                  />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(
-                    `${detailBill.billNumber} — ${detailBill.supplierName} — ${formatGBP(detailBill.totalAmount)}`
-                  );
-                  showToast(`Copied supplier bill ${detailBill.billNumber} reference.`, "info");
-                }}
-                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy Ref</span>
-              </button>
-              <div className="flex items-center gap-2">
+            <div className="p-4 sm:p-5 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap flex-shrink-0">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(
+                      `${detailBill.billNumber} — ${detailBill.supplierName} — ${formatGBP(detailBill.totalAmount)}`
+                    );
+                    showToast(`Copied supplier bill ${detailBill.billNumber} reference.`, "info");
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-neutral-200 inline-flex items-center gap-1.5"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Ref</span>
+                </button>
                 {detailBill.receiptName && (
                   <button
                     type="button"
@@ -857,21 +953,29 @@ export default function ExpensesPage() {
                     className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white inline-flex items-center gap-1.5"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>View Receipt</span>
+                    <span>Receipt</span>
                   </button>
                 )}
-                {detailBill.status !== "paid" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      markBillPaid(detailBill.id);
-                      setDetailBill(null);
-                    }}
-                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
-                  >
-                    Settle &amp; Clear
-                  </button>
-                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateBill(detailBill.id, {
+                      supplierName: detailBill.supplierName,
+                      billNumber: detailBill.billNumber,
+                      dueDate: detailBill.dueDate,
+                      status: detailBill.status,
+                      subtotal: detailBill.subtotal,
+                      totalTax: detailBill.totalTax,
+                      totalAmount: detailBill.totalAmount,
+                    });
+                    setDetailBill(null);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
+                >
+                  Save Changes
+                </button>
                 <button
                   type="button"
                   onClick={() => {

@@ -22,6 +22,7 @@ import {
   LogOut,
   Plus,
   Trash2,
+  Pencil,
 } from "lucide-react";
 
 export default function Header() {
@@ -29,6 +30,7 @@ export default function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
+  const [isEditEntityOpen, setIsEditEntityOpen] = useState(false);
   const [utcTime, setUtcTime] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -96,7 +98,7 @@ export default function Header() {
                     OS
                   </span>
                 </span>
-                <span className="hidden sm:block text-[10px] text-neutral-400 tracking-wider font-mono truncate">
+                <span className="hidden xl:block text-[10px] text-neutral-400 tracking-wider font-mono truncate">
                   sister platform &bull; mercianwealth.com
                 </span>
               </div>
@@ -261,9 +263,21 @@ export default function Header() {
                     })}
                   </div>
 
-                  {/* Create New Client Dashboard (Master Admin Only) */}
-                  {isMasterAdmin && (
-                    <div className="pt-2 mt-2 border-t border-white/10">
+                  {/* Edit Active Entity Details */}
+                  <div className="pt-2 mt-2 border-t border-white/10 space-y-1.5">
+                    <button
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        setIsEditEntityOpen(true);
+                      }}
+                      className="w-full p-2.5 rounded-lg flex items-center justify-center gap-1.5 bg-white/5 hover:bg-white/10 text-neutral-200 hover:text-white border border-white/10 text-xs font-medium transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Edit Business &amp; Statutory Details</span>
+                    </button>
+
+                    {/* Create New Client Dashboard (Master Admin Only) */}
+                    {isMasterAdmin && (
                       <button
                         onClick={() => {
                           setDropdownOpen(false);
@@ -274,8 +288,8 @@ export default function Header() {
                         <Plus className="w-3.5 h-3.5" />
                         <span>Create New Dashboard</span>
                       </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
                   {/* Return to Public Website */}
                   <div className="pt-2 mt-2 border-t border-white/10 space-y-1">
@@ -363,6 +377,13 @@ export default function Header() {
       <EntityFormModal
         isOpen={isNewEntityOpen}
         onClose={() => setIsNewEntityOpen(false)}
+      />
+
+      {/* Edit Active Entity Details Modal */}
+      <EntityFormModal
+        isOpen={isEditEntityOpen}
+        onClose={() => setIsEditEntityOpen(false)}
+        editingEntity={activeEntity}
       />
     </>
   );

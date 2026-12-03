@@ -223,6 +223,14 @@ export interface DLAEntry {
   reference: string;
 }
 
+export interface PropertyRecurringExpense {
+  id: string;
+  label: string;
+  amount: number;
+  frequency: 'monthly' | 'quarterly' | 'annual';
+  notes?: string;
+}
+
 export interface PropertyAsset {
   id: string;
   entityId: EntityId;
@@ -243,6 +251,22 @@ export interface PropertyAsset {
   depositSchemeRef: string;
   rentStatus: 'current' | 'arrears' | 'vacant';
   capitalAdditionsTotal: number;
+  // Dynamic per-property statutory, letting & recurring expense fields
+  tenure?: 'Freehold' | 'Leasehold' | 'Share of Freehold' | 'Commercial';
+  leaseYearsRemaining?: number;
+  titleNumber?: string;
+  mortgageType?: 'interest_only' | 'repayment' | 'unencumbered';
+  mortgageAccountRef?: string;
+  mortgageInterestRate?: number;
+  lettingAgentName?: string;
+  lettingAgentFeePercent?: number;
+  lettingAgentVatApplicable?: boolean;
+  groundRentAnnual?: number;
+  serviceChargeAnnual?: number;
+  insuranceAnnual?: number;
+  maintenanceReserveMonthly?: number;
+  customExpenses?: PropertyRecurringExpense[];
+  notes?: string;
 }
 
 export interface CT600Computation {
