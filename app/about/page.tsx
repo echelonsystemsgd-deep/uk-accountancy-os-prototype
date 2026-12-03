@@ -3,7 +3,7 @@ import AboutClient from "./AboutClient";
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "About | Sovereign Accounting & Engineering Discipline | Mercian Wealth",
+  title: "About & Engineering Discipline",
   description:
     "We architect bespoke accounting operating systems for UK property SPVs and commercial automation agencies. One discipline, zero hand-offs.",
   alternates: {

@@ -3,7 +3,7 @@ import ContactClient from "./ContactClient";
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Contact | Direct Engineering Desk | Mercian Wealth Accounting",
+  title: "Contact Engineering Desk",
   description:
     "Direct correspondence with the lead software and accounting engineers at Mercian Wealth. Tell us about your UK property SPV or commercial agency.",
   alternates: {

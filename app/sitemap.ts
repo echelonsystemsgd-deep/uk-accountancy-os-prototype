@@ -1,15 +1,14 @@
 import { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/siteConfig";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const currentDate = new Date().toISOString();
+const LAST_MODIFIED = "2026-12-03";
 
-  // Public indexable routes with exact canonical URLs based on all current site pages
+export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     {
       path: "",
       priority: 1.0,
-      changeFrequency: "daily" as const,
+      changeFrequency: "weekly" as const,
     },
     {
       path: "/custom-software",
@@ -37,11 +36,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
     },
     {
-      path: "/login",
-      priority: 0.8,
-      changeFrequency: "monthly" as const,
-    },
-    {
       path: "/privacy",
       priority: 0.5,
       changeFrequency: "yearly" as const,
@@ -50,7 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return routes.map((r) => ({
     url: `${SITE_URL}${r.path}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED,
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));

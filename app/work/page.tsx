@@ -3,7 +3,7 @@ import WorkClient from "./WorkClient";
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Work & Production Systems | Case Studies | Mercian Wealth",
+  title: "Work & Production Systems",
   description:
     "Explore bespoke accounting operating systems and institutional 3D client portals built for UK property SPVs and autonomous automation agencies.",
   alternates: {

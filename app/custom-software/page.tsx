@@ -3,9 +3,9 @@ import CustomSoftwareClient from "./CustomSoftwareClient";
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Custom Accounting Software | Stop Paying Rent on Software | Mercian Wealth",
+  title: "Custom Accounting Software",
   description:
-    "Replace recurring SaaS licence fees with your company’s own sovereign accounting software. Built specifically for UK Property SPVs and technology automation agencies.",
+    "Replace recurring SaaS licence fees with your own sovereign accounting OS. Built for UK property SPVs and commercial automation agencies.",
   alternates: {
     canonical: `${SITE_URL}/custom-software`,
   },

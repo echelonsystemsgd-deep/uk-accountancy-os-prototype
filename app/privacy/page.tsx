@@ -3,7 +3,7 @@ import PrivacyClient from "./PrivacyClient";
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Privacy Notice | Sovereign Data Protection | Mercian Wealth Accounting",
+  title: "Privacy Notice",
   description:
     "Plain-English privacy notice for Mercian Wealth Accounting OS. Zero tracking cookies, private self-hosted infrastructure, and full UK GDPR compliance.",
   alternates: {

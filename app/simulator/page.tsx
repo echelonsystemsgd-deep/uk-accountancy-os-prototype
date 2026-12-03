@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import SimulatorClient from "./SimulatorClient";
 
 export const metadata: Metadata = {
-  title: "Section 24 Tax Simulator | Mercian Wealth Accounting · UK Property Relief",
+  title: "Section 24 Tax Simulator",
   description:
     "Model your Section 24 property tax savings in real time. Compare personal versus corporate SPV mortgage interest relief with live HMRC CT600 calculation.",
   alternates: {

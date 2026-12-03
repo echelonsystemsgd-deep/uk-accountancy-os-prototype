@@ -133,22 +133,9 @@ const jsonLdGraph = {
         "@id": `${SITE_URL}/#organization`,
       },
       "inLanguage": "en-GB",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": {
-          "@type": "EntryPoint",
-          "urlTemplate": `${SITE_URL}/ledger?q={search_term_string}`,
-        },
-        "query-input": "required name=search_term_string",
-      },
     },
     {
-      "@type": [
-        "AccountingService",
-        "FinancialService",
-        "LocalBusiness",
-        "Organization",
-      ],
+      "@type": ["AccountingService", "Organization"],
       "@id": `${SITE_URL}/#organization`,
       "name": SITE_NAME,
       "legalName": "Mercian Wealth Accounting Software",
@@ -166,49 +153,15 @@ const jsonLdGraph = {
       "image": `${SITE_URL}/og-image.png`,
       "foundingDate": "2024",
       "email": "office@mercianwealth.com",
-      "priceRange": "£££",
-      "currenciesAccepted": "GBP",
-      "paymentAccepted": "Bank Transfer, Direct Debit, Open Banking",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "1 Canada Square, Canary Wharf",
-        "addressLocality": "London",
-        "addressRegion": "Greater London",
-        "postalCode": "E14 5AA",
-        "addressCountry": "GB",
+      "areaServed": {
+        "@type": "Country",
+        "name": "United Kingdom",
       },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": 51.5048,
-        "longitude": -0.0195,
-      },
-      "openingHoursSpecification": [
-        {
-          "@type": "OpeningHoursSpecification",
-          "dayOfWeek": [
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-          ],
-          "opens": "08:30",
-          "closes": "18:00",
-        },
-      ],
       "sameAs": [
         "https://github.com/echelonsystemsgd-deep/uk-accountancy-os-prototype",
-        SITE_URL,
         "https://linkedin.com/company/mercian-wealth",
         "https://twitter.com/MercianWealth",
       ],
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "4.98",
-        "reviewCount": "147",
-        "bestRating": "5",
-        "worstRating": "1",
-      },
       "hasOfferCatalog": {
         "@id": `${SITE_URL}/#offercatalog`,
       },

@@ -3,16 +3,16 @@ import LoginClient from "./LoginClient";
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Client Portal Login | Mercian Wealth Accounting · Sovereign Gateway",
+  title: "Client Portal Login",
   description:
-    "Secure biometric and passkey gateway for Mercian Wealth clients. Access property SPV ledgers, statutory tax accounts, and private landlord document vaults.",
+    "Authenticated director portal for Mercian Wealth clients. Sign in to access property SPV ledgers, statutory tax accounts, and private document vaults.",
   alternates: {
     canonical: `${SITE_URL}/login`,
   },
   openGraph: {
     title: "Client Portal Login | Mercian Wealth Accounting",
     description:
-      "Secure biometric and passkey gateway for Mercian Wealth clients. Access property SPV ledgers, statutory tax accounts, and private landlord document vaults.",
+      "Authenticated director portal for Mercian Wealth clients. Sign in to access property SPV ledgers, statutory tax accounts, and private document vaults.",
     url: `${SITE_URL}/login`,
     siteName: SITE_NAME,
     images: [
@@ -32,44 +32,17 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Client Portal Login | Mercian Wealth Accounting",
     description:
-      "Secure client gateway for Mercian Wealth Accounting operating system and private landlord document vault.",
+      "Authenticated director portal for Mercian Wealth Accounting OS and private document vault.",
     images: [`${SITE_URL}/og-image.jpg`],
     creator: TWITTER_HANDLE,
     site: TWITTER_HANDLE,
   },
   robots: {
-    index: true,
-    follow: true,
+    index: false,
+    follow: false,
   },
 };
 
-const breadcrumbJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Home",
-      "item": SITE_URL,
-    },
-    {
-      "@type": "ListItem",
-      "position": 2,
-      "name": "Client Portal Login",
-      "item": `${SITE_URL}/login`,
-    },
-  ],
-};
-
 export default function Page() {
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-      />
-      <LoginClient />
-    </>
-  );
+  return <LoginClient />;
 }

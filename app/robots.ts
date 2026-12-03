@@ -13,7 +13,6 @@ export default function robots(): MetadataRoute.Robots {
           "/about",
           "/contact",
           "/simulator",
-          "/login",
           "/privacy",
         ],
         disallow: [
@@ -27,10 +26,12 @@ export default function robots(): MetadataRoute.Robots {
           "/dla",
           "/tax",
           "/reporting",
+          "/vault",
+          "/allowances",
+          "/admin",
         ],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }
