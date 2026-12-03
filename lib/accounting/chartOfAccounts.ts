@@ -31,10 +31,10 @@ export const LEGACY_WEALTH_ACCOUNTS: NominalAccount[] = [
   // 2000 - 2999: Current Assets
   {
     code: '2000',
-    name: 'Barclays Business Current Account',
+    name: 'Tide Business Current Account',
     classification: 'CurrentAsset',
     defaultTaxType: 'NONE',
-    description: 'Primary operating account for rental collections and utility debits',
+    description: 'Primary Tide SPV operating account for rental collections, DLA transfers, and property payments',
     balance: 0.0,
     isSystem: true,
   },

@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useAccounting } from "@/lib/store";
 import { formatGBP } from "@/lib/accounting/doubleEntryEngine";
+import { parseStatementText } from "@/lib/accounting/ingestionAgent";
 import { UKTaxType } from "@/lib/types/accounting";
 import PdfPreviewViewer from "@/components/shared/PdfPreviewViewer";
 import {
@@ -60,7 +61,7 @@ export default function PdfImportModal({
   defaultMode = "invoice",
   initialFiles = null,
 }: PdfImportModalProps) {
-  const { activeEntity, accounts, createInvoice, createBill, showToast } = useAccounting();
+  const { activeEntity, accounts, createInvoice, createBill, commitIngestionBatch, showToast } = useAccounting();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [mode, setMode] = useState<PdfImportMode>(defaultMode);
@@ -100,6 +101,17 @@ export default function PdfImportModal({
 
     for (const file of list) {
       try {
+        const lowerName = file.name.toLowerCase();
+        // Direct CSV / TSV / TXT Bank Statement auto-ingestion (Tide, Starling, Barclays, Monzo, etc.)
+        if (lowerName.endsWith(".csv") || lowerName.endsWith(".tsv") || lowerName.endsWith(".txt")) {
+          const rawText = await file.text();
+          const stmtRows = parseStatementText(rawText, activeEntity.id, file.name);
+          if (stmtRows.length > 0) {
+            commitIngestionBatch(stmtRows);
+            continue;
+          }
+        }
+
         const fd = new FormData();
         fd.append("file", file);
         fd.append("entityId", activeEntity.id);
@@ -117,6 +129,12 @@ export default function PdfImportModal({
         }
 
         const p = data.parsed;
+
+        // If the uploaded PDF/document is a multi-row Bank Statement, auto-ingest all rows to the ledger!
+        if (p.docCategory === "statement" && Array.isArray(p.statementRows) && p.statementRows.length > 0) {
+          commitIngestionBatch(p.statementRows);
+          continue;
+        }
         const matchedAcct =
           accounts.find((a) => a.code === p.suggestedAccountCode)?.code ||
           (targetMode === "invoice" ? "5000" : "7020");
@@ -369,7 +387,7 @@ export default function PdfImportModal({
             ref={fileInputRef}
             className="hidden"
             multiple
-            accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
+            accept=".pdf,.csv,.tsv,.txt,.png,.jpg,.jpeg,.webp,application/pdf,text/csv,image/*"
             onChange={(e) => {
               if (e.target.files && e.target.files.length > 0) {
                 processFiles(e.target.files, mode);

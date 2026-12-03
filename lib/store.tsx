@@ -1773,31 +1773,90 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
       return { committedCount: 0, totalInflow: 0, totalOutflow: 0 };
     }
 
+    // Deduplicate against existing bankFeed entries for activeEntityId
+    const existingEntityFeed = bankFeed.filter((tx) => tx.entityId === activeEntityId);
+    const existingExternalIds = new Set(
+      existingEntityFeed.map((tx) => tx.externalTransactionId).filter(Boolean) as string[]
+    );
+    const existingFingerprints = new Set(
+      existingEntityFeed.map(
+        (tx) => `${tx.date}|${Number(tx.amount).toFixed(2)}|${tx.description.toLowerCase().trim()}`
+      )
+    );
+
+    const uniqueRows: IngestionStatementRow[] = [];
+    let skippedDuplicates = 0;
+
+    for (const row of approvedRows) {
+      const signedAmt = row.type === "credit" ? Math.abs(row.amount) : -Math.abs(row.amount);
+      const fp = `${row.date}|${Number(signedAmt).toFixed(2)}|${row.description.toLowerCase().trim()}`;
+      const isDupById = Boolean(row.externalTransactionId && existingExternalIds.has(row.externalTransactionId));
+      const isDupByFp = existingFingerprints.has(fp);
+
+      if (isDupById || isDupByFp) {
+        skippedDuplicates++;
+        continue;
+      }
+
+      if (row.externalTransactionId) existingExternalIds.add(row.externalTransactionId);
+      existingFingerprints.add(fp);
+      uniqueRows.push(row);
+    }
+
+    if (uniqueRows.length === 0) {
+      showToast(
+        `All ${skippedDuplicates} transactions were already in your ledger (duplicates safely skipped).`,
+        "info"
+      );
+      return { committedCount: 0, totalInflow: 0, totalOutflow: 0 };
+    }
+
     let totalInflow = 0;
     let totalOutflow = 0;
     const newFeedTxs: BankFeedTransaction[] = [];
+    const newDlaEntries: Array<Omit<DLAEntry, "runningBalance">> = [];
     const entityBanks = bankAccounts.filter((b) => b.entityId === activeEntityId);
-    const targetBankId = entityBanks.find((b) => b.type === "current")?.id || entityBanks[0]?.id || "bank_default";
+    const detectedBankName =
+      uniqueRows.find((r) => r.bankName)?.bankName ||
+      (activeEntityId === "legacy_wealth" ? "Tide Banking" : "Starling Bank");
+    const detectedSortCode =
+      uniqueRows.find((r) => r.sortCode)?.sortCode ||
+      (detectedBankName.toLowerCase().includes("tide") ? "04-06-05" : "60-83-71");
+    const detectedAcctNum = uniqueRows.find((r) => r.accountNumber)?.accountNumber || "AUTO-SYNC";
 
-    // Track adjustments to nominal accounts
+    // Match an existing bank account for this specific bank (by bankName or accountNumber),
+    // so multi-bank entities (e.g. Tide + Barclays + Starling) never overwrite each other's balances.
+    const existingMatchingBank =
+      entityBanks.find(
+        (b) =>
+          (detectedAcctNum !== "AUTO-SYNC" && b.accountNumber === detectedAcctNum) ||
+          b.bankName.toLowerCase() === detectedBankName.toLowerCase() ||
+          b.name.toLowerCase().includes(detectedBankName.split(" ")[0].toLowerCase())
+      ) || null;
+    const targetBankId = existingMatchingBank?.id || `bank_${activeEntityId}_${detectedBankName.toLowerCase().replace(/[^a-z0-9]/g, "")}_${Date.now()}`;
+
+    // Track adjustments to nominal accounts (using 2000 = Business Current Account)
     const adjustmentsDelta: Record<string, number> = {};
 
-    // Sort batch chronologically before posting to feed & journals
-    const orderedRows = [...approvedRows].sort((a, b) => a.date.localeCompare(b.date));
+    // Sort batch chronologically before posting to feed, DLA, & journals
+    const orderedRows = [...uniqueRows].sort((a, b) => a.date.localeCompare(b.date));
     const batchJournals: JournalEntry[] = [];
+    const ts = Date.now();
 
     orderedRows.forEach((row, idx) => {
       const isCredit = row.type === "credit";
-      const absAmt = Math.abs(row.amount);
+      const absAmt = Number(Math.abs(row.amount).toFixed(2));
 
       if (isCredit) {
-        totalInflow += absAmt;
+        totalInflow = Number((totalInflow + absAmt).toFixed(2));
       } else {
-        totalOutflow += absAmt;
+        totalOutflow = Number((totalOutflow + absAmt).toFixed(2));
       }
 
+      const targetCode = row.accountCode || (isCredit ? "5000" : "7050");
+
       newFeedTxs.push({
-        id: `feed_${Date.now()}_${idx}`,
+        id: `feed_${ts}_${idx}`,
         bankAccountId: targetBankId,
         entityId: activeEntityId,
         date: row.date,
@@ -1805,30 +1864,48 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         amount: isCredit ? absAmt : -absAmt,
         type: row.type,
         status: "reconciled",
-        matchedNominalCode: row.accountCode,
-        suggestedAccountCode: row.accountCode,
+        matchedNominalCode: targetCode,
+        suggestedAccountCode: targetCode,
         confidenceScore: row.confidence,
         attachmentName: row.sourceFile,
+        externalTransactionId: row.externalTransactionId,
+        clearedBalance: row.clearedBalance,
+        bankCategory: row.bankCategory,
+        transactionType: row.transactionType,
       });
 
-      const targetCode = row.accountCode || (isCredit ? "4000" : "7010");
       const targetAcct = getAccountByCode(targetCode, activeEntityId);
       const isTargetCreditNormal = targetAcct ? isCreditNormal(targetAcct.classification) : false;
 
+      // Double-entry update: Cash leg is ALWAYS Nominal 2000 (Current Asset — Debit normal)
       if (isCredit) {
-        adjustmentsDelta["1200"] = (adjustmentsDelta["1200"] || 0) + absAmt;
+        adjustmentsDelta["2000"] = Number(((adjustmentsDelta["2000"] || 0) + absAmt).toFixed(2));
         const netDelta = isTargetCreditNormal ? absAmt : -absAmt;
-        adjustmentsDelta[targetCode] = (adjustmentsDelta[targetCode] || 0) + netDelta;
+        adjustmentsDelta[targetCode] = Number(((adjustmentsDelta[targetCode] || 0) + netDelta).toFixed(2));
       } else {
-        adjustmentsDelta["1200"] = (adjustmentsDelta["1200"] || 0) - absAmt;
+        adjustmentsDelta["2000"] = Number(((adjustmentsDelta["2000"] || 0) - absAmt).toFixed(2));
         const netDelta = isTargetCreditNormal ? -absAmt : absAmt;
-        adjustmentsDelta[targetCode] = (adjustmentsDelta[targetCode] || 0) + netDelta;
+        adjustmentsDelta[targetCode] = Number(((adjustmentsDelta[targetCode] || 0) + netDelta).toFixed(2));
+      }
+
+      // Auto-sync Director's Loan Account (Nominal 3200) to DLA Ledger
+      if (targetCode === "3200") {
+        newDlaEntries.push({
+          id: `dla_ing_${ts}_${idx}`,
+          entityId: activeEntityId,
+          date: row.date,
+          description: row.description,
+          type: isCredit ? "injection" : "repayment",
+          amount: absAmt,
+          direction: isCredit ? "inflow_to_company" : "outflow_to_director",
+          reference: row.rawReference || row.externalTransactionId || `DLA-${row.date.replace(/-/g, "")}`,
+        });
       }
 
       batchJournals.push({
-        id: `jnl_ing_${Date.now()}_${idx}`,
+        id: `jnl_ing_${ts}_${idx}`,
         entityId: activeEntityId,
-        docNumber: row.rawReference || `ING-${row.date.replace(/-/g, "")}-${idx + 1}`,
+        docNumber: row.rawReference || `ING-${row.date.replace(/-/g, "")}-${String(idx + 1).padStart(2, "0")}`,
         date: row.date,
         narration: `${row.description}${row.sourceFile ? ` [${row.sourceFile}]` : ""}`,
         status: "posted",
@@ -1837,65 +1914,96 @@ export function AccountingProvider({ children }: { children: React.ReactNode }) 
         createdAt: new Date().toISOString(),
         lines: isCredit
           ? [
-              { id: `jl_d_${Date.now()}_${idx}`, accountCode: "1200", description: row.description, debit: absAmt, credit: 0, taxType: "NONE" },
-              { id: `jl_c_${Date.now()}_${idx}`, accountCode: targetCode, description: row.description, debit: 0, credit: absAmt, taxType: row.taxType },
+              { id: `jl_d_${ts}_${idx}`, accountCode: "2000", description: row.description, debit: absAmt, credit: 0, taxType: "NONE" },
+              { id: `jl_c_${ts}_${idx}`, accountCode: targetCode, description: row.description, debit: 0, credit: absAmt, taxType: row.taxType },
             ]
           : [
-              { id: `jl_d_${Date.now()}_${idx}`, accountCode: targetCode, description: row.description, debit: absAmt, credit: 0, taxType: row.taxType },
-              { id: `jl_c_${Date.now()}_${idx}`, accountCode: "1200", description: row.description, debit: 0, credit: absAmt, taxType: "NONE" },
+              { id: `jl_d_${ts}_${idx}`, accountCode: targetCode, description: row.description, debit: absAmt, credit: 0, taxType: row.taxType },
+              { id: `jl_c_${ts}_${idx}`, accountCode: "2000", description: row.description, debit: 0, credit: absAmt, taxType: "NONE" },
             ],
       });
     });
 
-    const netCashChange = totalInflow - totalOutflow;
-    setBankAccounts((prev) =>
-      prev.map((b) =>
-        b.id === targetBankId ? { ...b, balance: b.balance + netCashChange } : b
-      )
-    );
+    const netCashChange = Number((totalInflow - totalOutflow).toFixed(2));
+    const latestDate = orderedRows[orderedRows.length - 1]?.date || new Date().toISOString().split("T")[0];
+    // Find latest statement cleared balance if available (rows are sorted oldest -> newest)
+    const latestClearedRow = [...orderedRows].reverse().find((r) => typeof r.clearedBalance === "number");
+
+    if (!existingMatchingBank) {
+      const shortBank = detectedBankName.replace(/\s+(UK\s+)?Plc$/i, "").replace(/\s+Group$/i, "");
+      const newBank: BankAccount = {
+        id: targetBankId,
+        entityId: activeEntityId,
+        name: shortBank.toLowerCase().includes("bank")
+          ? `${shortBank} Business Current Account`
+          : `${shortBank} Business Current Account`,
+        bankName: detectedBankName,
+        accountNumber: detectedAcctNum,
+        sortCode: detectedSortCode,
+        type: "current",
+        balance:
+          typeof latestClearedRow?.clearedBalance === "number"
+            ? latestClearedRow.clearedBalance
+            : netCashChange,
+        currency: "GBP",
+        lastReconciledDate: latestDate,
+      };
+      setBankAccounts((prev) => [...prev, newBank]);
+    } else {
+      setBankAccounts((prev) =>
+        prev.map((b) =>
+          b.id === targetBankId
+            ? {
+                ...b,
+                balance:
+                  typeof latestClearedRow?.clearedBalance === "number" && existingEntityFeed.length === 0
+                    ? latestClearedRow.clearedBalance
+                    : Number((b.balance + netCashChange).toFixed(2)),
+                lastReconciledDate: latestDate,
+              }
+            : b
+        )
+      );
+    }
 
     setBankFeed((prev) =>
       [...newFeedTxs, ...prev].sort((a, b) => b.date.localeCompare(a.date))
     );
     setJournals((prev) => [...batchJournals, ...prev]);
 
+    if (newDlaEntries.length > 0) {
+      setDlaEntries((prev) => {
+        const merged = [
+          ...prev,
+          ...newDlaEntries.map((e) => ({ ...e, runningBalance: 0 })),
+        ].sort((a, b) => a.date.localeCompare(b.date));
+        const runningByEntity: Record<string, number> = {};
+        return merged.map((entry) => {
+          const delta = entry.direction === "inflow_to_company" ? entry.amount : -entry.amount;
+          const nextBalance = Number(((runningByEntity[entry.entityId] || 0) + delta).toFixed(2));
+          runningByEntity[entry.entityId] = nextBalance;
+          return { ...entry, runningBalance: nextBalance };
+        });
+      });
+    }
+
     setAccountAdjustments((prev) => {
       const next = { ...prev };
       Object.entries(adjustmentsDelta).forEach(([code, delta]) => {
-        next[code] = (next[code] || 0) + delta;
+        next[code] = Number(((next[code] || 0) + delta).toFixed(2));
       });
       return next;
     });
 
-    const jnlId = `jnl_batch_${Date.now()}`;
-    const batchJournal: JournalEntry = {
-      id: jnlId,
-      entityId: activeEntityId,
-      docNumber: `BATCH-${new Date().toISOString().split("T")[0].replace(/-/g, "")}-${String(journals.length + 1).padStart(2, "0")}`,
-      date: new Date().toISOString().split("T")[0],
-      narration: `Automated Ingestion Batch: ${approvedRows.length} transactions processed from statement`,
-      status: "posted",
-      totalDebit: totalInflow + totalOutflow,
-      totalCredit: totalInflow + totalOutflow,
-      createdAt: new Date().toISOString(),
-      lines: approvedRows.map((r, i) => ({
-        id: `jl_b_${Date.now()}_${i}`,
-        accountCode: r.accountCode,
-        description: r.description,
-        debit: r.type === "debit" ? Math.abs(r.amount) : 0,
-        credit: r.type === "credit" ? Math.abs(r.amount) : 0,
-        taxType: r.taxType,
-      })),
-    };
-    setJournals((prev) => [batchJournal, ...prev]);
-
+    const dlaSuffix = newDlaEntries.length > 0 ? ` · ${newDlaEntries.length} DLA entries synced` : "";
+    const dupSuffix = skippedDuplicates > 0 ? ` · ${skippedDuplicates} duplicates skipped` : "";
     showToast(
-      `Ingested ${approvedRows.length} transactions. Net cash change: £${netCashChange.toLocaleString(undefined, { minimumFractionDigits: 2 })} posted to General Ledger.`,
+      `Ingested ${uniqueRows.length} transactions (Net cash: £${netCashChange.toLocaleString(undefined, { minimumFractionDigits: 2 })})${dlaSuffix}${dupSuffix}.`,
       "success"
     );
 
     return {
-      committedCount: approvedRows.length,
+      committedCount: uniqueRows.length,
       totalInflow,
       totalOutflow,
     };

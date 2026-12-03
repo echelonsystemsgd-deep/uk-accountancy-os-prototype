@@ -209,6 +209,10 @@ export interface BankFeedTransaction {
   confidenceScore?: number;
   attachmentName?: string;
   attachmentDataUrl?: string;
+  externalTransactionId?: string;
+  clearedBalance?: number;
+  bankCategory?: string;
+  transactionType?: string;
 }
 
 export interface DLAEntry {
@@ -340,6 +344,13 @@ export interface IngestionStatementRow {
   propertyId?: string;
   sourceFile?: string;
   rawReference?: string;
+  externalTransactionId?: string;
+  clearedBalance?: number;
+  bankCategory?: string;
+  transactionType?: string;
+  bankName?: string;
+  sortCode?: string;
+  accountNumber?: string;
 }
 
 export interface AccountantVerificationPackData {

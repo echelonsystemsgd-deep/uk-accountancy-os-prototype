@@ -12,7 +12,6 @@ import {
 import { computeUKTaxOptimisation } from "@/lib/accounting/ukTaxOptimiser";
 import { generateAccountantPackPDF } from "@/lib/accounting/pdfEngine";
 import SpreadsheetLedger from "@/components/dashboard/SpreadsheetLedger";
-import PdfImportModal from "@/components/shared/PdfImportModal";
 import EntityFormModal from "@/components/shared/EntityFormModal";
 import GeneratedPdfPreviewModal, { PreviewPdfPayload } from "@/components/shared/GeneratedPdfPreviewModal";
 import VaultAccordion from "@/components/vault/VaultAccordion";
@@ -88,7 +87,6 @@ export default function DashboardPage() {
 
   const isSpv = activeEntity.entityType === "spv_property";
   const [activeChartTab, setActiveChartTab] = useState<"bars" | "area">("bars");
-  const [isPdfImportOpen, setIsPdfImportOpen] = useState(false);
   const [confirmClearEntity, setConfirmClearEntity] = useState(false);
   const [isEditEntityOpen, setIsEditEntityOpen] = useState(false);
   const [isNewEntityOpen, setIsNewEntityOpen] = useState(false);
@@ -595,14 +593,18 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          {/* Direct Multi-PDF Paid/Historic Invoice & Bill Import Button */}
+          {/* Jump to the Single Unified Upload Files Hub */}
           <button
-            onClick={() => setIsPdfImportOpen(true)}
+            onClick={() => {
+              document
+                .getElementById("universal-upload-hub")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white text-black hover:bg-neutral-200 text-xs font-semibold transition-all shadow-sm"
-            title="Import already-paid or current PDF invoices & supplier bills with auto-extraction"
+            title="Upload any bank CSV, PDF invoice, supplier bill, or receipt in one place"
           >
             <UploadCloud className="w-3.5 h-3.5 text-black" />
-            <span>Import Paid PDFs</span>
+            <span>Upload Files</span>
           </button>
 
           {/* Edit Current Dashboard Details */}
@@ -1299,13 +1301,6 @@ export default function DashboardPage() {
           </Link>
         </div>
       )}
-
-      {/* Universal Multi-PDF Paid / Historic Invoice & Bill Import Modal */}
-      <PdfImportModal
-        isOpen={isPdfImportOpen}
-        onClose={() => setIsPdfImportOpen(false)}
-        defaultMode={isSpv ? "bill" : "invoice"}
-      />
 
       {/* Edit Current Dashboard Modal */}
       <EntityFormModal

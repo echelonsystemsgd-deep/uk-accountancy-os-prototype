@@ -79,14 +79,40 @@ export const UK_BANKS: UKBankOption[] = [
   },
 ];
 
+export function getDefaultSortCodeForBank(bankName: string): string {
+  const lower = bankName.toLowerCase();
+  if (lower.includes("tide")) return "04-06-05";
+  if (lower.includes("starling")) return "60-83-71";
+  if (lower.includes("barclays")) return "20-45-78";
+  if (lower.includes("monzo")) return "04-00-04";
+  if (lower.includes("revolut")) return "04-00-75";
+  if (lower.includes("hsbc")) return "40-11-18";
+  if (lower.includes("natwest") || lower.includes("rbs")) return "60-00-01";
+  if (lower.includes("lloyds") || lower.includes("halifax")) return "30-90-89";
+  if (lower.includes("santander")) return "09-01-28";
+  if (lower.includes("metro")) return "23-05-80";
+  if (lower.includes("wise")) return "23-14-70";
+  return "04-06-05";
+}
+
+export interface TransactionClassificationContext {
+  from?: string;
+  to?: string;
+  reference?: string;
+  categoryName?: string;
+  transactionType?: string;
+}
+
 /**
  * Intelligent AI Rule Engine: Classifies raw bank transactions into UK nominal accounts
+ * Aligned 100% with chartOfAccounts.ts (LEGACY_WEALTH_ACCOUNTS & MERCIAN_AUTOMATION_ACCOUNTS).
  */
 export function classifyTransaction(
   entityId: EntityId,
   description: string,
   amount: number,
-  type: "credit" | "debit"
+  type: "credit" | "debit",
+  context?: TransactionClassificationContext
 ): {
   accountCode: string;
   accountName: string;
@@ -95,14 +121,71 @@ export function classifyTransaction(
   reasoning: string;
   propertyId?: string;
 } {
-  const desc = description.toLowerCase();
+  const from = (context?.from || "").toLowerCase();
+  const to = (context?.to || "").toLowerCase();
+  const ref = (context?.reference || "").toLowerCase();
+  const cat = (context?.categoryName || "").toLowerCase();
+  const txType = (context?.transactionType || "").toLowerCase();
+  const desc = `${description} ${ref} ${from} ${to}`.toLowerCase();
   const isCredit = type === "credit" || amount > 0;
+  const absAmt = Math.abs(amount);
 
   // ==========================================
   // 1. PROPERTY SPV (legacy_wealth)
   // ==========================================
   if (entityId === "legacy_wealth") {
-    // Rental Inflows
+    // 1A. Director's Loan Account (DLA — 3200): MUST be checked BEFORE rental income!
+    // Personal funds injected by Sukhpreet Kaur or repaid to director are NON-TAXABLE.
+    const descAndRef = `${description} ${ref}`.toLowerCase();
+    const isDirectorTransfer =
+      (isCredit && from.includes("sukhpreet")) ||
+      (!isCredit && to.includes("sukhpreet")) ||
+      descAndRef.includes("sukhpreet") ||
+      descAndRef.includes("director fund") ||
+      descAndRef.includes("director add") ||
+      descAndRef.includes("director loan") ||
+      descAndRef.includes("deposit flat") ||
+      descAndRef.includes("deed of variation") ||
+      descAndRef.includes("ila solicitor") ||
+      /\bdla\b/.test(descAndRef) ||
+      descAndRef.includes("capital inject") ||
+      descAndRef.includes("owner transfer") ||
+      descAndRef.includes("personal transfer") ||
+      descAndRef.includes("drawings");
+
+    if (isDirectorTransfer) {
+      return {
+        accountCode: "3200",
+        accountName: "Director Loan Account (Sukhpreet Kaur)",
+        taxType: "NONE",
+        confidence: 0.99,
+        reasoning: isCredit
+          ? "Director capital injection into SPV (DLA credit). Non-taxable & repayable to Sukhpreet Kaur tax-free."
+          : "Director Loan Account repayment/drawing. Non-deductible balance sheet movement.",
+      };
+    }
+
+    // 1B. Card Refunds / Expense Offsets: MUST be checked BEFORE rental income!
+    if (isCredit && (txType.includes("refund") || desc.includes("cardrefund") || desc.includes("refund"))) {
+      if (desc.includes("mortgage") || cat.includes("loan")) {
+        return {
+          accountCode: "7010",
+          accountName: "SPV Mortgage Loan Interest (Section 24)",
+          taxType: "NONE",
+          confidence: 0.97,
+          reasoning: "Mortgage lender card refund — offsets mortgage finance cost (not taxable rental income).",
+        };
+      }
+      return {
+        accountCode: "7050",
+        accountName: "Accountancy, Legal & Compliance Fees",
+        taxType: "NONE",
+        confidence: 0.92,
+        reasoning: "Supplier card refund — offsets operating expense rather than inflating rental turnover.",
+      };
+    }
+
+    // 1C. Residential Rental Inflows (5000)
     if (
       isCredit ||
       desc.includes("rent") ||
@@ -111,18 +194,58 @@ export function classifyTransaction(
       desc.includes("standing order") ||
       desc.includes("tenant")
     ) {
+      if (isCredit) {
+        return {
+          accountCode: "5000",
+          accountName: "Residential Property Rental Turnover",
+          taxType: "EXEMPTOUTPUT",
+          confidence: 0.96,
+          reasoning: "Residential tenancy rental inflow. FRS 105/102 VAT-exempt property income.",
+        };
+      }
+    }
+
+    // 1D. Property Acquisition & Conveyancing Completion Funds (1000 — Fixed Asset)
+    if (
+      desc.includes("gardner champion") ||
+      desc.includes("completion") ||
+      desc.includes("stamp duty") ||
+      desc.includes("sdlt") ||
+      desc.includes("land registry") ||
+      desc.includes("conveyanc") ||
+      (absAmt >= 5000 && (desc.includes("solicitor") || desc.includes("lawyers") || desc.includes("property purchase")))
+    ) {
       return {
-        accountCode: "4000",
-        accountName: "Rental Income - Residential Portfolios",
-        taxType: "EXEMPTOUTPUT",
-        confidence: 0.98,
-        reasoning: "Matched residential tenancy rental payment. FRS 102 VAT-exempt income.",
+        accountCode: "1000",
+        accountName: "Freehold Investment Properties",
+        taxType: "NONE",
+        confidence: 0.97,
+        reasoning: "Property acquisition / solicitor completion & conveyancing cost. Capitalized to Balance Sheet (CGT base cost).",
       };
     }
 
-    // Mortgage Interest (Paragon, Shawbrook, Aldermore, The Mortgage Works, Fleet, etc.)
+    // 1E. Capital Enhancements & Structural Additions (1010 — Fixed Asset)
+    if (
+      desc.includes("refurbishment - structural") ||
+      desc.includes("extension") ||
+      desc.includes("loft conversion") ||
+      desc.includes("architect") ||
+      desc.includes("planning") ||
+      desc.includes("builder deposit")
+    ) {
+      return {
+        accountCode: "1010",
+        accountName: "Capital Enhancements & Additions",
+        taxType: "NONE",
+        confidence: 0.93,
+        reasoning: "Capital improvement enhancing property value; capitalized to Balance Sheet (CGT base cost).",
+      };
+    }
+
+    // 1F. SPV Mortgage Loan Interest & Lender Fees (7010 — 100% Section 24 Allowable)
     if (
       desc.includes("mortgage") ||
+      desc.includes("bm mortgage") ||
       desc.includes("paragon") ||
       desc.includes("shawbrook") ||
       desc.includes("aldermore") ||
@@ -130,24 +253,53 @@ export function classifyTransaction(
       desc.includes("tmw") ||
       desc.includes("fleet") ||
       desc.includes("keystone") ||
-      desc.includes("loan int")
+      desc.includes("landbay") ||
+      desc.includes("precise") ||
+      desc.includes("kent reliance") ||
+      desc.includes("loan int") ||
+      cat === "loans"
     ) {
       return {
-        accountCode: "8000",
-        accountName: "Mortgage & Commercial Loan Interest (S24 SPV Relief)",
+        accountCode: "7010",
+        accountName: "SPV Mortgage Loan Interest (Section 24)",
         taxType: "NONE",
         confidence: 0.97,
-        reasoning: "Identified commercial buy-to-let mortgage interest. 100% corporation tax relief for corporate SPVs.",
+        reasoning: "Commercial BTL/SPV mortgage finance charge. 100% allowable corporate finance expense.",
       };
     }
 
-    // Property Repairs & Maintenance (Screwfix, British Gas, Plumber, Handyman)
+    // 1G. Letting Agency & Property Management Fees (7030)
+    if (
+      desc.includes("openrent") ||
+      desc.includes("letting") ||
+      desc.includes("agent") ||
+      desc.includes("foxtons") ||
+      desc.includes("management fee") ||
+      desc.includes("dexters") ||
+      desc.includes("zoopla") ||
+      desc.includes("rightmove") ||
+      desc.includes("spareroom")
+    ) {
+      return {
+        accountCode: "7030",
+        accountName: "Letting Agency & Management Fees",
+        taxType: "NONE",
+        confidence: 0.95,
+        reasoning: "Letting platform subscription, tenant-find, or managing agent commission.",
+      };
+    }
+
+    // 1H. Property Maintenance, Repairs & Gas Safety (7020)
     if (
       desc.includes("screwfix") ||
       desc.includes("toolstation") ||
       desc.includes("plumb") ||
       desc.includes("boiler") ||
       desc.includes("gas safe") ||
+      desc.includes("cp12") ||
+      desc.includes("eicr") ||
+      desc.includes("epc") ||
+      desc.includes("british gas") ||
       desc.includes("electric") ||
       desc.includes("lock") ||
       desc.includes("drain") ||
@@ -160,15 +312,15 @@ export function classifyTransaction(
       desc.includes("b&q")
     ) {
       return {
-        accountCode: "7200",
-        accountName: "Property Repairs, Maintenance & Refurbishment",
+        accountCode: "7020",
+        accountName: "Property Maintenance & Gas Safety",
         taxType: "NONE",
         confidence: 0.94,
-        reasoning: "Allowable revenue repair expense under HMRC property business income manual.",
+        reasoning: "Allowable revenue repair or statutory property safety compliance cost.",
       };
     }
 
-    // Landlord & Property Insurance
+    // 1I. Landlord Buildings & Liability Insurance (7040)
     if (
       desc.includes("insurance") ||
       desc.includes("direct line") ||
@@ -178,97 +330,54 @@ export function classifyTransaction(
       desc.includes("policy")
     ) {
       return {
-        accountCode: "7030",
-        accountName: "Landlord, Building & Rent Guarantee Insurance",
+        accountCode: "7040",
+        accountName: "Landlord Buildings & Liability Insurance",
         taxType: "EXEMPTEXPENSES",
         confidence: 0.96,
         reasoning: "Property insurance premium. IPT included, exempt from UK VAT.",
       };
     }
 
-    // Letting Agent & Property Management Fees
+    // 1J. Accountancy, Legal, Compliance, Postage & Bank Fees (7050)
     if (
-      desc.includes("letting") ||
-      desc.includes("agent") ||
-      desc.includes("openrent") ||
-      desc.includes("foxtons") ||
-      desc.includes("management fee") ||
-      desc.includes("dexters") ||
-      desc.includes("zoopla") ||
-      desc.includes("rightmove")
+      desc.includes("coreadviz") ||
+      desc.includes("accountant") ||
+      desc.includes("companies house") ||
+      desc.includes("cs01") ||
+      desc.includes("hmrc") ||
+      desc.includes("lawyers online") ||
+      desc.includes("solicitor") ||
+      desc.includes("legal") ||
+      desc.includes("tide") ||
+      desc.includes("bank fee") ||
+      desc.includes("transaction_fees") ||
+      desc.includes("service fee") ||
+      desc.includes("post office") ||
+      desc.includes("royal mail") ||
+      desc.includes("postage") ||
+      cat.includes("professional fees") ||
+      cat.includes("bank fees") ||
+      cat.includes("shipping") ||
+      txType === "fee"
     ) {
-      return {
-        accountCode: "7020",
-        accountName: "Letting Agency & Property Management Fees",
-        taxType: "NONE",
-        confidence: 0.93,
-        reasoning: "Third-party managing agent commission & tenant find fees.",
-      };
-    }
-
-    // Ground Rent & Service Charges
-    if (
-      desc.includes("ground rent") ||
-      desc.includes("service charge") ||
-      desc.includes("freeholder") ||
-      desc.includes("managing agents")
-    ) {
-      return {
-        accountCode: "7040",
-        accountName: "Ground Rent & Leasehold Service Charges",
-        taxType: "NONE",
-        confidence: 0.95,
-        reasoning: "Contractual leasehold charges paid to superior landlord.",
-      };
-    }
-
-    // Capital Property Additions
-    if (
-      desc.includes("refurbishment - structural") ||
-      desc.includes("extension") ||
-      desc.includes("loft conversion") ||
-      desc.includes("architect") ||
-      desc.includes("planning") ||
-      desc.includes("builder deposit")
-    ) {
-      return {
-        accountCode: "1100",
-        accountName: "Freehold / Leasehold Property Asset Additions",
-        taxType: "NONE",
-        confidence: 0.91,
-        reasoning: "Capital improvement enhancing property asset value; capitalized to Balance Sheet.",
-      };
-    }
-
-    // Bank Charges (Tide / ClearBank)
-    if (desc.includes("tide") || desc.includes("bank fee") || desc.includes("service fee")) {
-      return {
-        accountCode: "7070",
-        accountName: "Bank Account & Transaction Service Charges",
-        taxType: "EXEMPTEXPENSES",
-        confidence: 0.95,
-        reasoning: "Tide banking platform subscription or clearing fee.",
-      };
-    }
-
-    // Accountancy & Compliance
-    if (desc.includes("accountant") || desc.includes("companies house") || desc.includes("hmrc")) {
       return {
         accountCode: "7050",
-        accountName: "Accountancy, Audit & Statutory Filing Fees",
+        accountName: "Accountancy, Legal & Compliance Fees",
         taxType: "NONE",
-        confidence: 0.92,
-        reasoning: "Statutory filing or certified accountant audit expense.",
+        confidence: 0.94,
+        reasoning: "Allowable SPV professional, legal, statutory filing, postage, or bank fee.",
       };
     }
 
     // Default Fallback for SPV
     return {
-      accountCode: isCredit ? "4000" : "7900",
-      accountName: isCredit ? "Rental Income - Residential Portfolios" : "Sundry Property Expenses",
-      taxType: "NONE",
-      confidence: 0.75,
-      reasoning: "General property operation cashflow item.",
+      accountCode: isCredit ? "5000" : "7050",
+      accountName: isCredit
+        ? "Residential Property Rental Turnover"
+        : "Accountancy, Legal & Compliance Fees",
+      taxType: isCredit ? "EXEMPTOUTPUT" : "NONE",
+      confidence: 0.78,
+      reasoning: "General SPV operating cashflow item — review nominal code if needed.",
     };
   }
 
@@ -276,48 +385,43 @@ export function classifyTransaction(
   // 2. AI AUTOMATION AGENCY (mercian_automation)
   // ==========================================
   if (entityId === "mercian_automation") {
-    // Client Inflows / Retainers
+    const descAndRef = `${description} ${ref}`.toLowerCase();
+    // Owner / Director transfers & ATM drawings -> 3200 (non-taxable)
+    // Note: Check description/ref (and From on credits / To on debits) so cardholder Payer column on Revolut card spend (e.g. Vercel) is never misclassified.
     if (
-      isCredit ||
-      desc.includes("retainer") ||
-      desc.includes("invoice") ||
-      desc.includes("consulting") ||
-      desc.includes("software dev") ||
-      desc.includes("automation fee")
+      (isCredit && from.includes("gurtej")) ||
+      (!isCredit && to.includes("gurtej")) ||
+      /owed\s*money|gurtej|director|capital\s*inject|owner\s*transfer|personal\s*transfer|cash\s*machine|\batm\b|cash\s*withdrawal|drawings/.test(
+        descAndRef
+      )
     ) {
       return {
-        accountCode: "4000",
-        accountName: "AI Systems & Autonomous Workflow Retainers",
-        taxType: "OUTPUT2", // 20% Standard UK VAT
-        confidence: 0.98,
-        reasoning: "B2B AI engineering service delivery. Standard 20% UK VAT applicable.",
+        accountCode: "3200",
+        accountName: "Director / Owner Capital & Drawings",
+        taxType: "NONE",
+        confidence: 0.96,
+        reasoning: "Owner capital introduction or personal drawing — non-taxable balance sheet transfer.",
       };
     }
 
-    // AI API Providers & Token Usage
+    // Client Inflows / Retainers (5000)
+    if (isCredit) {
+      return {
+        accountCode: "5000",
+        accountName: "AI Automation Retainers & Consulting",
+        taxType: "NONE",
+        confidence: 0.96,
+        reasoning: "Trading revenue inflow from client invoice or retainer.",
+      };
+    }
+
+    // Cloud Hosting, AI APIs & Infrastructure (7020)
     if (
       desc.includes("openai") ||
       desc.includes("anthropic") ||
       desc.includes("chatgpt") ||
       desc.includes("claude") ||
       desc.includes("elevenlabs") ||
-      desc.includes("midjourney") ||
-      desc.includes("perplexity") ||
-      desc.includes("replicate") ||
-      desc.includes("deepseek") ||
-      desc.includes("cohere")
-    ) {
-      return {
-        accountCode: "7010",
-        accountName: "Cloud Infrastructure, LLM APIs & Compute",
-        taxType: "INPUT2", // 20% VAT recoverable / reverse charge
-        confidence: 0.99,
-        reasoning: "Core AI token inference and LLM engine expenditure. R&D qualifying cost.",
-      };
-    }
-
-    // Cloud Compute, Servers & Database Infrastructure
-    if (
       desc.includes("vercel") ||
       desc.includes("supabase") ||
       desc.includes("aws") ||
@@ -325,21 +429,22 @@ export function classifyTransaction(
       desc.includes("google cloud") ||
       desc.includes("hetzner") ||
       desc.includes("cloudflare") ||
-      desc.includes("runpod") ||
-      desc.includes("lambda labs") ||
       desc.includes("github") ||
-      desc.includes("digitalocean")
+      desc.includes("digitalocean") ||
+      desc.includes("wix") ||
+      desc.includes("domain") ||
+      desc.includes("hosting")
     ) {
       return {
-        accountCode: "7010",
-        accountName: "Cloud Infrastructure, LLM APIs & Compute",
+        accountCode: "7020",
+        accountName: "Cloud Hosting, AI APIs & Domains",
         taxType: "INPUT2",
         confidence: 0.98,
-        reasoning: "Production hosting, vector database, and high-performance server clusters.",
+        reasoning: "Production hosting, LLM API inference, and infrastructure expenditure.",
       };
     }
 
-    // Subcontractors & External Developers
+    // Subcontractors & External Developers (6000)
     if (
       desc.includes("upwork") ||
       desc.includes("fiverr") ||
@@ -349,15 +454,15 @@ export function classifyTransaction(
       desc.includes("engineer fee")
     ) {
       return {
-        accountCode: "7020",
-        accountName: "Technical Subcontractors & Senior Engineering",
+        accountCode: "6000",
+        accountName: "Technical Subcontractors & Cost of Sales",
         taxType: "NONE",
         confidence: 0.94,
-        reasoning: "Specialist software developer or external prompt engineer subcontractor.",
+        reasoning: "External contractor / engineering cost of sales.",
       };
     }
 
-    // SaaS Software Subscriptions & Tools
+    // SaaS Software Subscriptions & Tools (7030)
     if (
       desc.includes("cursor") ||
       desc.includes("jetbrains") ||
@@ -367,157 +472,270 @@ export function classifyTransaction(
       desc.includes("zoom") ||
       desc.includes("figma") ||
       desc.includes("linear") ||
-      desc.includes("loom")
-    ) {
-      return {
-        accountCode: "7010",
-        accountName: "Cloud Infrastructure, LLM APIs & Compute",
-        taxType: "INPUT2",
-        confidence: 0.96,
-        reasoning: "Engineering productivity SaaS suite and developer tooling.",
-      };
-    }
-
-    // Banking & Stripe Processing Fees
-    if (
-      desc.includes("starling") ||
-      desc.includes("stripe") ||
-      desc.includes("wise") ||
-      desc.includes("merchant fee")
-    ) {
-      return {
-        accountCode: "7070",
-        accountName: "Bank Charges & Stripe Payment Processing Fees",
-        taxType: "EXEMPTEXPENSES",
-        confidence: 0.97,
-        reasoning: "Card gateway processing and Starling corporate treasury fee.",
-      };
-    }
-
-    // Marketing & Advertising
-    if (
-      desc.includes("google ads") ||
-      desc.includes("meta ads") ||
-      desc.includes("linkedin") ||
-      desc.includes("advertising")
+      desc.includes("adobe") ||
+      desc.includes("canva") ||
+      desc.includes("microsoft") ||
+      desc.includes("apple")
     ) {
       return {
         accountCode: "7030",
-        accountName: "Digital Marketing, Lead Generation & Outreach",
+        accountName: "Software Subscriptions & SaaS Tools",
         taxType: "INPUT2",
-        confidence: 0.95,
-        reasoning: "Client acquisition campaign media spend.",
+        confidence: 0.96,
+        reasoning: "Engineering productivity SaaS suite and software licenses.",
       };
     }
 
-    // Director Draw or Travel
-    if (desc.includes("train") || desc.includes("uber") || desc.includes("hotel") || desc.includes("travel")) {
+    // Accountancy, Legal, Insurance & Bank Fees (7040)
+    if (
+      desc.includes("starling") ||
+      desc.includes("tide") ||
+      desc.includes("stripe") ||
+      desc.includes("wise") ||
+      desc.includes("hmrc") ||
+      desc.includes("companies house") ||
+      desc.includes("accountant") ||
+      desc.includes("solicitor") ||
+      desc.includes("insurance")
+    ) {
       return {
-        accountCode: "7060",
-        accountName: "Client Travel, Subsistence & Transport",
+        accountCode: "7040",
+        accountName: "Accountancy, Legal & Bank Charges",
+        taxType: "EXEMPTEXPENSES",
+        confidence: 0.95,
+        reasoning: "Banking, compliance, or professional advisory charge.",
+      };
+    }
+
+    // Travel & Fuel (7050)
+    if (
+      desc.includes("train") ||
+      desc.includes("uber") ||
+      desc.includes("hotel") ||
+      desc.includes("travel") ||
+      desc.includes("shell") ||
+      desc.includes("petrol") ||
+      desc.includes("fuel") ||
+      desc.includes("parking")
+    ) {
+      return {
+        accountCode: "7050",
+        accountName: "Business Travel, Fuel & Subsistence",
         taxType: "INPUT2",
-        confidence: 0.91,
-        reasoning: "Commercial client meeting travel expense.",
+        confidence: 0.92,
+        reasoning: "Allowable business travel or transport expenditure.",
       };
     }
 
     // Default Fallback for Agency
     return {
-      accountCode: isCredit ? "4000" : "7900",
-      accountName: isCredit ? "AI Systems & Autonomous Workflow Retainers" : "General Operating Expenses",
-      taxType: isCredit ? "OUTPUT2" : "INPUT2",
+      accountCode: "7030",
+      accountName: "Software Subscriptions & SaaS Tools",
+      taxType: "INPUT2",
       confidence: 0.78,
-      reasoning: "General trading activity line item.",
+      reasoning: "General trading operating expense.",
     };
   }
 
   return {
-    accountCode: isCredit ? "4000" : "7010",
-    accountName: "General Account",
+    accountCode: isCredit ? "5000" : "7050",
+    accountName: isCredit ? "Revenue / Turnover" : "General Operating Expenses",
     taxType: "NONE",
     confidence: 0.7,
     reasoning: "Default rule match.",
   };
 }
 
+function parseMoney(raw?: string): number {
+  if (!raw) return 0;
+  const cleaned = raw.replace(/[£$€,\s]/g, "").trim();
+  if (!cleaned) return 0;
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+
 /**
  * Parses raw statement text (CSV, TSV, or structured TXT)
+ * Dynamically maps columns by header name so Tide 13-col, Tide 6-col, Starling,
+ * Monzo, Barclays, HSBC, Lloyds, NatWest, Revolut, and generic CSVs all parse cleanly.
  */
 export function parseStatementText(
   rawText: string,
   entityId: EntityId,
   sourceFile: string = "Statement.csv"
 ): IngestionStatementRow[] {
-  const lines = rawText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length === 0) return [];
+  const cleanedText = rawText.replace(/^\uFEFF/, ""); // Strip UTF-8 BOM if present
+  const lines = cleanedText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
 
   const rows: IngestionStatementRow[] = [];
 
-  // Identify header columns
-  const header = lines[0].toLowerCase();
-  const isTide = header.includes("paid in") || header.includes("paid out") || header.includes("tide");
-  const isStarling = header.includes("counter party") || header.includes("spending category");
+  // Parse header row dynamically
+  const headerCols = parseCsvLine(lines[0]).map((h) => h.toLowerCase().trim());
+  const findCol = (...patterns: string[]): number => {
+    for (const p of patterns) {
+      const exact = headerCols.findIndex((h) => h === p);
+      if (exact !== -1) return exact;
+    }
+    for (const p of patterns) {
+      const partial = headerCols.findIndex((h) => h.includes(p));
+      if (partial !== -1) return partial;
+    }
+    return -1;
+  };
+
+  const dateIdx = findCol(
+    "date completed (utc)",
+    "date started (utc)",
+    "transaction date",
+    "posted date",
+    "completed date",
+    "date"
+  );
+  const txIdIdx = findCol("transaction id", "transferwise id", "feed item uid", "id");
+  const descIdx = findCol(
+    "transaction description",
+    "description",
+    "memo",
+    "narrative",
+    "details",
+    "name"
+  );
+  const refIdx = findCol("payment reference", "reference", "notes and #tags", "ref");
+  const fromIdx = findCol("from", "payer", "sender");
+  const toIdx = findCol("to", "payee", "recipient", "counter party", "counterparty", "merchant", "name");
+  const paidInIdx = findCol("paid in", "money in", "credit amount", "credit", "deposits", "inflow");
+  const paidOutIdx = findCol("paid out", "money out", "debit amount", "debit", "withdrawals", "outflow");
+  const amountIdx = findCol("amount (gbp)", "total amount", "amount", "value");
+  const balanceIdx = findCol("cleared balance", "running balance", "balance (gbp)", "balance");
+  const categoryIdx = findCol("category name", "spending category", "subcategory", "category");
+  const txTypeIdx = findCol("transaction type", "type");
+  const statusIdx = findCol("status");
+  const sortCodeIdx = findCol("sort code", "sortcode");
+  const acctNumIdx = findCol("account number", "account");
+
+  const headerJoined = headerCols.join(" ");
+  const lowerFile = sourceFile.toLowerCase();
+
+  const detectBankName = (): string => {
+    if (
+      (paidInIdx !== -1 &&
+        paidOutIdx !== -1 &&
+        (txIdIdx !== -1 || headerJoined.includes("cleared balance") || headerJoined.includes("initiated by"))) ||
+      headerJoined.includes("tide") ||
+      lowerFile.includes("tide")
+    ) {
+      return "Tide Banking";
+    }
+    if (headerJoined.includes("counter party") || headerJoined.includes("spending category") || lowerFile.includes("starling")) {
+      return "Starling Bank";
+    }
+    if (headerJoined.includes("notes and #tags") || headerJoined.includes("emoji") || lowerFile.includes("monzo")) {
+      return "Monzo Business";
+    }
+    if (headerJoined.includes("date started (utc)") || headerJoined.includes("orig currency") || lowerFile.includes("revolut")) {
+      return "Revolut Business";
+    }
+    if (headerJoined.includes("transferwise id") || headerJoined.includes("payment reference") || lowerFile.includes("wise")) {
+      return "Wise Business";
+    }
+    if ((headerJoined.includes("subcategory") && headerJoined.includes("memo")) || lowerFile.includes("barclays")) {
+      return "Barclays Bank UK Plc";
+    }
+    if ((headerJoined.includes("debit amount") && headerJoined.includes("credit amount") && sortCodeIdx !== -1) || lowerFile.includes("lloyds") || lowerFile.includes("halifax")) {
+      return "Lloyds Bank Plc";
+    }
+    if ((headerJoined.includes("account name") && headerJoined.includes("value")) || lowerFile.includes("natwest") || lowerFile.includes("rbs")) {
+      return "NatWest / RBS Group";
+    }
+    if (lowerFile.includes("hsbc")) return "HSBC UK Bank Plc";
+    if (lowerFile.includes("santander")) return "Santander UK Plc";
+    if (lowerFile.includes("metro")) return "Metro Bank Plc";
+    return entityId === "legacy_wealth" ? "Tide Banking" : "Starling Bank";
+  };
+
+  const detectedBankName = detectBankName();
+  const defaultSortCode = getDefaultSortCodeForBank(detectedBankName);
 
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
 
-    // Simple CSV parser handling quotes
     const cols = parseCsvLine(line);
     if (cols.length < 3) continue;
 
-    let date = "";
-    let description = "";
+    // Skip failed / declined / cancelled transactions if Status column is present
+    const statusVal = statusIdx !== -1 ? (cols[statusIdx] || "").toLowerCase().trim() : "";
+    if (statusVal && ["failed", "declined", "cancelled", "canceled", "rejected", "reversed"].includes(statusVal)) {
+      continue;
+    }
+
+    const rawDate = dateIdx !== -1 ? cols[dateIdx] : cols[0];
+    const date = normalizeDate(rawDate);
+
+    const rawTxId = txIdIdx !== -1 ? (cols[txIdIdx] || "").replace(/^'+/, "").trim() : "";
+    const rawDesc = descIdx !== -1 ? (cols[descIdx] || "").trim() : "";
+    const rawRef = refIdx !== -1 ? (cols[refIdx] || "").trim() : "";
+    const rawFrom = fromIdx !== -1 ? (cols[fromIdx] || "").trim() : "";
+    const rawTo = toIdx !== -1 ? (cols[toIdx] || "").trim() : "";
+    const rawCategory = categoryIdx !== -1 ? (cols[categoryIdx] || "").trim() : "";
+    const rawTxType = txTypeIdx !== -1 ? (cols[txTypeIdx] || "").trim() : "";
+    const rawSortCode = sortCodeIdx !== -1 ? (cols[sortCodeIdx] || "").replace(/^'+/, "").trim() : "";
+    const rawAcctNum = acctNumIdx !== -1 ? (cols[acctNumIdx] || "").replace(/^'+/, "").trim() : "";
+    const clearedBalance = balanceIdx !== -1 && cols[balanceIdx] ? parseMoney(cols[balanceIdx]) : undefined;
+
     let amount = 0;
     let type: "credit" | "debit" = "debit";
 
-    if (isTide) {
-      // Tide format: Date, Transaction Type, Description, Paid In, Paid Out, Balance
-      date = normalizeDate(cols[0]);
-      description = cols[2] || cols[1] || "Tide Banking Transaction";
-      const paidIn = parseFloat(cols[3]?.replace(/[^0-9.-]/g, "") || "0");
-      const paidOut = parseFloat(cols[4]?.replace(/[^0-9.-]/g, "") || "0");
-
+    if (paidInIdx !== -1 || paidOutIdx !== -1) {
+      const paidIn = paidInIdx !== -1 ? parseMoney(cols[paidInIdx]) : 0;
+      const paidOut = paidOutIdx !== -1 ? parseMoney(cols[paidOutIdx]) : 0;
       if (paidIn > 0) {
         amount = paidIn;
         type = "credit";
-      } else {
+      } else if (paidOut !== 0) {
         amount = -Math.abs(paidOut);
         type = "debit";
       }
-    } else if (isStarling) {
-      // Starling format: Date, Counter Party, Reference, Type, Amount (GBP), Balance (GBP), Spending Category
-      date = normalizeDate(cols[0]);
-      const counterparty = cols[1] || "";
-      const ref = cols[2] || "";
-      description = `${counterparty} ${ref}`.trim() || "Starling Bank Transaction";
-      const rawAmt = parseFloat(cols[4]?.replace(/[^0-9.-]/g, "") || "0");
+    } else if (amountIdx !== -1) {
+      const rawAmt = parseMoney(cols[amountIdx]);
       amount = rawAmt;
       type = rawAmt >= 0 ? "credit" : "debit";
     } else {
-      // Generic format
-      date = normalizeDate(cols[0]);
-      description = cols[1] || "Bank Transaction";
-      const amtStr = cols[2]?.replace(/[^0-9.-]/g, "") || "0";
-      const parsedAmt = parseFloat(amtStr);
-      amount = parsedAmt;
-      type = parsedAmt >= 0 ? "credit" : "debit";
+      // Last-resort generic fallback (Date, Description, Amount)
+      const rawAmt = parseMoney(cols[2]);
+      amount = rawAmt;
+      type = rawAmt >= 0 ? "credit" : "debit";
     }
 
     if (isNaN(amount) || amount === 0) continue;
 
-    const classification = classifyTransaction(
-      entityId,
-      description,
-      amount,
-      type
-    );
+    // Build clean, human-readable description & counterparty
+    const counterparty =
+      (type === "credit" ? rawFrom || rawTo : rawTo || rawFrom) ||
+      rawDesc.split(" ref:")[0].trim() ||
+      "Counterparty";
+
+    let description = rawDesc;
+    if (!description) {
+      description = `${counterparty}${rawRef ? ` ref: ${rawRef}` : ""}`.trim() || `${detectedBankName} Transaction`;
+    } else if (rawRef && !description.toLowerCase().includes(rawRef.toLowerCase())) {
+      description = `${description} (Ref: ${rawRef})`;
+    }
+
+    const classification = classifyTransaction(entityId, description, amount, type, {
+      from: rawFrom,
+      to: rawTo,
+      reference: rawRef,
+      categoryName: rawCategory,
+      transactionType: rawTxType,
+    });
 
     rows.push({
-      id: `ingest_${Date.now()}_${i}_${Math.random().toString(36).substr(2, 4)}`,
+      id: `ingest_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
       date: date || new Date().toISOString().split("T")[0],
       description,
-      counterparty: description.split(" ")[0] || "Counterparty",
+      counterparty,
       amount,
       type,
       accountCode: classification.accountCode,
@@ -527,6 +745,14 @@ export function parseStatementText(
       reasoning: classification.reasoning,
       status: "pending",
       sourceFile,
+      rawReference: rawRef || rawTxId || undefined,
+      externalTransactionId: rawTxId || undefined,
+      clearedBalance,
+      bankCategory: rawCategory || undefined,
+      transactionType: rawTxType || undefined,
+      bankName: detectedBankName,
+      sortCode: rawSortCode || defaultSortCode,
+      accountNumber: rawAcctNum || undefined,
     });
   }
 
@@ -534,7 +760,9 @@ export function parseStatementText(
 }
 
 /**
- * Split CSV line taking quotes into account
+ * RFC-4180 compliant CSV line splitter.
+ * Only double-quotes (") toggle quoted mode so Tide's leading apostrophe ('6afc38ed-...)
+ * never corrupts comma-formatted amounts like "67,599.00" or addresses with commas.
  */
 function parseCsvLine(line: string): string[] {
   const result: string[] = [];
@@ -543,8 +771,13 @@ function parseCsvLine(line: string): string[] {
 
   for (let i = 0; i < line.length; i++) {
     const char = line[i];
-    if (char === '"' || char === "'") {
-      inQuotes = !inQuotes;
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++; // Skip escaped quote
+      } else {
+        inQuotes = !inQuotes;
+      }
     } else if (char === "," && !inQuotes) {
       result.push(current.trim());
       current = "";
@@ -557,22 +790,29 @@ function parseCsvLine(line: string): string[] {
 }
 
 /**
- * Normalizes dates (DD/MM/YYYY, YYYY-MM-DD, DD-MM-YYYY) to standard ISO YYYY-MM-DD
+ * Normalizes dates (YYYY-MM-DD HH:MM:SS, YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY) to standard ISO YYYY-MM-DD
  */
 function normalizeDate(rawDate: string): string {
   if (!rawDate) return new Date().toISOString().split("T")[0];
   const cleaned = rawDate.replace(/"/g, "").trim();
 
-  // If already YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) return cleaned;
+  // ISO date with optional time (e.g. Tide "2026-12-02 05:18:42" or "2026-12-02T05:18:42Z")
+  const isoMatch = cleaned.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
 
-  // If DD/MM/YYYY or DD-MM-YYYY
-  const dmyMatch = cleaned.match(/^(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{4})$/);
+  // UK DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY with optional time
+  const dmyMatch = cleaned.match(/^(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{4})/);
   if (dmyMatch) {
     const day = dmyMatch[1].padStart(2, "0");
     const month = dmyMatch[2].padStart(2, "0");
     const year = dmyMatch[3];
     return `${year}-${month}-${day}`;
+  }
+
+  // Fallback JS Date parse (e.g. "02 Dec 2026")
+  const parsed = new Date(cleaned);
+  if (!isNaN(parsed.getTime())) {
+    return parsed.toISOString().split("T")[0];
   }
 
   return cleaned || new Date().toISOString().split("T")[0];

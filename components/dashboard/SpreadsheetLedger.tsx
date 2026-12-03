@@ -36,6 +36,8 @@ export default function SpreadsheetLedger() {
     accounts,
     bankAccounts,
     commitIngestionBatch,
+    createInvoice,
+    createBill,
     showToast,
   } = useAccounting();
 
@@ -48,6 +50,7 @@ export default function SpreadsheetLedger() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [autoSync, setAutoSync] = useState(true);
 
   // Active bank account
   const entityBanks = bankAccounts.filter((b) => b.entityId === activeEntity.id);
@@ -80,16 +83,20 @@ export default function SpreadsheetLedger() {
         }
         const parsedRows = parseStatementText(text, activeEntity.id, file.name);
         if (parsedRows.length > 0) {
-          setRows((prev) => [...parsedRows, ...prev]);
-          setSelectedRowIds((prev) => {
-            const next = new Set(prev);
-            parsedRows.forEach((r) => next.add(r.id));
-            return next;
-          });
-          showToast(
-            `Autonomous Agent parsed ${parsedRows.length} transactions from ${file.name}.`,
-            "success"
-          );
+          if (autoSync) {
+            commitIngestionBatch(parsedRows);
+          } else {
+            setRows((prev) => [...parsedRows, ...prev]);
+            setSelectedRowIds((prev) => {
+              const next = new Set(prev);
+              parsedRows.forEach((r) => next.add(r.id));
+              return next;
+            });
+            showToast(
+              `Autonomous Agent parsed ${parsedRows.length} transactions from ${file.name}. Review & commit below.`,
+              "success"
+            );
+          }
           return;
         }
       }
@@ -98,7 +105,7 @@ export default function SpreadsheetLedger() {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("entityId", activeEntity.id);
-      formData.append("docType", "statement");
+      formData.append("docType", "auto");
       formData.append("vatRegistered", String(activeEntity.vatRegistered));
 
       const response = await fetch("/api/documents/parse", {
@@ -113,6 +120,97 @@ export default function SpreadsheetLedger() {
       }
 
       const parsed = data.parsed;
+
+      // Auto-Sync mode: immediately route statements, invoices, and bills/receipts into the live OS!
+      if (autoSync) {
+        if (Array.isArray(parsed?.statementRows) && parsed.statementRows.length > 0) {
+          commitIngestionBatch(parsed.statementRows);
+          return;
+        }
+
+        const gross = Number(parsed?.totalAmount || 0);
+        const net = Number(parsed?.subtotal || gross);
+        const vat = Number(parsed?.vatAmount || 0);
+        const issueDate = parsed?.issueDate || new Date().toISOString().split("T")[0];
+        const dueDate = parsed?.dueDate || issueDate;
+
+        if (parsed?.docCategory === "invoice" && gross > 0) {
+          const isPaid = Boolean(parsed?.detectedPaid ?? true);
+          createInvoice(
+            {
+              entityId: activeEntity.id,
+              invoiceNumber: parsed?.referenceNumber || `INV-${Date.now().toString().slice(-4)}`,
+              customerName: parsed?.counterpartyName || file.name.replace(/\.[^.]+$/, ""),
+              customerEmail: parsed?.counterpartyEmail || "",
+              customerAddress: parsed?.counterpartyAddress || "",
+              issueDate,
+              dueDate,
+              status: isPaid ? "paid" : "issued",
+              lineAmountTypes: "Exclusive",
+              lines: [
+                {
+                  id: `line_${Date.now()}`,
+                  description: parsed?.description || `Auto-scanned invoice (${file.name})`,
+                  quantity: 1,
+                  unitAmount: net,
+                  accountCode: "5000",
+                  taxType: parsed?.taxType || (activeEntity.vatRegistered ? "OUTPUT2" : "NONE"),
+                  netAmount: net,
+                  taxAmount: vat,
+                  totalAmount: gross,
+                },
+              ],
+              subtotal: net,
+              totalTax: vat,
+              totalAmount: gross,
+              amountPaid: isPaid ? gross : 0,
+              balanceDue: isPaid ? 0 : gross,
+              notes: `Auto-ingested from ${file.name}.`,
+              uploadedPdfName: file.name,
+              uploadedPdfDataUrl: data.previewDataUrl,
+            },
+            { updateBankBalance: true }
+          );
+          return;
+        }
+
+        if ((parsed?.docCategory === "bill" || parsed?.docCategory === "receipt") && gross > 0) {
+          const matchedAcct =
+            accounts.find((a) => a.code === parsed?.suggestedAccountCode)?.code || "7050";
+          createBill(
+            {
+              entityId: activeEntity.id,
+              billNumber: parsed?.referenceNumber || `BILL-${Date.now().toString().slice(-4)}`,
+              supplierName: parsed?.counterpartyName || file.name.replace(/\.[^.]+$/, ""),
+              supplierEmail: parsed?.counterpartyEmail || undefined,
+              issueDate,
+              dueDate,
+              status: "paid",
+              lines: [
+                {
+                  id: `bline_${Date.now()}`,
+                  description: parsed?.description || `Auto-scanned expense (${file.name})`,
+                  accountCode: matchedAcct,
+                  amount: net,
+                  taxType: parsed?.taxType || "NONE",
+                  taxAmount: vat,
+                },
+              ],
+              subtotal: net,
+              totalTax: vat,
+              totalAmount: gross,
+              amountPaid: gross,
+              balanceDue: 0,
+              receiptName: file.name,
+              receiptDataUrl: data.previewDataUrl,
+              receiptMimeType: parsed?.mimeType || file.type,
+              receiptSize: file.size,
+            },
+            { updateBankBalance: true }
+          );
+          return;
+        }
+      }
       const extractedRows: IngestionStatementRow[] =
         Array.isArray(parsed?.statementRows) && parsed.statementRows.length > 0
           ? parsed.statementRows
@@ -268,7 +366,10 @@ export default function SpreadsheetLedger() {
   const netCashImpact = totalInflow - totalOutflow;
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0c0c0c] p-4 sm:p-6 space-y-5 hud-panel shadow-2xl">
+    <div
+      id="universal-upload-hub"
+      className="rounded-2xl border border-white/10 bg-[#0c0c0c] p-4 sm:p-6 space-y-5 hud-panel shadow-2xl scroll-mt-24"
+    >
       <span className="hud-bracket hud-bracket-tl" />
       <span className="hud-bracket hud-bracket-tr" />
       <span className="hud-bracket hud-bracket-bl" />
@@ -277,26 +378,40 @@ export default function SpreadsheetLedger() {
       {/* Header Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-semibold">
-              Autonomous Statement & Receipt Ingestion Engine
+              Universal File Upload &amp; Auto-Accounting Engine
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-neutral-300 border border-white/15">
-              {isSpv ? "TIDE BANKING SPEC" : "STARLING BANK SPEC"}
+              ALL UK BANKS · PDF · CSV · RECEIPTS
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-cinzel font-bold text-white mt-1 flex items-center space-x-2">
-            <span>Automated Spreadsheet Ledger</span>
+            <span>Upload Files — Auto-Scan &amp; Update Everything</span>
             <Sparkles className="w-5 h-5 text-emerald-400" />
           </h2>
           <p className="text-xs text-neutral-400 mt-0.5 font-sans">
-            Drop your bank statements, rent rolls, or receipts. The agent factually extracts, classifies into the UK Chart of Accounts, and balances the general ledger.
+            One place to upload anything: Tide, Starling, Barclays, Monzo, Revolut, HSBC, Lloyds, NatWest, Santander, Metro, or Wise CSVs, plus PDF invoices, bills &amp; receipts. Auto-classifies, prevents duplicates, and updates Bank, General Ledger, P&amp;L, CT600, and DLA.
           </p>
         </div>
 
         {/* Action Controls */}
         <div className="flex items-center flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => setAutoSync((v) => !v)}
+            className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-mono border transition-all min-h-[38px] ${
+              autoSync
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+                : "bg-white/5 text-neutral-400 border-white/15 hover:text-white"
+            }`}
+            title="When ON, uploaded statements, invoices, and bills are automatically posted to your ledger, bank accounts, and DLA"
+          >
+            <CheckCircle2 className={`w-3.5 h-3.5 ${autoSync ? "text-emerald-400" : "text-neutral-500"}`} />
+            <span>Auto-Update: {autoSync ? "ON" : "Review First"}</span>
+          </button>
+
           <input
             type="file"
             ref={fileInputRef}
@@ -317,7 +432,7 @@ export default function SpreadsheetLedger() {
             className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-200 text-black text-xs font-semibold transition-all shadow-md disabled:opacity-50 min-h-[42px]"
           >
             <UploadCloud className="w-4 h-4 text-black" />
-            <span>{isProcessing ? "Parsing Document..." : "Upload PDF / Invoice / CSV"}</span>
+            <span>{isProcessing ? "Scanning & Updating..." : "Upload Any File (CSV / PDF / Receipt)"}</span>
           </button>
 
           <button
