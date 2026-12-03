@@ -35,11 +35,25 @@ export default function SpreadsheetLedger() {
     activeEntity,
     accounts,
     bankAccounts,
+    bankFeed,
     commitIngestionBatch,
     createInvoice,
     createBill,
     showToast,
   } = useAccounting();
+
+  const entitySyncedFeed = bankFeed
+    .filter((tx) => tx.entityId === activeEntity.id)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const syncedInflow = entitySyncedFeed
+    .filter((tx) => tx.type === "credit")
+    .reduce((s, tx) => s + Math.abs(tx.amount), 0);
+  const syncedOutflow = entitySyncedFeed
+    .filter((tx) => tx.type === "debit")
+    .reduce((s, tx) => s + Math.abs(tx.amount), 0);
+  const syncedDlaTotal = entitySyncedFeed
+    .filter((tx) => tx.matchedNominalCode === "3200")
+    .reduce((s, tx) => s + (tx.type === "credit" ? Math.abs(tx.amount) : -Math.abs(tx.amount)), 0);
 
   const isSpv = activeEntity.entityType === "spv_property";
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -493,43 +507,138 @@ export default function SpreadsheetLedger() {
         </div>
       </div>
 
-      {/* Dropzone Area when empty */}
+      {/* Dropzone Area when no staged rows are pending */}
       {rows.length === 0 ? (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragActive(true);
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragActive(false);
-            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-              handleFilesUpload(e.dataTransfer.files);
-            }
-          }}
-          onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all flex flex-col items-center justify-center space-y-3 ${
-            dragActive
-              ? "border-emerald-400 bg-emerald-500/10"
-              : "border-white/15 hover:border-emerald-500/40 bg-black/40 hover:bg-white/[0.02]"
-          }`}
-        >
-          <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-emerald-400 shadow-inner">
-            <UploadCloud className="w-7 h-7" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-white">
-              Drop PDF invoices, receipts, or bank statements here — or tap to browse
+        <div className="space-y-4">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFilesUpload(e.dataTransfer.files);
+              }
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`border-2 border-dashed rounded-2xl ${
+              entitySyncedFeed.length > 0 ? "p-5 sm:p-6" : "p-8 sm:p-12"
+            } text-center cursor-pointer transition-all flex flex-col items-center justify-center space-y-2.5 ${
+              dragActive
+                ? "border-emerald-400 bg-emerald-500/10"
+                : "border-white/15 hover:border-emerald-500/40 bg-black/40 hover:bg-white/[0.02]"
+            }`}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-emerald-400 shadow-inner">
+              <UploadCloud className="w-6 h-6" />
             </div>
-            <p className="text-xs text-neutral-400 mt-1 max-w-md mx-auto">
-              Supports PDF Invoices &amp; Supplier Bills, JPG/PNG Receipts, plus Tide, Starling, Barclays, Monzo, Revolut &amp; HSBC CSV/PDF statements.
-            </p>
+            <div>
+              <div className="text-sm font-semibold text-white">
+                Drop any UK bank CSV, PDF invoice, supplier bill, or receipt here — or tap to browse
+              </div>
+              <p className="text-xs text-neutral-400 mt-1 max-w-lg mx-auto">
+                Supports Tide, Starling, Barclays, Monzo, Revolut, HSBC, Lloyds, NatWest, Santander, Metro &amp; Wise CSVs, plus PDF invoices, bills &amp; receipts.
+              </p>
+            </div>
+            <div className="pt-1 flex items-center space-x-2 text-[11px] font-mono text-neutral-500">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>Auto-Classified &bull; Duplicate-Protected &bull; FRS 105 / FRS 102 Compliant</span>
+            </div>
           </div>
-          <div className="pt-2 flex items-center space-x-2 text-[11px] font-mono text-neutral-500">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>PDF &amp; CSV Intelligent Extraction &bull; FRS 102 Compliant</span>
-          </div>
+
+          {/* Live Synced Transactions Table (shows immediately after Auto-Update ingestion!) */}
+          {entitySyncedFeed.length > 0 && (
+            <div className="rounded-xl border border-white/10 bg-black/40 overflow-hidden">
+              <div className="p-3.5 sm:p-4 border-b border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white/[0.02]">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span className="text-xs font-semibold text-white">
+                    Live Synced Ledger Activity ({entitySyncedFeed.length} transactions)
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+                  <span className="text-emerald-400">
+                    In: +{formatGBP(syncedInflow)}
+                  </span>
+                  <span className="text-rose-400">
+                    Out: -{formatGBP(syncedOutflow)}
+                  </span>
+                  {syncedDlaTotal !== 0 && (
+                    <span className="text-sky-400">
+                      DLA (3200): {formatGBP(syncedDlaTotal)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-[#111318] border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-neutral-400">
+                    <tr>
+                      <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3">Description</th>
+                      <th className="py-2.5 px-3">Nominal Account</th>
+                      <th className="py-2.5 px-3 text-right">Amount</th>
+                      <th className="py-2.5 px-3 text-right hidden sm:table-cell">Cleared Bal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {entitySyncedFeed.map((tx) => {
+                      const acct = accounts.find((a) => a.code === tx.matchedNominalCode);
+                      const isCredit = tx.type === "credit";
+                      return (
+                        <tr key={tx.id} className="hover:bg-white/[0.03] transition-colors">
+                          <td className="py-2.5 px-3 font-mono text-neutral-300 whitespace-nowrap">
+                            {tx.date}
+                          </td>
+                          <td className="py-2.5 px-3 text-white max-w-xs sm:max-w-md">
+                            <div className="truncate font-medium">{tx.description}</div>
+                            {tx.attachmentName && (
+                              <div className="text-[10px] font-mono text-neutral-500 truncate">
+                                {tx.attachmentName}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border ${
+                                tx.matchedNominalCode === "3200"
+                                  ? "bg-sky-500/10 text-sky-300 border-sky-500/30"
+                                  : tx.matchedNominalCode === "1000"
+                                  ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                                  : "bg-emerald-500/10 text-emerald-300 border-emerald-500/25"
+                              }`}
+                            >
+                              <span>{tx.matchedNominalCode || "7050"}</span>
+                              <span className="hidden md:inline text-neutral-300">
+                                · {acct?.name || "Posted"}
+                              </span>
+                            </span>
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 text-right font-mono font-semibold whitespace-nowrap ${
+                              isCredit ? "text-emerald-400" : "text-rose-400"
+                            }`}
+                          >
+                            {isCredit ? "+" : "-"}
+                            {formatGBP(Math.abs(tx.amount))}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono text-neutral-400 whitespace-nowrap hidden sm:table-cell">
+                            {typeof tx.clearedBalance === "number"
+                              ? formatGBP(tx.clearedBalance)
+                              : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         /* Interactive Spreadsheet Table */
