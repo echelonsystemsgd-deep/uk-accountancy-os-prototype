@@ -60,10 +60,12 @@ const INITIAL_PROPERTIES: PropertyAsset[] = [
     lettingAgentFeePercent: 8,
     lettingAgentVatApplicable: true,
     groundRentAnnual: 325,
-    serviceChargeAnnual: 0,
+    serviceChargeAnnual: 1801.9,
     insuranceAnnual: 0,
     maintenanceReserveMonthly: 0,
     customExpenses: [],
+    notes:
+      "Freeholder: Abacus 4 Limited (Guernsey) | RTM: Longwood Avenue (RTM) Co Ltd (09254674) | Managing Agent: Neil Douglas Block Management (01296 429055, longwoodavenue@neildouglas.co.uk) | Service Charge £1,801.90/yr incl. Buildings Insurance (paid to 31 Dec 2026; next half-yearly demand due 1 Jan 2027; SC Bank 20-39-07 / 23895661) | Block Reserve Fund: £29,187 (30 Jun 2025, 16 units, redecorated 2025, no S20 works planned).",
   },
 ];
 
@@ -99,10 +101,13 @@ function reconcileProperties(list: PropertyAsset[]): PropertyAsset[] {
         lettingAgentFeePercent: p.lettingAgentFeePercent ?? 8,
         lettingAgentVatApplicable: p.lettingAgentVatApplicable ?? true,
         groundRentAnnual: p.groundRentAnnual ?? 325,
-        serviceChargeAnnual: p.serviceChargeAnnual ?? 0,
+        serviceChargeAnnual: p.serviceChargeAnnual || 1801.9,
         insuranceAnnual: p.insuranceAnnual ?? 0,
         maintenanceReserveMonthly: p.maintenanceReserveMonthly ?? 0,
         customExpenses: p.customExpenses ?? [],
+        notes:
+          p.notes ||
+          "Freeholder: Abacus 4 Limited (Guernsey) | RTM: Longwood Avenue (RTM) Co Ltd (09254674) | Managing Agent: Neil Douglas Block Management (01296 429055, longwoodavenue@neildouglas.co.uk) | Service Charge £1,801.90/yr incl. Buildings Insurance (paid to 31 Dec 2026; next half-yearly demand due 1 Jan 2027; SC Bank 20-39-07 / 23895661) | Block Reserve Fund: £29,187 (30 Jun 2025, 16 units, redecorated 2025, no S20 works planned).",
       };
     }
     return {
